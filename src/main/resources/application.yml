@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: handyplan
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/handyplan}
+    username: ${DB_USUARIO:handyplan}
+    password: ${DB_SENHA:handyplan}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+handyplan:
+  jwt:
+    secret: ${JWT_SECRET}            # obrigatório, mínimo 32 caracteres
+    expiracao-minutos: ${JWT_EXPIRACAO_MIN:1440}
+  cors:
+    origens: ${CORS_ORIGENS:http://localhost:5173}
+  alertas:
+    scheduler:
+      ativo: false                   # Etapa 3: ligar quando o AlertaService estiver pronto
