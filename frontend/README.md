@@ -70,7 +70,7 @@ src/
 
 ## Observações
 
-- Não há login: a API é aberta e usa um único usuário padrão (`GET /api/me`).
+- Não há login: a API é aberta e usa um único usuário padrão.
 - O status (concluída/cancelada) é da tarefa como um todo: em tarefas recorrentes, concluir uma
   ocorrência marca todas como concluídas (limitação atual da API).
 - Ao editar uma ocorrência de tarefa recorrente, a data inicial da série passa a ser a da ocorrência.
