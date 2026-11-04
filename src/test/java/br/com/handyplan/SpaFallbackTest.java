@@ -60,6 +60,14 @@ class SpaFallbackTest extends TesteIntegracao {
     }
 
     @Test
+    void errosDaApiSaoJsonMesmoParaNavegador() throws Exception {
+        mvc.perform(get("/api/nao-existe").accept(MediaType.TEXT_HTML))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.status").value(404));
+    }
+
+    @Test
     void errosDaApiNaoCaemNoFallback() throws Exception {
         // 404: rota inexistente sob /api
         mvc.perform(get("/api/nao-existe"))
