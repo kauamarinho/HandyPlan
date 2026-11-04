@@ -43,14 +43,19 @@ npm run preview    # serve o build localmente
 
 ## Estrutura
 
+O app é um painel de widgets organizado em guias (barra no topo) com uma barra de status fixa
+embaixo (tarefa atual, próxima, progresso do dia e hora), no estilo do Kyra Plan.
+
 ```
 src/
-  pages/       Hoje, Agenda, Tarefas, Locais, Agente
-  components/  layout, TarefaCard, FormTarefa, FormLocal, SeletorDias, BadgeTransporte, Logo, MapaTrajeto
+  pages/       guias: Inicio, Planejamento, Locais, Agente
+  widgets/     LinhaDoDia, Calendario, ListaTarefas, Proximos, ProximaSaida, LocaisWidget, Semana, AgenteWidget
+  components/  layout (barra de guias + barra de status), Widget, FormTarefa, FormLocal, SeletorDias,
+               BadgeTransporte, Logo, MapaTrajeto
   api/         cliente axios e hooks do TanStack Query
   stores/      uiStore (modal de tarefa)
   types/       tipos espelhando o contrato da API
-  lib/         datas pt-BR, constantes e tratamento de erros
+  lib/         datas pt-BR, constantes, erros e useAgora
   sw.ts        service worker (placeholder — TODO Web Push e PWA)
 ```
 

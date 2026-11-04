@@ -32,8 +32,9 @@ export function somarDias(d: Date, n: number): Date {
   return r
 }
 
+/** Semana começando na segunda-feira. */
 export function inicioDaSemana(d: Date): Date {
-  return somarDias(inicioDoDia(d), -d.getDay())
+  return somarDias(inicioDoDia(d), -((d.getDay() + 6) % 7))
 }
 
 export function mesmoDia(a: Date, b: Date): boolean {
@@ -80,3 +81,15 @@ export function tarefasDoDia(tarefas: Tarefa[], dia: Date): Tarefa[] {
 
 /** Chave única de uma ocorrência (a mesma tarefa recorrente repete o id). */
 export const chaveOcorrencia = (t: Tarefa) => `${t.id}-${t.inicio}`
+
+/** Tempo restante/decorrido em texto curto: "12 min", "2h14". */
+export function formatarTempo(ms: number): string {
+  const min = Math.max(0, Math.round(Math.abs(ms) / 60000))
+  if (min < 60) return `${min} min`
+  return `${Math.floor(min / 60)}h${pad(min % 60)}`
+}
+
+export const fimDaTarefa = (t: Tarefa) => new Date(new Date(t.inicio).getTime() + t.duracaoMin * 60000)
+
+export const formatarDiaSemanaCurto = (d: Date | string) =>
+  new Date(d).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
