@@ -45,9 +45,11 @@ export function LocaisWidget({ className = 'min-h-56' }: { className?: string })
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{l.apelido}</p>
               <p className="truncate text-xs text-slate-500">{l.endereco}</p>
-              <p className="text-[10px] text-slate-500">
-                {l.latitude?.toFixed(5)}, {l.longitude?.toFixed(5)}
-              </p>
+              {l.latitude != null && l.longitude != null && (
+                <p className="text-[10px] text-slate-500">
+                  {l.latitude.toFixed(5)}, {l.longitude.toFixed(5)}
+                </p>
+              )}
             </div>
             <BotaoIcone rotulo={`Editar ${l.apelido}`} onClick={() => setEmEdicao(l)}>
               ✏️

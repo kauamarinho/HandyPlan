@@ -5,15 +5,16 @@ export interface Usuario {
   id: number
   nome: string
   email: string
-  fusoHorario?: string
+  fusoHorario: string
 }
 
 export interface Local {
   id: number
   apelido: string
   endereco: string
-  latitude: number
-  longitude: number
+  /** Opcionais na API (podem vir null) */
+  latitude: number | null
+  longitude: number | null
 }
 export type LocalInput = Omit<Local, 'id'>
 
@@ -32,6 +33,7 @@ export interface Tarefa {
   modoTransporte: ModoTransporte | null
   folgaMin: number
   status: StatusTarefa
+  criadoEm: string
 }
 
 /** Corpo enviado em POST/PUT /api/tarefas */
