@@ -11,16 +11,17 @@ import type { Local } from '../types'
 const esquema = z.object({
   apelido: z.string().trim().min(1, 'Informe um apelido').max(100, 'Máximo de 100 caracteres'),
   endereco: z.string().trim().min(1, 'Informe o endereço').max(300, 'Máximo de 300 caracteres'),
-  latitude: z
-    .number({ error: 'Informe a latitude' })
-    .min(-90, 'Entre -90 e 90')
-    .max(90, 'Entre -90 e 90'),
+  // Opcionais na API: campo vazio vira null
+  latitude: z.number({ error: 'Número inválido' }).min(-90, 'Entre -90 e 90').max(90, 'Entre -90 e 90').nullable(),
   longitude: z
-    .number({ error: 'Informe a longitude' })
+    .number({ error: 'Número inválido' })
     .min(-180, 'Entre -180 e 180')
-    .max(180, 'Entre -180 e 180'),
+    .max(180, 'Entre -180 e 180')
+    .nullable(),
 })
 type Valores = z.infer<typeof esquema>
+
+const numeroOuNulo = (v: unknown) => (v === '' || v == null ? null : Number(v))
 
 interface Props {
   aberto: boolean
@@ -53,7 +54,7 @@ function Conteudo({ local, onFechar }: { local: Local | null; onFechar: () => vo
           latitude: local.latitude,
           longitude: local.longitude,
         }
-      : { apelido: '', endereco: '' },
+      : { apelido: '', endereco: '', latitude: null, longitude: null },
   })
 
   async function aoEnviar(v: Valores) {
@@ -83,22 +84,22 @@ function Conteudo({ local, onFechar }: { local: Local | null; onFechar: () => vo
         <input className="input" placeholder="Rua, número, bairro, cidade" {...register('endereco')} />
       </Campo>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Latitude" erro={errors.latitude?.message} dica="Ex.: -23.5505">
+        <Campo rotulo="Latitude (opcional)" erro={errors.latitude?.message} dica="Ex.: -23.5505">
           <input
             type="number"
             step="any"
             inputMode="decimal"
             className="input"
-            {...register('latitude', { valueAsNumber: true })}
+            {...register('latitude', { setValueAs: numeroOuNulo })}
           />
         </Campo>
-        <Campo rotulo="Longitude" erro={errors.longitude?.message} dica="Ex.: -46.6333">
+        <Campo rotulo="Longitude (opcional)" erro={errors.longitude?.message} dica="Ex.: -46.6333">
           <input
             type="number"
             step="any"
             inputMode="decimal"
             className="input"
-            {...register('longitude', { valueAsNumber: true })}
+            {...register('longitude', { setValueAs: numeroOuNulo })}
           />
         </Campo>
       </div>

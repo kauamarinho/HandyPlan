@@ -30,8 +30,10 @@ cp .env.example .env
 | Variável        | Descrição                | Padrão                  |
 | --------------- | ------------------------ | ----------------------- |
 | `VITE_API_URL`  | URL base da API do backend | `http://localhost:8080` |
+| `FRONT_PORTA`   | Porta do Vite (fixa, `strictPort`) | `5173` |
 
-> O backend libera CORS por padrão para `http://localhost:5173` (variável `CORS_ORIGENS`).
+> O backend libera CORS por padrão para `http://localhost:5173` (variável `CORS_ORIGENS`). Se a porta estiver
+> ocupada, o Vite falha em vez de trocar de porta; ao mudar `FRONT_PORTA`, ajuste também `CORS_ORIGENS`.
 
 ## Executando
 
@@ -43,14 +45,19 @@ npm run preview    # serve o build localmente
 
 ## Estrutura
 
+O app é um painel de widgets organizado em guias (barra no topo) com uma barra de status fixa
+embaixo (tarefa atual, próxima, progresso do dia e hora), no estilo do Kyra Plan.
+
 ```
 src/
-  pages/       Login, Registro, Hoje, Agenda, Tarefas, Locais, Agente
-  components/  layout, TarefaCard, FormTarefa, FormLocal, SeletorDias, BadgeTransporte, Logo, MapaTrajeto
-  api/         cliente axios (token JWT + redirecionamento em 401) e hooks do TanStack Query
-  stores/      authStore (usuário/token, persistido) e uiStore (modal de tarefa)
+  pages/       guias: Inicio, Planejamento, Locais, Agente
+  widgets/     LinhaDoDia, Calendario, ListaTarefas, Proximos, ProximaSaida, LocaisWidget, Semana, AgenteWidget
+  components/  layout (barra de guias + barra de status), Widget, FormTarefa, FormLocal, SeletorDias,
+               BadgeTransporte, Logo, MapaTrajeto
+  api/         cliente axios e hooks do TanStack Query
+  stores/      uiStore (modal de tarefa)
   types/       tipos espelhando o contrato da API
-  lib/         datas pt-BR, constantes e tratamento de erros
+  lib/         datas pt-BR, constantes, erros e useAgora
   sw.ts        service worker (placeholder — TODO Web Push e PWA)
 ```
 
@@ -63,6 +70,7 @@ src/
 
 ## Observações
 
+- Não há login: a API é aberta e usa um único usuário padrão.
 - O status (concluída/cancelada) é da tarefa como um todo: em tarefas recorrentes, concluir uma
   ocorrência marca todas como concluídas (limitação atual da API).
 - Ao editar uma ocorrência de tarefa recorrente, a data inicial da série passa a ser a da ocorrência.
