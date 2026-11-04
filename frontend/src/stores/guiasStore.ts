@@ -1,0 +1,212 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+/** Os modelos são descritos em células de uma grade 12x12, mas o layout guardado é livre: frações (0..1) do painel. */
+const COLS = 12
+const LINHAS = 12
+
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos'
+export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy'
+
+/** Posição e tamanho como fração do painel (0..1), sem encaixe em grade. */
+export interface Geometria {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export interface WidgetPos extends Geometria {
+  id: string
+  tipo: TipoWidget
+}
+
+export interface Guia {
+  id: string
+  nome: string
+  modelo: ModeloId
+  /** A ordem é a pilha: o último fica por cima. */
+  widgets: WidgetPos[]
+}
+
+interface Celulas {
+  tipo: TipoWidget
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widgets: Celulas[] }> = {
+  branco: { rotulo: 'Em branco', descricao: 'Comece do zero e adicione só o que quiser', widgets: [] },
+  inicio: {
+    rotulo: 'Início',
+    descricao: 'Calendário, tarefas do dia, programação e tarefas da semana',
+    widgets: [
+      { tipo: 'calendario', x: 0, y: 0, w: 4, h: 6 },
+      { tipo: 'programacao', x: 4, y: 0, w: 8, h: 6 },
+      { tipo: 'tarefasDiarias', x: 0, y: 6, w: 4, h: 6 },
+      { tipo: 'tarefasSemanais', x: 4, y: 6, w: 8, h: 6 },
+    ],
+  },
+  planejamento: {
+    rotulo: 'Planejamento',
+    descricao: 'Programação da semana, lista de tarefas e calendário',
+    widgets: [
+      { tipo: 'programacao', x: 0, y: 0, w: 12, h: 6 },
+      { tipo: 'tarefas', x: 0, y: 6, w: 7, h: 6 },
+      { tipo: 'calendario', x: 7, y: 6, w: 5, h: 6 },
+    ],
+  },
+  meuDia: {
+    rotulo: 'Meu Dia',
+    descricao: 'Tarefas de hoje ao lado da programação',
+    widgets: [
+      { tipo: 'tarefasDiarias', x: 0, y: 0, w: 4, h: 12 },
+      { tipo: 'programacao', x: 4, y: 0, w: 8, h: 12 },
+    ],
+  },
+  listas: {
+    rotulo: 'Listas',
+    descricao: 'Tarefas do dia, da semana e a lista completa',
+    widgets: [
+      { tipo: 'tarefasDiarias', x: 0, y: 0, w: 4, h: 12 },
+      { tipo: 'tarefasSemanais', x: 4, y: 0, w: 8, h: 6 },
+      { tipo: 'tarefas', x: 4, y: 6, w: 8, h: 6 },
+    ],
+  },
+  handy: {
+    rotulo: 'Handy',
+    descricao: 'Dashboard de atividades e chat com o agente de planejamento',
+    widgets: [
+      { tipo: 'atividades', x: 0, y: 0, w: 6, h: 6 },
+      { tipo: 'diasAtivos', x: 0, y: 6, w: 6, h: 6 },
+      { tipo: 'handy', x: 6, y: 0, w: 6, h: 12 },
+    ],
+  },
+  anotacoes: {
+    rotulo: 'Anotações',
+    descricao: 'Páginas de notas com blocos, estilo Notion',
+    widgets: [{ tipo: 'notas', x: 0, y: 0, w: 12, h: 12 }],
+  },
+}
+
+export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
+
+const doModelo = (modelo: ModeloId): WidgetPos[] =>
+  MODELOS[modelo].widgets.map((c) => ({
+    id: novoId(),
+    tipo: c.tipo,
+    x: c.x / COLS,
+    y: c.y / LINHAS,
+    w: c.w / COLS,
+    h: c.h / LINHAS,
+  }))
+
+const novaGuia = (nome: string, modelo: ModeloId): Guia => ({ id: novoId(), nome, modelo, widgets: doModelo(modelo) })
+
+export const LIMITE = { minW: 0.1, minH: 0.12 }
+const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+
+export type Tema = 'claro' | 'escuro'
+
+interface Estado {
+  guias: Guia[]
+  ativa: string
+  tema: Tema
+  editando: boolean
+  definirAtiva: (id: string) => void
+  alternarTema: () => void
+  definirEdicao: (v: boolean) => void
+  /** Aplica a geometria e leva o widget para a frente (fim da pilha). */
+  definirGeometria: (guiaId: string, id: string, g: Geometria) => void
+  removerWidget: (guiaId: string, id: string) => void
+  adicionarWidget: (guiaId: string, tipo: TipoWidget, w: number, h: number) => void
+  restaurarGuia: (guiaId: string) => void
+  criarGuia: (nome: string, modelo: ModeloId) => void
+  renomearGuia: (guiaId: string, nome: string) => void
+  excluirGuia: (guiaId: string) => void
+}
+
+const temaDoSistema = (): Tema =>
+  typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+
+const guiasIniciais = () => [novaGuia('Início', 'inicio'), novaGuia('Planejamento', 'planejamento'), novaGuia('Anotações', 'anotacoes'), novaGuia('Handy', 'handy')]
+
+export const useGuiasStore = create<Estado>()(
+  persist(
+    (set, get) => {
+      const guias = guiasIniciais()
+      return {
+        guias,
+        ativa: guias[0].id,
+        tema: temaDoSistema(),
+        editando: false,
+        definirAtiva: (id) => set({ ativa: id }),
+        alternarTema: () => set((s) => ({ tema: s.tema === 'claro' ? 'escuro' : 'claro' })),
+        definirEdicao: (v) => set({ editando: v }),
+        definirGeometria: (guiaId, id, g) =>
+          set((s) => ({
+            guias: s.guias.map((gu) => {
+              if (gu.id !== guiaId) return gu
+              const alvo = gu.widgets.find((w) => w.id === id)
+              if (!alvo) return gu
+              return { ...gu, widgets: [...gu.widgets.filter((w) => w.id !== id), { ...alvo, ...g }] }
+            }),
+          })),
+        removerWidget: (guiaId, id) =>
+          set((s) => ({
+            guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: g.widgets.filter((w) => w.id !== id) } : g)),
+          })),
+        adicionarWidget: (guiaId, tipo, w, h) => {
+          const guia = get().guias.find((g) => g.id === guiaId)
+          if (!guia) return
+          const wf = w / COLS
+          const hf = h / LINHAS
+          const desloc = (guia.widgets.length % 6) * 0.03
+          const novo: WidgetPos = {
+            id: novoId(),
+            tipo,
+            w: wf,
+            h: hf,
+            x: entre(0.04 + desloc, 0, 1 - wf),
+            y: entre(0.04 + desloc, 0, 1 - hf),
+          }
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: [...g.widgets, novo] } : g)) }))
+        },
+        restaurarGuia: (guiaId) =>
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: doModelo(g.modelo) } : g)) })),
+        criarGuia: (nome, modelo) => {
+          const g = novaGuia(nome.trim() || MODELOS[modelo].rotulo, modelo)
+          set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: modelo === 'branco' }))
+        },
+        renomearGuia: (guiaId, nome) =>
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, nome } : g)) })),
+        excluirGuia: (guiaId) =>
+          set((s) => {
+            if (s.guias.length <= 1) return s
+            const restantes = s.guias.filter((g) => g.id !== guiaId)
+            return { guias: restantes, ativa: s.ativa === guiaId ? restantes[0].id : s.ativa }
+          }),
+      }
+    },
+    {
+      name: 'handyplan-guias',
+      version: 3,
+      partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
+      // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy.
+      migrate: (persistido, versao) => {
+        const p = persistido as { guias: Guia[]; ativa: string; tema: Tema }
+        if (versao < 2) {
+          p.guias = p.guias.map((g) => ({
+            ...g,
+            widgets: g.widgets.map((w) => ({ ...w, x: w.x / COLS, y: w.y / LINHAS, w: w.w / COLS, h: w.h / LINHAS })),
+          }))
+          if (!p.guias.some((g) => g.modelo === 'anotacoes')) p.guias.push(novaGuia('Anotações', 'anotacoes'))
+        }
+        if (versao < 3 && !p.guias.some((g) => g.modelo === 'handy')) p.guias.push(novaGuia('Handy', 'handy'))
+        return p
+      },
+    },
+  ),
+)
