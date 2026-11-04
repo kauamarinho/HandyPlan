@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### HandyPlan: front embutido (gerado pelo profile "full") ###
+/src/main/resources/static/
+/frontend/dist/
+/frontend/node_modules/
