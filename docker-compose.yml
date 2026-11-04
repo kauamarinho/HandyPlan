@@ -1,13 +1,12 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: handyplan-db
     environment:
       POSTGRES_DB: handyplan
       POSTGRES_USER: ${DB_USUARIO:-handyplan}
       POSTGRES_PASSWORD: ${DB_SENHA:-handyplan}
     ports:
-      - "5432:5432"
+      - "${DB_PORTA:-5432}:5432"
     volumes:
       - handyplan-dados:/var/lib/postgresql/data
     healthcheck:

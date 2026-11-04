@@ -1,8 +1,11 @@
+server:
+  port: ${PORTA:8080}
+
 spring:
   application:
     name: handyplan
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/handyplan}
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORTA:5432}/handyplan}
     username: ${DB_USUARIO:handyplan}
     password: ${DB_SENHA:handyplan}
   jpa:

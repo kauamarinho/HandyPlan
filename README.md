@@ -37,6 +37,8 @@ Sobe um PostgreSQL 16 com o banco `handyplan` na porta `5432` (usuário/senha pa
 | `DB_USUARIO` | não | `handyplan` | Usuário do banco |
 | `DB_SENHA` | não | `handyplan` | Senha do banco |
 | `CORS_ORIGENS` | não | `http://localhost:5173` | Origens liberadas no CORS (separadas por vírgula) |
+| `PORTA` | não | `8080` | Porta da API |
+| `DB_PORTA` | não | `5432` | Porta do Postgres (no `docker compose` e na `DB_URL` padrão) |
 
 
 ### 3. Rodar
@@ -46,6 +48,27 @@ Sobe um PostgreSQL 16 com o banco `handyplan` na porta `5432` (usuário/senha pa
 ```
 
 A API sobe em `http://localhost:8080`. As migrations do Flyway rodam sozinhas na inicialização.
+
+### Portas e vários ambientes em paralelo
+
+Ambiente principal (padrão): API `8080`, front `5173`, Postgres `5432`.
+
+Para rodar um segundo ambiente ao mesmo tempo (outro agente/worktree), use um bloco de portas próprio. O nome do
+projeto do compose vem do nome da pasta, então containers e volumes já ficam separados por worktree.
+
+| | Principal | 2º ambiente |
+|---|:---:|:---:|
+| API (`PORTA`) | 8080 | 8081 |
+| Front (Vite) | 5173 | 5174 |
+| Postgres (`DB_PORTA`) | 5432 | 5433 |
+
+```bash
+DB_PORTA=5433 docker compose up -d
+DB_PORTA=5433 PORTA=8081 CORS_ORIGENS=http://localhost:5174 ./mvnw spring-boot:run
+# no front: VITE_API_URL=http://localhost:8081 e Vite na porta 5174
+```
+
+`CORS_ORIGENS` precisa listar a origem exata do front daquele ambiente.
 
 ### Testes
 
