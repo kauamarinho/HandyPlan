@@ -36,7 +36,7 @@ Sobe um PostgreSQL 16 com o banco `handyplan` na porta `5432` (usuário/senha pa
 | `DB_URL` | não | `jdbc:postgresql://localhost:5432/handyplan` | URL JDBC |
 | `DB_USUARIO` | não | `handyplan` | Usuário do banco |
 | `DB_SENHA` | não | `handyplan` | Senha do banco |
-| `CORS_ORIGENS` | não | `http://localhost:5173` | Origens liberadas no CORS (separadas por vírgula) |
+| `CORS_ORIGENS` | não | `http://localhost:5173` | Origens liberadas no CORS, separadas por vírgula (espaços ao redor são ignorados). Métodos: GET, POST, PUT, PATCH, DELETE; cabeçalhos: Content-Type e Accept |
 | `PORTA` | não | `8080` | Porta da API |
 | `DB_PORTA` | não | `5432` | Porta do Postgres (no `docker compose` e na `DB_URL` padrão) |
 
@@ -81,7 +81,7 @@ o CRUD de tarefas e de locais, a expansão de recorrências e os endpoints prepa
 
 ## Convenções
 
-- **Não há login**: a API é aberta e todos os dados pertencem a um único usuário padrão (`usuario@handyplan.local`), criado automaticamente no primeiro acesso.
+- **Não há login**: a API é aberta e todos os dados pertencem a um único usuário (`UsuarioAtual`). Ele é o primeiro usuário já existente no banco (menor id); se não houver nenhum, é criado o usuário padrão `usuario@handyplan.local`. Se o usuário sumir do banco com a aplicação rodando, ele é buscado/recriado no próximo acesso.
 - Datas/horas em ISO-8601 com offset (`2026-11-10T14:00:00-03:00`). Respostas vêm no fuso do usuário
   (padrão `America/Sao_Paulo`).
 - Erros seguem sempre o formato:
@@ -97,13 +97,19 @@ o CRUD de tarefas e de locais, a expansão de recorrências e os endpoints prepa
 `campos` só vem preenchido em erros de validação (caso contrário é `{}`).
 
 ## Endpoints
+
 ### Usuário
 
-#### `GET /api/me` → 200 (usuário padrão)
+#### `GET /api/me` → 200
+
+Devolve o usuário atual (o único usuário da API, veja "Convenções"). Não exige token nem corpo.
 
 ```json
 { "id": 1, "nome": "Usuário", "email": "usuario@handyplan.local", "fusoHorario": "America/Sao_Paulo" }
 ```
+
+`fusoHorario` define o fuso usado em `/api/tarefas/hoje`, na expansão de recorrências e no horário das respostas.
+Em um banco que já tinha usuários, `id`, `nome` e `email` serão os do primeiro usuário existente.
 
 ### Locais
 
@@ -206,9 +212,9 @@ Já existem as rotas, com validação do corpo, mas a lógica está marcada com 
 
 ```
 src/main/java/br/com/handyplan/
-├── config/        CORS e agendamento
+├── config/        CORS e agendamento (sem segurança/login)
 ├── controller/    endpoints REST
-├── service/       regras de negócio (TrajetoService e AlertaService ainda com TODO)
+├── service/       regras de negócio; UsuarioAtual resolve o usuário único (sem login); TrajetoService e AlertaService ainda com TODO
 ├── repository/    Spring Data JPA
 ├── domain/        entidades e enums
 ├── dto/           records de request/response
@@ -220,7 +226,7 @@ src/main/java/br/com/handyplan/
 └── exception/     erros de negócio e @RestControllerAdvice
 src/main/resources/
 ├── application.yml
-└── db/migration/  V1__criar_tabelas.sql
+└── db/migration/  V1__criar_tabelas.sql, V2__remover_senha.sql
 ```
 
 ### Ligando o scheduler de alertas (Etapa 3)
