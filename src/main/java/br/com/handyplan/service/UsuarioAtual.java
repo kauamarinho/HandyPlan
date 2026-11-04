@@ -2,6 +2,7 @@ package br.com.handyplan.service;
 
 import br.com.handyplan.domain.Usuario;
 import br.com.handyplan.repository.UsuarioRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,6 +15,7 @@ public class UsuarioAtual {
     static final String EMAIL_PADRAO = "usuario@handyplan.local";
 
     private final UsuarioRepository usuarios;
+    /** Cache do id; é revalidado a cada chamada, pois o usuário pode sumir (ex.: banco recriado). */
     private volatile Long id;
 
     public UsuarioAtual(UsuarioRepository usuarios) {
@@ -22,21 +24,26 @@ public class UsuarioAtual {
 
     public Long id() {
         Long atual = id;
-        if (atual == null) {
-            synchronized (this) {
-                if (id == null) {
-                    id = usuarios.findFirstByOrderByIdAsc().orElseGet(this::criar).getId();
-                }
-                atual = id;
-            }
+        if (atual != null && usuarios.existsById(atual)) {
+            return atual;
         }
-        return atual;
+        synchronized (this) {
+            if (id == null || !usuarios.existsById(id)) {
+                id = usuarios.findFirstByOrderByIdAsc().orElseGet(this::criar).getId();
+            }
+            return id;
+        }
     }
 
     private Usuario criar() {
         Usuario u = new Usuario();
         u.setNome("Usuário");
         u.setEmail(EMAIL_PADRAO);
-        return usuarios.save(u);
+        try {
+            return usuarios.saveAndFlush(u);
+        } catch (DataIntegrityViolationException e) {
+            // outra requisição/instância criou o padrão primeiro: usa o que já existe
+            return usuarios.findByEmail(EMAIL_PADRAO).orElseThrow(() -> e);
+        }
     }
 }
