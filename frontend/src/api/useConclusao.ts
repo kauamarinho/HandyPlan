@@ -13,7 +13,7 @@ export function useAlternarConclusao() {
       alterar.mutate(
         { id: t.id, status: novo },
         {
-          onSuccess: () => toast.success(novo === 'CONCLUIDA' ? 'Tarefa concluída 🎉' : 'Tarefa reaberta'),
+          onSuccess: () => toast.success(novo === 'CONCLUIDA' ? 'Tarefa concluída' : 'Tarefa reaberta'),
           onError: (e) => toast.error(mensagemDeErro(e)),
         },
       )

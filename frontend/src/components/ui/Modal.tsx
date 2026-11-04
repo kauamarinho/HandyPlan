@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 
 interface ModalProps {
@@ -29,12 +30,12 @@ export function Modal({ aberto, titulo, onFechar, children }: ModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
-        className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-xl sm:max-w-xl sm:rounded-3xl dark:bg-slate-900"
+        className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-xl sm:max-w-xl sm:rounded-3xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-lg font-bold">{titulo}</h2>
           <button className="btn-ghost -mr-2" onClick={onFechar} aria-label="Fechar">
-            ✕
+            <X aria-hidden className="size-4" />
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5">{children}</div>

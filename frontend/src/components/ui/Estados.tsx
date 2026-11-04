@@ -1,32 +1,31 @@
+import { AlertTriangle, CalendarDays } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 export function Carregando({ texto = 'Carregando…' }: { texto?: string }) {
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-slate-500" role="status">
-      <span className="size-8 animate-spin rounded-full border-4 border-slate-200 border-t-brand-600 dark:border-slate-700 dark:border-t-brand-400" />
+      <span className="size-8 animate-spin rounded-full border-4 border-slate-200 border-t-brand-600" />
       <span className="text-sm">{texto}</span>
     </div>
   )
 }
 
 export function Vazio({
-  icone = '🗓️',
+  icone = <CalendarDays className="size-9 text-slate-400" />,
   titulo,
   texto,
   acao,
 }: {
-  icone?: string
+  icone?: ReactNode
   titulo: string
   texto?: string
   acao?: ReactNode
 }) {
   return (
     <div className="card flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <span className="text-4xl" aria-hidden>
-        {icone}
-      </span>
+      <span aria-hidden>{icone}</span>
       <h3 className="text-base font-semibold">{titulo}</h3>
-      {texto && <p className="max-w-sm text-sm text-slate-500 dark:text-slate-400">{texto}</p>}
+      {texto && <p className="max-w-sm text-sm text-slate-500">{texto}</p>}
       {acao && <div className="mt-3">{acao}</div>}
     </div>
   )
@@ -35,14 +34,12 @@ export function Vazio({
 export function Erro({ mensagem, onTentar }: { mensagem?: string; onTentar?: () => void }) {
   return (
     <div
-      className="flex flex-col items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center dark:border-red-900 dark:bg-red-950/40"
+      className="flex flex-col items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center"
       role="alert"
     >
-      <span className="text-3xl" aria-hidden>
-        ⚠️
-      </span>
-      <h3 className="font-semibold text-red-800 dark:text-red-300">Não foi possível carregar</h3>
-      <p className="text-sm text-red-700 dark:text-red-400">
+      <AlertTriangle aria-hidden className="size-8 text-red-600" />
+      <h3 className="font-semibold text-red-800">Não foi possível carregar</h3>
+      <p className="text-sm text-red-700">
         {mensagem ?? 'Verifique sua conexão e tente novamente.'}
       </p>
       {onTentar && (
@@ -68,7 +65,7 @@ export function CabecalhoPagina({
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{titulo}</h1>
         {subtitulo && (
-          <p className="mt-0.5 text-sm text-slate-500 first-letter:uppercase dark:text-slate-400">
+          <p className="mt-0.5 text-sm text-slate-500 first-letter:uppercase">
             {subtitulo}
           </p>
         )}

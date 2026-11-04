@@ -17,7 +17,7 @@ export function Campo({
       {children}
       {dica && !erro && <span className="mt-1 block text-xs text-slate-500">{dica}</span>}
       {erro && (
-        <span className="mt-1 block text-xs text-red-600 dark:text-red-400" role="alert">
+        <span className="mt-1 block text-xs text-red-600" role="alert">
           {erro}
         </span>
       )}

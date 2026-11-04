@@ -30,7 +30,7 @@ export function SeletorDias({ valor, onChange }: Props) {
             className={`size-10 rounded-full text-xs font-semibold transition ${
               on
                 ? 'bg-brand-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
             {d.curto}
