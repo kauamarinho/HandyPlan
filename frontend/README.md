@@ -30,8 +30,10 @@ cp .env.example .env
 | Variável        | Descrição                | Padrão                  |
 | --------------- | ------------------------ | ----------------------- |
 | `VITE_API_URL`  | URL base da API do backend | `http://localhost:8080` |
+| `FRONT_PORTA`   | Porta do Vite (fixa, `strictPort`) | `5173` |
 
-> O backend libera CORS por padrão para `http://localhost:5173` (variável `CORS_ORIGENS`).
+> O backend libera CORS por padrão para `http://localhost:5173` (variável `CORS_ORIGENS`). Se a porta estiver
+> ocupada, o Vite falha em vez de trocar de porta; ao mudar `FRONT_PORTA`, ajuste também `CORS_ORIGENS`.
 
 ## Executando
 
