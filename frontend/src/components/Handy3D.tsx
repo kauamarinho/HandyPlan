@@ -1,0 +1,424 @@
+import { useEffect, useRef, useState } from 'react'
+
+export type EstadoHandy = 'parado' | 'pensando' | 'feliz' | 'agendou' | 'entrada'
+
+/**
+ * O Handy em 3D, desenhado em tempo real com WebGL2 (ray marching de campos de distância).
+ * A união suave das formas dá o aspecto "inflado" das ilustrações, sem modelo nem biblioteca 3D.
+ * A pose é calculada aqui no JS, a cada quadro, e chega ao shader por uniforms.
+ */
+const VERTEX = `#version 300 es
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`
+
+const FRAGMENT = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform vec3 uCorpo;
+uniform mat3 uRot;
+uniform vec3 uBase[5];
+uniform vec3 uPonta[5];
+uniform vec3 uJoelho[2];
+uniform vec3 uPe[2];
+uniform vec2 uOlhar;
+uniform float uPisca;
+uniform float uCal;
+uniform float uCalY;
+uniform float uZoom;
+uniform float uCamY;
+out vec4 saida;
+
+const float PISO = -1.02;
+const vec3 FUNDO = vec3(0.014, 0.098, 0.831);
+
+float smin(float a, float b, float k) {
+  float h = max(k - abs(a - b), 0.0) / k;
+  return min(a, b) - h * h * k * 0.25;
+}
+float capsula(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+float elipsoide(vec3 p, vec3 r) {
+  float k0 = length(p / r), k1 = length(p / (r * r));
+  return k0 * (k0 - 1.0) / k1;
+}
+float caixa(vec3 p, vec3 b, float r) {
+  vec3 q = abs(p) - b + r;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+}
+
+vec3 paraCalendario(vec3 p) {
+  vec3 c = p - vec3(1.2, 0.28 + uCalY, 0.0);
+  float a = 0.28, s = sin(a), k = cos(a);
+  c.xz = mat2(k, -s, s, k) * c.xz;
+  return c / max(uCal, 0.001);
+}
+
+// x = distância, y = material (0 corpo, 1 olho, 2 sorriso, 3 calendário, 4 argola, 5 visto)
+vec2 mapa(vec3 p) {
+  vec3 q = uRot * (p - uCorpo);
+  float d = elipsoide(q, vec3(0.62, 0.60, 0.36));
+  for (int i = 0; i < 5; i++) {
+    d = smin(d, capsula(q, uBase[i], uPonta[i], i == 0 ? 0.155 : 0.165), 0.13);
+  }
+  for (int i = 0; i < 2; i++) {
+    vec3 quadril = vec3(i == 0 ? -0.2 : 0.2, -0.5, 0.0);
+    float perna = smin(capsula(q, quadril, uJoelho[i], 0.105), capsula(q, uJoelho[i], uPe[i], 0.1), 0.05);
+    perna = smin(perna, elipsoide(q - uPe[i] - vec3(0.0, -0.035, 0.07), vec3(0.16, 0.09, 0.2)), 0.06);
+    d = smin(d, perna, 0.07);
+  }
+  vec2 r = vec2(d, 0.0);
+
+  vec2 o = uOlhar * 0.018;
+  vec3 raioOlho = vec3(0.055, 0.068 * uPisca, 0.028);
+  float olho = min(elipsoide(q - vec3(-0.17 + o.x, -0.08 + o.y, 0.335), raioOlho),
+                   elipsoide(q - vec3(0.17 + o.x, -0.08 + o.y, 0.335), raioOlho));
+  if (olho < r.x) r = vec2(olho, 1.0);
+
+  // sorriso: arco na frente do corpo
+  vec2 v = q.xy - vec2(o.x, -0.135 + o.y);
+  v = vec2(abs(v.x), -v.y);
+  vec2 sc = vec2(sin(0.85), cos(0.85));
+  float arco = (sc.y * v.x > sc.x * v.y) ? length(v - sc * 0.075) : abs(length(v) - 0.075);
+  float sorriso = length(vec2(arco, q.z - 0.34)) - 0.014;
+  if (sorriso < r.x) r = vec2(sorriso, 2.0);
+
+  if (uCal > 0.01) {
+    vec3 c = paraCalendario(p);
+    if (length(c) < 1.1) {
+      float corpo = caixa(c, vec3(0.46, 0.46, 0.06), 0.06) * uCal;
+      if (corpo < r.x) r = vec2(corpo, 3.0);
+      vec3 ax = vec3(abs(c.x) - 0.2, c.y, c.z);
+      float argola = capsula(ax, vec3(0.0, 0.40, 0.0), vec3(0.0, 0.60, 0.0), 0.035) * uCal;
+      if (argola < r.x) r = vec2(argola, 4.0);
+      float visto = min(capsula(c, vec3(-0.18, -0.08, 0.07), vec3(-0.03, -0.23, 0.07), 0.05),
+                        capsula(c, vec3(-0.03, -0.23, 0.07), vec3(0.22, 0.06, 0.07), 0.05)) * uCal;
+      if (visto < r.x) r = vec2(visto, 5.0);
+    }
+  } else {
+    r.x = min(r.x, 1e3);
+  }
+  return r;
+}
+
+vec3 normal(vec3 p) {
+  const vec2 e = vec2(1.0, -1.0) * 0.0012;
+  return normalize(e.xyy * mapa(p + e.xyy).x + e.yyx * mapa(p + e.yyx).x +
+                   e.yxy * mapa(p + e.yxy).x + e.xxx * mapa(p + e.xxx).x);
+}
+
+float oclusao(vec3 p, vec3 n) {
+  float o = 0.0, peso = 1.0;
+  for (int i = 1; i <= 4; i++) {
+    float h = 0.035 * float(i) * float(i) * 0.5;
+    o += (h - mapa(p + n * h).x) * peso;
+    peso *= 0.6;
+  }
+  return clamp(1.0 - 2.2 * o, 0.0, 1.0);
+}
+
+vec3 fundo(vec3 ro, vec3 rd, vec2 uv) {
+  vec3 c = FUNDO * (1.08 - 0.16 * dot(uv, uv) / max(1.0, uRes.x * uRes.x / (uRes.y * uRes.y)));
+  if (rd.y < 0.0) {
+    float t = (PISO - ro.y) / rd.y;
+    vec3 h = ro + rd * t;
+    float alt = max(uCorpo.y + 0.06, 0.0);
+    vec2 v = (h.xz - uCorpo.xz) / vec2(0.75 + alt, 0.42 + alt);
+    c *= 1.0 - max(0.55 - alt * 0.9, 0.0) * exp(-2.2 * dot(v, v));
+  }
+  return c;
+}
+
+void main() {
+  float aspecto = uRes.x / uRes.y;
+  vec2 uv = (2.0 * gl_FragCoord.xy - uRes) / uRes.y;
+  float largura = 1.3 + 0.75 * uCal;
+  float escala = max(1.42, largura / aspecto) * uZoom;
+  vec3 ro = vec3(0.32 * uCal, 0.11 + uCamY, 5.0);
+  vec3 rd = normalize(vec3(uv * escala, -5.0));
+
+  vec3 cor = fundo(ro, rd, uv);
+  // esfera envolvente: raios que não a tocam nem marcham
+  vec3 oc = ro - vec3(0.45 * uCal, 0.1, 0.0);
+  float raio = 1.75 + 0.95 * uCal + max(uCorpo.y + 0.06, 0.0);
+  float b = dot(oc, rd);
+  if (b * b - dot(oc, oc) + raio * raio > 0.0) {
+    float t = 3.0;
+    vec2 m = vec2(1.0, -1.0);
+    bool achou = false;
+    for (int i = 0; i < 64; i++) {
+      m = mapa(ro + rd * t);
+      if (m.x < 0.0012) { achou = true; break; }
+      t += m.x;
+      if (t > 7.5) break;
+    }
+    if (achou) {
+      vec3 p = ro + rd * t;
+      vec3 n = normal(p);
+      vec3 l = normalize(vec3(-0.45, 0.75, 0.6));
+      float difusa = clamp(dot(n, l) * 0.5 + 0.5, 0.0, 1.0);
+      float ao = oclusao(p, n);
+      vec3 meio = normalize(l - rd);
+      float brilho = 0.0, polido = 40.0;
+      vec3 base = vec3(0.86, 0.87, 0.92);
+      if (m.y == 1.0) { base = vec3(0.012, 0.01, 0.014); brilho = 1.0; polido = 90.0; }
+      else if (m.y == 2.0) { base = vec3(0.02, 0.015, 0.02); }
+      else if (m.y == 3.0) {
+        vec3 c = paraCalendario(p);
+        if (c.y > 0.26) { base = vec3(0.05, 0.17, 0.78); brilho = 0.4; polido = 60.0; }
+      }
+      else if (m.y == 4.0) { base = vec3(0.5, 0.52, 0.6); brilho = 0.6; }
+      else if (m.y == 5.0) { base = vec3(0.92, 0.66, 0.03); brilho = 0.5; }
+      else { brilho = 0.12; polido = 22.0; }
+
+      vec3 sombra = vec3(0.30, 0.38, 0.85);
+      if (m.y == 1.0 || m.y == 2.0) cor = base;
+      else cor = base * mix(sombra, vec3(1.08), difusa * difusa) * mix(0.55, 1.0, ao);
+      cor += brilho * pow(clamp(dot(n, meio), 0.0, 1.0), polido);
+      float fresnel = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.0);
+      if (m.y != 1.0 && m.y != 2.0) cor = mix(cor, vec3(0.52, 0.62, 1.0), fresnel * 0.35);
+    }
+  }
+  saida = vec4(pow(clamp(cor, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
+}`
+
+/** Dedos em repouso, a partir da ilustração: [base, ponta] no espaço do corpo; o primeiro é o polegar. */
+const DEDOS: [number, number, number, number][] = [
+  [-0.35, 0.05, -0.8, 0.34],
+  [-0.25, 0.35, -0.43, 1.0],
+  [0.03, 0.4, 0.06, 1.13],
+  [0.28, 0.35, 0.5, 0.96],
+  [0.42, 0.2, 0.8, 0.6],
+]
+
+/** Altura da queda na entrada: desacelera e quica ao tocar o chão. */
+function quique(u: number): number {
+  const [n, d] = [7.5625, 2.75]
+  if (u < 1 / d) return n * u * u
+  if (u < 2 / d) return n * (u -= 1.5 / d) * u + 0.75
+  if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + 0.9375
+  return n * (u -= 2.625 / d) * u + 0.984375
+}
+
+interface Props {
+  estado: EstadoHandy
+  className?: string
+  onClick?: () => void
+  /** Maior que 1 afasta a câmera */
+  zoom?: number
+  /** Negativo sobe o personagem na tela */
+  camY?: number
+  /** Chamado no primeiro quadro (ou de imediato, se não houver WebGL) */
+  aoIniciar?: () => void
+}
+
+export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, aoIniciar }: Props) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  const alvo = useRef(estado)
+  const [semWebgl, setSemWebgl] = useState(false)
+  alvo.current = estado
+  const iniciar = useRef(aoIniciar)
+  iniciar.current = aoIniciar
+
+  useEffect(() => {
+    const canvas = tela.current
+    const gl = canvas?.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' })
+    if (!canvas || !gl) {
+      setSemWebgl(true)
+      iniciar.current?.()
+      return
+    }
+    const compilar = (tipo: number, fonte: string) => {
+      const s = gl.createShader(tipo)!
+      gl.shaderSource(s, fonte)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s))
+      return s
+    }
+    const prog = gl.createProgram()!
+    gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VERTEX))
+    gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FRAGMENT))
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error(gl.getProgramInfoLog(prog))
+      setSemWebgl(true)
+      iniciar.current?.()
+      return
+    }
+    gl.useProgram(prog)
+    const u = (n: string) => gl.getUniformLocation(prog, n)
+    const uni = {
+      res: u('uRes'), corpo: u('uCorpo'), rot: u('uRot'), base: u('uBase'), ponta: u('uPonta'),
+      joelho: u('uJoelho'), pe: u('uPe'), olhar: u('uOlhar'), pisca: u('uPisca'), cal: u('uCal'), calY: u('uCalY'), zoom: u('uZoom'), camY: u('uCamY'),
+    }
+
+    // Resolução interna: acima da tela para suavizar as bordas, reduzida sozinha se a máquina não acompanhar.
+    let resolucao = Math.max(window.devicePixelRatio, 1.5)
+    const ajustar = () => {
+      const r = canvas.getBoundingClientRect()
+      // Em tela cheia, limita o total de pixels: o custo do ray marching cresce com a área.
+      const escala = Math.min(resolucao, Math.sqrt(2_000_000 / Math.max(1, r.width * r.height)))
+      canvas.width = Math.max(1, Math.round(r.width * escala))
+      canvas.height = Math.max(1, Math.round(r.height * escala))
+      gl.viewport(0, 0, canvas.width, canvas.height)
+    }
+    const observador = new ResizeObserver(ajustar)
+    observador.observe(canvas)
+    ajustar()
+
+    const mouse = { x: 0, y: 0 }
+    const aoMover = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect()
+      mouse.x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width * 1.2)))
+      mouse.y = Math.max(-1, Math.min(1, (r.top + r.height / 2 - e.clientY) / (r.height * 1.2)))
+    }
+    window.addEventListener('pointermove', aoMover)
+
+    const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const inicio = performance.now()
+    let anterior = inicio
+    let quadros = 0
+    let acumulado = 0
+    let raf = 0
+    let inicioEntrada = -1
+    const s = { pensar: 0, feliz: 0, cal: 0, ox: 0, oy: 0 }
+
+    const quadro = (agora: number) => {
+      raf = requestAnimationFrame(quadro)
+      const dt = Math.min((agora - anterior) / 1000, 0.1)
+      anterior = agora
+      acumulado += dt
+      if (++quadros === 40) {
+        if (acumulado / 40 > 0.036 && resolucao > 0.6) {
+          resolucao = Math.max(0.6, resolucao - 0.3)
+          ajustar()
+        }
+        quadros = 0
+        acumulado = 0
+      }
+
+      const t = reduzido ? 0 : (agora - inicio) / 1000
+      const k = 1 - Math.exp(-dt * 7)
+      const e = alvo.current
+      s.pensar += ((e === 'pensando' ? 1 : 0) - s.pensar) * k
+      s.feliz += ((e === 'feliz' ? 1 : 0) - s.feliz) * k
+      s.cal += ((e === 'agendou' ? 1 : 0) - s.cal) * k
+      s.ox += (mouse.x - s.ox) * k
+      s.oy += (mouse.y - s.oy) * k
+      const { pensar: p, cal: c } = s
+      let f = s.feliz
+
+      // Entrada: cai do alto e quica (0 a 0,8 s), acena, e salta para fora (a partir de 2,25 s).
+      let extraY = 0
+      let extraRoll = 0
+      let extraAmp = 0
+      if (e === 'entrada' && !reduzido) {
+        if (inicioEntrada < 0) inicioEntrada = agora
+        const tl = (agora - inicioEntrada) / 1000
+        if (tl < 0.8) {
+          extraY = 3.3 * (1 - quique(tl / 0.8))
+          f = 0.45
+        } else if (tl < 2.25) {
+          const envelope = Math.min(1, (tl - 0.8) / 0.25) * Math.min(1, (2.25 - tl) / 0.2)
+          extraRoll = 0.22 * Math.sin((tl - 0.8) * 7.5) * envelope
+          extraAmp = 0.2 * envelope
+        } else {
+          extraY = ((tl - 2.25) / 0.45) ** 2 * 1.6
+          f = 0.6
+        }
+      }
+
+      // corpo
+      const y = -0.06 + 0.025 * Math.sin(t * 2.1) + s.feliz * Math.abs(Math.sin(t * 6)) * 0.32 + p * 0.02 * Math.sin(t * 9) + extraY
+      const roll = 0.05 * Math.sin(t * 1.1) + f * 0.18 * Math.sin(t * 6) + p * 0.1 * Math.sin(t * 2) - 0.2 * c + extraRoll
+      const yaw = 0.45 * s.ox + 0.1 * Math.sin(t * 0.7) + 0.25 * c
+      const pitch = -0.28 * s.oy - 0.14 * p
+      const [sr, cr, sy, cy, sx, cx] = [Math.sin(roll), Math.cos(roll), Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)]
+      // inversa (transposta) de Rz * Ry * Rx; o WebGL lê por colunas, então estas são as linhas de Rz*Ry*Rx
+      const rot = new Float32Array([
+        cr * cy, cr * sy * sx - sr * cx, cr * sy * cx + sr * sx,
+        sr * cy, sr * sy * sx + cr * cx, sr * sy * cx - cr * sx,
+        -sy, cy * sx, cy * cx,
+      ])
+
+      // dedos: abanam em leque, mais rápido quando pensa ou comemora
+      const amp = 0.035 + p * 0.14 + f * 0.2 + extraAmp
+      const vel = 3 + p * 3 + f * 6 + extraAmp * 30
+      const base = new Float32Array(15)
+      const ponta = new Float32Array(15)
+      DEDOS.forEach(([bx, by, px, py], i) => {
+        const a = amp * Math.sin(t * vel + i * 0.9)
+        const [dx, dy] = [px - bx, py - by]
+        const [sa, ca] = [Math.sin(a), Math.cos(a)]
+        base.set([bx, by, 0], i * 3)
+        ponta.set([bx + dx * ca - dy * sa, by + dx * sa + dy * ca, p * 0.1 * Math.sin(t * 5 + i)], i * 3)
+      })
+
+      // pernas: paradas em pé; marcham ao pensar e correm no ar ao comemorar
+      const passo = p * 0.55 + f
+      const fase = t * (6 + 6 * f)
+      const joelho = new Float32Array(6)
+      const pe = new Float32Array(6)
+      for (let i = 0; i < 2; i++) {
+        const lado = i === 0 ? -1 : 1
+        const a = fase + i * Math.PI
+        const hx = lado * 0.2
+        const ax = hx + lado * 0.1 * f
+        const ay = -0.9 + passo * Math.max(0, Math.sin(a)) * 0.2
+        const az = passo * Math.cos(a) * 0.2
+        pe.set([ax, ay, az], i * 3)
+        joelho.set([(hx + ax) / 2, (-0.5 + ay) / 2, az / 2 + 0.06 * passo], i * 3)
+      }
+
+      gl.uniform2f(uni.res, canvas.width, canvas.height)
+      gl.uniform3f(uni.corpo, -0.42 * c, y, 0)
+      gl.uniformMatrix3fv(uni.rot, false, rot)
+      gl.uniform3fv(uni.base, base)
+      gl.uniform3fv(uni.ponta, ponta)
+      gl.uniform3fv(uni.joelho, joelho)
+      gl.uniform3fv(uni.pe, pe)
+      gl.uniform2f(uni.olhar, s.ox + p * 0.3, s.oy + p * 0.9)
+      gl.uniform1f(uni.pisca, !reduzido && t % 3.7 < 0.13 ? 0.1 : 1)
+      gl.uniform1f(uni.cal, c)
+      gl.uniform1f(uni.calY, 0.03 * Math.sin(t * 2.4))
+      gl.uniform1f(uni.zoom, zoom)
+      gl.uniform1f(uni.camY, camY)
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      if (iniciar.current) {
+        iniciar.current()
+        iniciar.current = undefined
+      }
+    }
+    raf = requestAnimationFrame(quadro)
+
+    const aoPerder = (ev: Event) => {
+      ev.preventDefault()
+      cancelAnimationFrame(raf)
+      setSemWebgl(true)
+    }
+    canvas.addEventListener('webglcontextlost', aoPerder)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      observador.disconnect()
+      window.removeEventListener('pointermove', aoMover)
+      canvas.removeEventListener('webglcontextlost', aoPerder)
+      gl.deleteProgram(prog)
+    }
+    // zoom e camY são fixos durante a vida do componente
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (semWebgl) {
+    return (
+      <div className={`flex items-center justify-center bg-[#2058ea] ${className}`}>
+        <img src="/icone-192.png" alt="Handy" className="h-full max-h-40 object-contain" />
+      </div>
+    )
+  }
+  return <canvas ref={tela} role="img" aria-label="Handy, o mascote do HandyPlan, animado em 3D" onClick={onClick} className={`block ${className}`} />
+}

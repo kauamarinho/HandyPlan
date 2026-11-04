@@ -54,3 +54,17 @@ export interface ApiError {
   mensagem: string
   campos?: Record<string, string> | null
 }
+
+export type PapelMensagem = 'USUARIO' | 'AGENTE'
+
+export interface MensagemAgente {
+  id: number
+  papel: PapelMensagem
+  conteudo: string
+  criadoEm: string
+}
+
+export interface RespostaAgente {
+  mensagem: MensagemAgente
+  agendaAlterada: boolean
+}
