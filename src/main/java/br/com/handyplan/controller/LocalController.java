@@ -1,13 +1,11 @@
 package br.com.handyplan.controller;
 
-import br.com.handyplan.config.SecurityConfig;
 import br.com.handyplan.dto.LocalRequest;
 import br.com.handyplan.dto.LocalResponse;
 import br.com.handyplan.service.LocalService;
+import br.com.handyplan.service.UsuarioAtual;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,31 +15,32 @@ import java.util.List;
 public class LocalController {
 
     private final LocalService service;
+    private final UsuarioAtual atual;
 
-    public LocalController(LocalService service) {
+    public LocalController(LocalService service, UsuarioAtual atual) {
         this.service = service;
+        this.atual = atual;
     }
 
     @GetMapping
-    public List<LocalResponse> listar(@AuthenticationPrincipal Jwt jwt) {
-        return service.listar(SecurityConfig.usuarioId(jwt));
+    public List<LocalResponse> listar() {
+        return service.listar(atual.id());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public LocalResponse criar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody LocalRequest req) {
-        return service.criar(SecurityConfig.usuarioId(jwt), req);
+    public LocalResponse criar(@Valid @RequestBody LocalRequest req) {
+        return service.criar(atual.id(), req);
     }
 
     @PutMapping("/{id}")
-    public LocalResponse atualizar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
-                                   @Valid @RequestBody LocalRequest req) {
-        return service.atualizar(SecurityConfig.usuarioId(jwt), id, req);
+    public LocalResponse atualizar(@PathVariable Long id, @Valid @RequestBody LocalRequest req) {
+        return service.atualizar(atual.id(), id, req);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void excluir(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        service.excluir(SecurityConfig.usuarioId(jwt), id);
+    public void excluir(@PathVariable Long id) {
+        service.excluir(atual.id(), id);
     }
 }

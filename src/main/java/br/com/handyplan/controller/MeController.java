@@ -1,11 +1,9 @@
 package br.com.handyplan.controller;
 
-import br.com.handyplan.config.SecurityConfig;
 import br.com.handyplan.dto.UsuarioResponse;
 import br.com.handyplan.exception.NaoEncontradoException;
 import br.com.handyplan.repository.UsuarioRepository;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import br.com.handyplan.service.UsuarioAtual;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -13,14 +11,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class MeController {
 
     private final UsuarioRepository usuarios;
+    private final UsuarioAtual atual;
 
-    public MeController(UsuarioRepository usuarios) {
+    public MeController(UsuarioRepository usuarios, UsuarioAtual atual) {
         this.usuarios = usuarios;
+        this.atual = atual;
     }
 
     @GetMapping("/api/me")
-    public UsuarioResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return usuarios.findById(SecurityConfig.usuarioId(jwt))
+    public UsuarioResponse me() {
+        return usuarios.findById(atual.id())
                 .map(UsuarioResponse::de)
                 .orElseThrow(() -> new NaoEncontradoException("Usuário não encontrado"));
     }

@@ -17,8 +17,6 @@ public class Usuario {
     private String nome;
     @Column(nullable = false, unique = true, length = 180)
     private String email;
-    @Column(nullable = false, length = 100)
-    private String senhaHash;
     @Column(nullable = false, length = 60)
     private String fusoHorario = "America/Sao_Paulo";
     @Column(nullable = false, updatable = false)

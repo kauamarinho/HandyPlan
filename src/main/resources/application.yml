@@ -13,9 +13,6 @@ spring:
     enabled: true
 
 handyplan:
-  jwt:
-    secret: ${JWT_SECRET}            # obrigatório, mínimo 32 caracteres
-    expiracao-minutos: ${JWT_EXPIRACAO_MIN:1440}
   cors:
     origens: ${CORS_ORIGENS:http://localhost:5173}
   alertas:

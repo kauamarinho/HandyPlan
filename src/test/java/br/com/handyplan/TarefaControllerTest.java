@@ -25,16 +25,16 @@ class TarefaControllerTest extends TesteIntegracao {
                 + (origem != null ? ",\"modoTransporte\":\"CARRO\"" : "") + "}";
     }
 
-    private int criar(String token, String corpo) throws Exception {
-        String resp = mvc.perform(post("/api/tarefas").header("Authorization", bearer(token))
+    private int criar(String corpo) throws Exception {
+        String resp = mvc.perform(post("/api/tarefas")
                         .contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(resp, "$.id");
     }
 
-    private int criarLocal(String token, String apelido) throws Exception {
-        String resp = mvc.perform(post("/api/locais").header("Authorization", bearer(token))
+    private int criarLocal(String apelido) throws Exception {
+        String resp = mvc.perform(post("/api/locais")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"apelido\":\"" + apelido + "\",\"endereco\":\"Rua A, 1\",\"latitude\":-23.55,\"longitude\":-46.63}"))
                 .andExpect(status().isCreated())
@@ -44,8 +44,7 @@ class TarefaControllerTest extends TesteIntegracao {
 
     @Test
     void criaTarefaComValoresPadrao() throws Exception {
-        String token = novoUsuarioToken();
-        mvc.perform(post("/api/tarefas").header("Authorization", bearer(token))
+        mvc.perform(post("/api/tarefas")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(tarefaJson("Dentista", "2026-11-10T14:00:00-03:00", null, null, null)))
                 .andExpect(status().isCreated())
@@ -57,8 +56,7 @@ class TarefaControllerTest extends TesteIntegracao {
 
     @Test
     void validaCamposDaTarefa() throws Exception {
-        String token = novoUsuarioToken();
-        mvc.perform(post("/api/tarefas").header("Authorization", bearer(token))
+        mvc.perform(post("/api/tarefas")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"titulo\":\"\",\"duracaoMin\":0,\"recorrencia\":\"XYZ\"}"))
                 .andExpect(status().isBadRequest())
@@ -71,15 +69,13 @@ class TarefaControllerTest extends TesteIntegracao {
 
     @Test
     void listaPorIntervaloExpandindoRecorrencia() throws Exception {
-        String token = novoUsuarioToken();
         // 02/11/2026 é segunda-feira
-        criar(token, tarefaJson("Academia", "2026-11-02T07:00:00-03:00", "SEG,QUA", null, null));
-        criar(token, tarefaJson("Reunião", "2026-11-04T15:00:00-03:00", null, null, null));
-        criar(token, tarefaJson("Fora do intervalo", "2026-12-20T15:00:00-03:00", null, null, null));
+        criar(tarefaJson("Academia", "2026-11-02T07:00:00-03:00", "SEG,QUA", null, null));
+        criar(tarefaJson("Reunião", "2026-11-04T15:00:00-03:00", null, null, null));
+        criar(tarefaJson("Fora do intervalo", "2026-12-20T15:00:00-03:00", null, null, null));
 
         // semana 02..08/11: Academia seg e qua + Reunião qua
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-02").param("ate", "2026-11-08")
-                        .header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas").param("de", "2026-11-02").param("ate", "2026-11-08"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
                 .andExpect(jsonPath("$[0].titulo").value("Academia"))
@@ -87,37 +83,32 @@ class TarefaControllerTest extends TesteIntegracao {
                 .andExpect(jsonPath("$[2].titulo").value("Reunião"));
 
         // semana anterior ao início da recorrência: nada
-        mvc.perform(get("/api/tarefas").param("de", "2026-10-26").param("ate", "2026-11-01")
-                        .header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas").param("de", "2026-10-26").param("ate", "2026-11-01"))
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
     void intervaloInvalidoDevolve400() throws Exception {
-        String token = novoUsuarioToken();
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-08").param("ate", "2026-11-02")
-                        .header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas").param("de", "2026-11-08").param("ate", "2026-11-02"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
-        mvc.perform(get("/api/tarefas").param("de", "ontem").param("ate", "2026-11-02")
-                        .header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas").param("de", "ontem").param("ate", "2026-11-02"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(get("/api/tarefas").header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void hojeDevolveSoTarefasDeHojeOrdenadas() throws Exception {
-        String token = novoUsuarioToken();
         LocalDate hoje = LocalDate.now(SP);
         OffsetDateTime tarde = hoje.atTime(15, 0).atZone(SP).toOffsetDateTime();
         OffsetDateTime manha = hoje.atTime(9, 0).atZone(SP).toOffsetDateTime();
         OffsetDateTime amanha = hoje.plusDays(1).atTime(9, 0).atZone(SP).toOffsetDateTime();
-        criar(token, tarefaJson("Tarde", tarde.toString(), null, null, null));
-        criar(token, tarefaJson("Manhã", manha.toString(), null, null, null));
-        criar(token, tarefaJson("Amanhã", amanha.toString(), null, null, null));
+        criar(tarefaJson("Tarde", tarde.toString(), null, null, null));
+        criar(tarefaJson("Manhã", manha.toString(), null, null, null));
+        criar(tarefaJson("Amanhã", amanha.toString(), null, null, null));
 
-        mvc.perform(get("/api/tarefas/hoje").header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas/hoje"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].titulo").value("Manhã"))
@@ -126,108 +117,63 @@ class TarefaControllerTest extends TesteIntegracao {
 
     @Test
     void atualizaAlteraStatusEExclui() throws Exception {
-        String token = novoUsuarioToken();
-        int id = criar(token, tarefaJson("Original", "2026-11-10T14:00:00-03:00", null, null, null));
+        int id = criar(tarefaJson("Original", "2026-11-10T14:00:00-03:00", null, null, null));
 
-        mvc.perform(put("/api/tarefas/" + id).header("Authorization", bearer(token))
+        mvc.perform(put("/api/tarefas/" + id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(tarefaJson("Alterada", "2026-11-11T10:00:00-03:00", "TER", null, null)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.titulo").value("Alterada"))
                 .andExpect(jsonPath("$.recorrencia").value("TER"));
 
-        mvc.perform(patch("/api/tarefas/" + id + "/status").header("Authorization", bearer(token))
+        mvc.perform(patch("/api/tarefas/" + id + "/status")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONCLUIDA\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONCLUIDA"));
 
-        mvc.perform(patch("/api/tarefas/" + id + "/status").header("Authorization", bearer(token))
+        mvc.perform(patch("/api/tarefas/" + id + "/status")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"INVALIDO\"}"))
                 .andExpect(status().isBadRequest());
 
-        mvc.perform(delete("/api/tarefas/" + id).header("Authorization", bearer(token)))
-                .andExpect(status().isNoContent());
-        mvc.perform(delete("/api/tarefas/" + id).header("Authorization", bearer(token)))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void usuarioNaoEnxergaNemAlteraTarefasDeOutro() throws Exception {
-        String tokenA = novoUsuarioToken();
-        String tokenB = novoUsuarioToken();
-        int idA = criar(tokenA, tarefaJson("Da Ana", "2026-11-10T14:00:00-03:00", null, null, null));
-
-        // B não vê a tarefa de A na listagem
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10")
-                        .header("Authorization", bearer(tokenB)))
-                .andExpect(jsonPath("$", hasSize(0)));
-        // e A vê
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10")
-                        .header("Authorization", bearer(tokenA)))
-                .andExpect(jsonPath("$", hasSize(1)));
-
-        // B não consegue editar, mudar status nem excluir
-        mvc.perform(put("/api/tarefas/" + idA).header("Authorization", bearer(tokenB))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(tarefaJson("Invasão", "2026-11-10T14:00:00-03:00", null, null, null)))
-                .andExpect(status().isNotFound());
-        mvc.perform(patch("/api/tarefas/" + idA + "/status").header("Authorization", bearer(tokenB))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CANCELADA\"}"))
-                .andExpect(status().isNotFound());
-        mvc.perform(delete("/api/tarefas/" + idA).header("Authorization", bearer(tokenB)))
-                .andExpect(status().isNotFound());
-
-        // a tarefa de A segue intacta
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10")
-                        .header("Authorization", bearer(tokenA)))
-                .andExpect(jsonPath("$[0].titulo").value("Da Ana"))
-                .andExpect(jsonPath("$[0].status").value("PENDENTE"));
-    }
-
-    @Test
-    void naoPermiteUsarLocalDeOutroUsuario() throws Exception {
-        String tokenA = novoUsuarioToken();
-        String tokenB = novoUsuarioToken();
-        int localA = criarLocal(tokenA, "Casa da Ana");
-
-        mvc.perform(post("/api/tarefas").header("Authorization", bearer(tokenB))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(tarefaJson("Truque", "2026-11-10T14:00:00-03:00", null, (long) localA, null)))
-                .andExpect(status().isNotFound());
-
-        // B também não mexe nos locais de A
-        mvc.perform(delete("/api/locais/" + localA).header("Authorization", bearer(tokenB)))
-                .andExpect(status().isNotFound());
-        mvc.perform(get("/api/locais").header("Authorization", bearer(tokenB)))
-                .andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(delete("/api/tarefas/" + id)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/tarefas/" + id)).andExpect(status().isNotFound());
     }
 
     @Test
     void tarefaComLocaisEExclusaoDoLocalMantemATarefa() throws Exception {
-        String token = novoUsuarioToken();
-        int casa = criarLocal(token, "Casa");
-        int trabalho = criarLocal(token, "Trabalho");
-        int id = criar(token, tarefaJson("Ir ao trabalho", "2026-11-10T08:00:00-03:00", null, (long) casa, (long) trabalho));
+        int casa = criarLocal("Casa");
+        int trabalho = criarLocal("Trabalho");
+        int id = criar(tarefaJson("Ir ao trabalho", "2026-11-10T08:00:00-03:00", null, (long) casa, (long) trabalho));
 
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10")
-                        .header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10"))
                 .andExpect(jsonPath("$[0].localOrigem.apelido").value("Casa"))
                 .andExpect(jsonPath("$[0].localDestino.apelido").value("Trabalho"))
                 .andExpect(jsonPath("$[0].modoTransporte").value("CARRO"));
 
-        mvc.perform(delete("/api/locais/" + casa).header("Authorization", bearer(token)))
-                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/locais/" + casa)).andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10")
-                        .header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas").param("de", "2026-11-10").param("ate", "2026-11-10"))
                 .andExpect(jsonPath("$[0].id").value(id))
                 .andExpect(jsonPath("$[0].localOrigem").doesNotExist());
     }
 
     @Test
+    void localInexistenteDevolve404() throws Exception {
+        mvc.perform(post("/api/tarefas").contentType(MediaType.APPLICATION_JSON)
+                        .content(tarefaJson("X", "2026-11-10T14:00:00-03:00", null, 999999L, null)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void meDevolveUsuarioPadraoSemLogin() throws Exception {
+        mvc.perform(get("/api/me"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fusoHorario").value("America/Sao_Paulo"));
+    }
+
+    @Test
     void endpointsFuturosRespondem501() throws Exception {
-        String token = novoUsuarioToken();
-        mvc.perform(get("/api/tarefas/1/trajeto").header("Authorization", bearer(token)))
+        mvc.perform(get("/api/tarefas/1/trajeto"))
                 .andExpect(status().isNotImplemented())
                 .andExpect(jsonPath("$.status").value(501));
     }

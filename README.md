@@ -8,13 +8,13 @@ tempo de trajeto e avisará a hora de sair:
 saidaSugerida = inicio − duracaoTrajeto − folgaMin
 ```
 
-**Stack:** Java 21, Spring Boot 4.1, Spring Web / Data JPA / Security (JWT) / Validation, Flyway, Lombok, PostgreSQL.
+**Stack:** Java 21, Spring Boot 4.1, Spring Web / Data JPA / Validation, Flyway, Lombok, PostgreSQL.
 
 ## Status das etapas
 
 | Etapa | Conteúdo | Situação |
 |-------|----------|----------|
-| 1 | Auth JWT, locais, tarefas (com recorrência), erros padronizados, CORS | ✅ pronta |
+| 1 | Locais, tarefas (com recorrência), erros padronizados, CORS | ✅ pronta |
 | 2 | Cálculo de trajeto (Google Routes / OpenRouteService) | 🔲 preparada (`RotasClient` + fake, `TrajetoService`) |
 | 3 | Alertas e Web Push | 🔲 preparada (`AlertaService`, `AlertaScheduler`) |
 | 4 | Agente de IA | 🔲 preparada (endpoint com TODO) |
@@ -33,21 +33,11 @@ Sobe um PostgreSQL 16 com o banco `handyplan` na porta `5432` (usuário/senha pa
 
 | Variável | Obrigatória | Padrão | Descrição |
 |----------|:-----------:|--------|-----------|
-| `JWT_SECRET` | **sim** | — | Segredo de assinatura do JWT (mínimo 32 caracteres) |
 | `DB_URL` | não | `jdbc:postgresql://localhost:5432/handyplan` | URL JDBC |
 | `DB_USUARIO` | não | `handyplan` | Usuário do banco |
 | `DB_SENHA` | não | `handyplan` | Senha do banco |
-| `JWT_EXPIRACAO_MIN` | não | `1440` | Validade do token, em minutos |
 | `CORS_ORIGENS` | não | `http://localhost:5173` | Origens liberadas no CORS (separadas por vírgula) |
 
-PowerShell:
-```powershell
-$env:JWT_SECRET = "troque-por-um-segredo-longo-com-no-minimo-32-caracteres"
-```
-Bash:
-```bash
-export JWT_SECRET="troque-por-um-segredo-longo-com-no-minimo-32-caracteres"
-```
 
 ### 3. Rodar
 
@@ -64,12 +54,11 @@ A API sobe em `http://localhost:8080`. As migrations do Flyway rodam sozinhas na
 ```
 
 Os testes (JUnit 5 + MockMvc) usam H2 em memória no modo PostgreSQL, então **não precisam de Docker**. Cobrem
-autenticação e o CRUD de tarefas, incluindo o isolamento entre usuários.
+o CRUD de tarefas e de locais, a expansão de recorrências e os endpoints preparados.
 
 ## Convenções
 
-- Todas as rotas, exceto `/api/auth/**`, exigem o header `Authorization: Bearer <token>`.
-- Cada usuário só enxerga e altera os próprios dados; acessar o recurso de outro usuário devolve `404`.
+- **Não há login**: a API é aberta e todos os dados pertencem a um único usuário padrão (`usuario@handyplan.local`), criado automaticamente no primeiro acesso.
 - Datas/horas em ISO-8601 com offset (`2026-11-10T14:00:00-03:00`). Respostas vêm no fuso do usuário
   (padrão `America/Sao_Paulo`).
 - Erros seguem sempre o formato:
@@ -78,7 +67,7 @@ autenticação e o CRUD de tarefas, incluindo o isolamento entre usuários.
 {
   "status": 400,
   "mensagem": "Dados inválidos",
-  "campos": { "email": "deve ser um endereço de e-mail bem formado" }
+  "campos": { "titulo": "não deve estar em branco" }
 }
 ```
 
@@ -86,33 +75,10 @@ autenticação e o CRUD de tarefas, incluindo o isolamento entre usuários.
 
 ## Endpoints
 
-### Autenticação
 
-#### `POST /api/auth/registro` → 201
 
 ```json
-{ "nome": "Ana Souza", "email": "ana@exemplo.com", "senha": "minhasenha123" }
-```
-Resposta:
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiJ9...",
-  "usuario": { "id": 1, "nome": "Ana Souza", "email": "ana@exemplo.com", "fusoHorario": "America/Sao_Paulo" }
-}
-```
-Erros: `400` (validação; senha de 8 a 72 caracteres), `409` (e-mail já cadastrado).
-
-#### `POST /api/auth/login` → 200
-
-```json
-{ "email": "ana@exemplo.com", "senha": "minhasenha123" }
-```
-Resposta: igual ao registro. Erro: `401` (e-mail ou senha inválidos).
-
-#### `GET /api/me` → 200
-
-```json
-{ "id": 1, "nome": "Ana Souza", "email": "ana@exemplo.com", "fusoHorario": "America/Sao_Paulo" }
+{ "id": 1, "nome": "Usuário", "email": "usuario@handyplan.local", "fusoHorario": "America/Sao_Paulo" }
 ```
 
 ### Locais
@@ -171,7 +137,7 @@ Tarefas de hoje no fuso do usuário, ordenadas por horário (inclui ocorrências
 | `inicio` | obrigatório, data/hora com offset |
 | `duracaoMin` | obrigatório, 1 a 1440 |
 | `recorrencia` | opcional; dias entre `DOM,SEG,TER,QUA,QUI,SEX,SAB` separados por vírgula; `null` = tarefa única |
-| `localOrigemId` / `localDestinoId` | opcionais; devem ser locais do próprio usuário (senão `404`) |
+| `localOrigemId` / `localDestinoId` | opcionais; devem existir (senão `404`) |
 | `modoTransporte` | opcional: `CARRO`, `TRANSPORTE_PUBLICO`, `A_PE`, `BICICLETA` |
 | `folgaMin` | opcional, 0 a 720, padrão `10` |
 
@@ -216,7 +182,7 @@ Já existem as rotas, com validação do corpo, mas a lógica está marcada com 
 
 ```
 src/main/java/br/com/handyplan/
-├── config/        segurança (JWT, CORS), propriedades, agendamento
+├── config/        CORS e agendamento
 ├── controller/    endpoints REST
 ├── service/       regras de negócio (TrajetoService e AlertaService ainda com TODO)
 ├── repository/    Spring Data JPA
