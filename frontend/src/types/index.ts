@@ -1,0 +1,59 @@
+export type ModoTransporte = 'CARRO' | 'TRANSPORTE_PUBLICO' | 'A_PE' | 'BICICLETA'
+export type StatusTarefa = 'PENDENTE' | 'CONCLUIDA' | 'CANCELADA'
+
+export interface Usuario {
+  id: number
+  nome: string
+  email: string
+  fusoHorario?: string
+}
+
+export interface AuthResposta {
+  token: string
+  usuario: Usuario
+}
+
+export interface Local {
+  id: number
+  apelido: string
+  endereco: string
+  latitude: number
+  longitude: number
+}
+export type LocalInput = Omit<Local, 'id'>
+
+/** Resposta da API. Em tarefas recorrentes, `inicio` é o horário da ocorrência. */
+export interface Tarefa {
+  id: number
+  titulo: string
+  descricao: string | null
+  /** ISO 8601 */
+  inicio: string
+  duracaoMin: number
+  /** "SEG,QUA,SEX" ou null */
+  recorrencia: string | null
+  localOrigem: Local | null
+  localDestino: Local | null
+  modoTransporte: ModoTransporte | null
+  folgaMin: number
+  status: StatusTarefa
+}
+
+/** Corpo enviado em POST/PUT /api/tarefas */
+export interface TarefaInput {
+  titulo: string
+  descricao: string | null
+  inicio: string
+  duracaoMin: number
+  recorrencia: string | null
+  localOrigemId: number | null
+  localDestinoId: number | null
+  modoTransporte: ModoTransporte | null
+  folgaMin: number
+}
+
+export interface ApiError {
+  status: number
+  mensagem: string
+  campos?: Record<string, string> | null
+}
