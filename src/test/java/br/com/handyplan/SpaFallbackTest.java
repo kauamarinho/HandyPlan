@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,6 +26,23 @@ class SpaFallbackTest extends TesteIntegracao {
                     .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                     .andExpect(content().string(containsString(MARCA)));
         }
+    }
+
+    @Test
+    void rotaComPontoNoUltimoSegmentoAindaEhRotaDoFront() throws Exception {
+        for (String rota : new String[]{"/locais/1.5", "/agente/foo.bar"}) {
+            mvc.perform(get(rota))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString(MARCA)));
+        }
+    }
+
+    @Test
+    void indexRevalidaEAssetsTemCacheLongo() throws Exception {
+        mvc.perform(get("/inicio"))
+                .andExpect(header().string("Cache-Control", containsString("no-cache")));
+        mvc.perform(get("/assets/app.js"))
+                .andExpect(header().string("Cache-Control", containsString("immutable")));
     }
 
     @Test

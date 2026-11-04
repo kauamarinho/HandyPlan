@@ -9,6 +9,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
 
 import java.io.IOException;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import org.springframework.http.CacheControl;
 
 /**
  * Serve o front embutido (classpath:/static, gerado pelo profile "full") e faz o fallback de SPA:
@@ -21,11 +24,23 @@ public class SpaConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // Assets do Vite têm hash no nome: cache longo e imutável.
+        registry.addResourceHandler("/assets/**")
+                .addResourceLocations("classpath:/static/assets/")
+                .setCacheControl(CacheControl.maxAge(365, TimeUnit.DAYS).cachePublic().immutable());
+        // Registrar "/**" desativa o registro estático padrão do Boot, então os locais padrão são repetidos aqui.
+        // index.html (e o fallback) sempre revalidam, para um novo deploy nunca ficar preso a assets antigos.
         registry.addResourceHandler("/**")
-                .addResourceLocations("classpath:/static/")
+                .addResourceLocations("classpath:/static/", "classpath:/public/",
+                        "classpath:/resources/", "classpath:/META-INF/resources/")
+                .setCacheControl(CacheControl.noCache())
                 .resourceChain(false)
                 .addResolver(new SpaResourceResolver());
     }
+
+    private static final Set<String> EXTENSOES_DE_ARQUIVO = Set.of(
+            "js", "mjs", "css", "map", "json", "txt", "xml", "html", "ico", "png", "jpg", "jpeg", "gif", "webp",
+            "avif", "svg", "woff", "woff2", "ttf", "otf", "eot", "mp4", "webm", "mp3", "pdf", "wasm", "webmanifest");
 
     static class SpaResourceResolver extends PathResourceResolver {
         @Override
@@ -41,13 +56,14 @@ public class SpaConfig implements WebMvcConfigurer {
             return index.exists() && index.isReadable() ? index : null;
         }
 
-        /** /api/** e pedidos de arquivo (último segmento com ponto) nunca caem no fallback. */
+        /** /api/** e pedidos de arquivo (extensão conhecida) nunca caem no fallback; "/locais/1.5" ainda é rota do front. */
         private static boolean naoEhRotaDoFront(String caminho) {
             if (caminho.equals("api") || caminho.startsWith("api/")) {
                 return true;
             }
             String ultimo = caminho.substring(caminho.lastIndexOf('/') + 1);
-            return ultimo.contains(".");
+            int ponto = ultimo.lastIndexOf('.');
+            return ponto >= 0 && EXTENSOES_DE_ARQUIVO.contains(ultimo.substring(ponto + 1).toLowerCase());
         }
     }
 }
