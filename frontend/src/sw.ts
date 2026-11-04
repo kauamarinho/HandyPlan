@@ -14,7 +14,7 @@
  *  - Precache dos assets (workbox-precaching) e fallback offline.
  *
  * TODO (Web Push):
- *  - Registrar o SW e pedir permissão de notificação após o login.
+ *  - Registrar o SW e pedir permissão de notificação ao abrir o app.
  *  - Assinar com PushManager.subscribe (chave VAPID do backend) e enviar a subscription à API.
  *  - Tratar o evento 'push' para exibir "Saia às HH:MM para chegar a tempo em <tarefa>"
  *    e o evento 'notificationclick' para abrir /hoje.
