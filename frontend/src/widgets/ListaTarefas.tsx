@@ -1,20 +1,19 @@
+import { BotaoRemoverTarefa } from '../components/BotaoRemoverTarefa'
+import { Check, ClipboardList, ListChecks, Repeat } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { Widget, BotaoAdicionar } from '../components/Widget'
 import { Carregando, Erro, Vazio } from '../components/ui/Estados'
-import { useExcluirTarefa, useJanelaTarefas } from '../api/useTarefas'
+import { useJanelaTarefas } from '../api/useTarefas'
 import { useAlternarConclusao } from '../api/useConclusao'
 import { STATUS } from '../lib/constantes'
 import { chaveOcorrencia, formatarDataCurta, formatarHora } from '../lib/datas'
-import { mensagemDeErro } from '../lib/erros'
 import { useUiStore } from '../stores/uiStore'
 import type { StatusTarefa, Tarefa } from '../types'
 
-export function ListaTarefas() {
+export function ListaTarefas({ className = '' }: { className?: string }) {
   const [filtro, setFiltro] = useState<StatusTarefa | 'TODAS'>('PENDENTE')
   const { data, isLoading, isError, refetch } = useJanelaTarefas()
   const { alternar, pendente } = useAlternarConclusao()
-  const excluir = useExcluirTarefa()
   const abrirNova = useUiStore((s) => s.abrirNovaTarefa)
   const editar = useUiStore((s) => s.editarTarefa)
 
@@ -32,27 +31,19 @@ export function ListaTarefas() {
   const pendentes = unicas.filter((t) => t.status === 'PENDENTE').length
   const lista = filtro === 'TODAS' ? unicas : unicas.filter((t) => t.status === filtro)
 
-  function aoExcluir(t: Tarefa) {
-    if (!window.confirm(`Excluir a tarefa "${t.titulo}"?`)) return
-    excluir.mutate(t.id, {
-      onSuccess: () => toast.success('Tarefa excluída'),
-      onError: (e) => toast.error(mensagemDeErro(e)),
-    })
-  }
-
   return (
     <Widget
-      icone="✅"
+      icone={<ListChecks />}
       titulo="Tarefas"
       subtitulo={`${pendentes} pendentes`}
-      className="min-h-80 flex-1"
+      className={className}
       rodape={<BotaoAdicionar rotulo="Adicionar tarefa" onClick={abrirNova} />}
       acao={
         <select
           aria-label="Filtrar por status"
           value={filtro}
           onChange={(e) => setFiltro(e.target.value as StatusTarefa | 'TODAS')}
-          className="rounded-lg border border-slate-200 bg-transparent px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-900"
+          className="rounded-lg border border-slate-200 bg-transparent px-2 py-1 text-xs"
         >
           <option value="TODAS">Todas</option>
           {STATUS.map((s) => (
@@ -67,7 +58,7 @@ export function ListaTarefas() {
       {isError && <Erro onTentar={() => refetch()} />}
       {!isLoading && !isError && lista.length === 0 && (
         <Vazio
-          icone="📝"
+          icone={<ClipboardList className="size-9 text-slate-400" />}
           titulo={filtro === 'TODAS' ? 'Nenhuma tarefa ainda' : 'Nenhuma tarefa com esse status'}
           texto="Crie uma tarefa para começar a planejar a rotina."
         />
@@ -78,7 +69,7 @@ export function ListaTarefas() {
           const feita = t.status === 'CONCLUIDA'
           const cancelada = t.status === 'CANCELADA'
           return (
-            <li key={chaveOcorrencia(t)} className="group flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <li key={chaveOcorrencia(t)} className="group flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-slate-100">
               <button
                 disabled={pendente || cancelada}
                 onClick={() => alternar(t)}
@@ -87,28 +78,22 @@ export function ListaTarefas() {
                   feita
                     ? 'border-emerald-600 bg-emerald-600 text-white'
                     : cancelada
-                      ? 'border-slate-300 bg-slate-200 dark:border-slate-700 dark:bg-slate-800'
+                      ? 'border-slate-300 bg-slate-200'
                       : 'border-amber-500 text-transparent hover:text-amber-500'
                 }`}
               >
-                ✓
+                <Check aria-hidden className="size-3.5" strokeWidth={3} />
               </button>
               <button onClick={() => editar(t)} className="min-w-0 flex-1 text-left">
                 <span className={`block truncate text-sm ${feita || cancelada ? 'text-slate-500 line-through' : ''}`}>
                   {t.titulo}
                 </span>
-                {t.recorrencia && <span className="text-[10px] text-slate-500">🔁 {t.recorrencia.replaceAll(',', ', ')}</span>}
+                {t.recorrencia && <span className="text-[10px] text-slate-500"><Repeat aria-hidden className="mr-0.5 inline size-2.5" />{t.recorrencia.replaceAll(',', ', ')}</span>}
               </button>
               <span className="shrink-0 text-xs text-slate-500">
                 {formatarDataCurta(t.inicio)} · {formatarHora(t.inicio)}
               </span>
-              <button
-                onClick={() => aoExcluir(t)}
-                aria-label={`Excluir ${t.titulo}`}
-                className="shrink-0 rounded p-1 text-xs opacity-40 hover:opacity-100 focus:opacity-100"
-              >
-                🗑️
-              </button>
+              <BotaoRemoverTarefa tarefa={t} />
             </li>
           )
         })}

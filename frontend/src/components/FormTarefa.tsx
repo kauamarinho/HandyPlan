@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -6,13 +6,12 @@ import { toast } from 'sonner'
 import { Modal } from './ui/Modal'
 import { Campo } from './ui/Campo'
 import { SeletorDias } from './SeletorDias'
-import { useLocais } from '../api/useLocais'
 import { useSalvarTarefa } from '../api/useTarefas'
 import { useUiStore } from '../stores/uiStore'
-import { MODOS } from '../lib/constantes'
+import { CORES, useCoresStore } from '../lib/cores'
 import { paraInputLocal } from '../lib/datas'
 import { camposDeErro, mensagemDeErro } from '../lib/erros'
-import type { ModoTransporte, Tarefa } from '../types'
+import type { Tarefa } from '../types'
 
 const esquema = z.object({
   titulo: z.string().trim().min(1, 'Informe o título').max(150, 'Máximo de 150 caracteres'),
@@ -24,14 +23,6 @@ const esquema = z.object({
     .min(1, 'Mínimo de 1 minuto')
     .max(1440, 'Máximo de 1440 minutos'),
   recorrencia: z.string().nullable(),
-  localOrigemId: z.string(),
-  localDestinoId: z.string(),
-  modoTransporte: z.string(),
-  folgaMin: z
-    .number({ error: 'Informe a folga em minutos' })
-    .int('Use um número inteiro')
-    .min(0, 'Não pode ser negativa')
-    .max(720, 'Máximo de 720 minutos'),
 })
 type Valores = z.infer<typeof esquema>
 
@@ -43,10 +34,6 @@ function valoresIniciais(t: Tarefa | null): Valores {
       inicio: paraInputLocal(new Date(t.inicio)),
       duracaoMin: t.duracaoMin,
       recorrencia: t.recorrencia,
-      localOrigemId: t.localOrigem ? String(t.localOrigem.id) : '',
-      localDestinoId: t.localDestino ? String(t.localDestino.id) : '',
-      modoTransporte: t.modoTransporte ?? '',
-      folgaMin: t.folgaMin,
     }
   }
   const proxima = new Date()
@@ -57,10 +44,6 @@ function valoresIniciais(t: Tarefa | null): Valores {
     inicio: paraInputLocal(proxima),
     duracaoMin: 60,
     recorrencia: null,
-    localOrigemId: '',
-    localDestinoId: '',
-    modoTransporte: '',
-    folgaMin: 10,
   }
 }
 
@@ -82,8 +65,11 @@ export function FormTarefa() {
 }
 
 function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () => void }) {
-  const { data: locais = [], isLoading: carregandoLocais } = useLocais()
   const salvar = useSalvarTarefa()
+  const definirCor = useCoresStore((st) => st.definir)
+  const [cor, setCor] = useState<string | null>(() =>
+    tarefa ? (useCoresStore.getState().porTarefa[tarefa.id] ?? null) : null,
+  )
   const {
     register,
     handleSubmit,
@@ -101,18 +87,20 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
 
   async function aoEnviar(v: Valores) {
     try {
-      await salvar.mutateAsync({
+      const salva = await salvar.mutateAsync({
         id: tarefa?.id,
         titulo: v.titulo.trim(),
         descricao: v.descricao.trim() || null,
         inicio: new Date(v.inicio).toISOString(),
         duracaoMin: v.duracaoMin,
         recorrencia: v.recorrencia,
-        localOrigemId: v.localOrigemId ? Number(v.localOrigemId) : null,
-        localDestinoId: v.localDestinoId ? Number(v.localDestinoId) : null,
-        modoTransporte: (v.modoTransporte || null) as ModoTransporte | null,
-        folgaMin: v.folgaMin,
+        // campos de deslocamento não são mais editáveis aqui; preserva o que já existia na tarefa
+        localOrigemId: tarefa?.localOrigem?.id ?? null,
+        localDestinoId: tarefa?.localDestino?.id ?? null,
+        modoTransporte: tarefa?.modoTransporte ?? null,
+        folgaMin: tarefa?.folgaMin ?? 0,
       })
+      definirCor(salva.id, cor)
       toast.success(tarefa ? 'Tarefa atualizada' : 'Tarefa criada')
       onFechar()
     } catch (err) {
@@ -128,8 +116,6 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
       toast.error(mapeou ? 'Corrija os campos destacados' : mensagemDeErro(err))
     }
   }
-
-  const semLocais = !carregandoLocais && locais.length === 0
 
   return (
     <form onSubmit={handleSubmit(aoEnviar)} className="space-y-4" noValidate>
@@ -156,6 +142,33 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
       </div>
 
       <div>
+        <span className="label">Cor no calendário</span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setCor(null)}
+            title="Automática"
+            className={`flex size-7 items-center justify-center rounded-full border text-[10px] text-slate-500 ${
+              cor === null ? 'ring-2 ring-blue-500 ring-offset-2' : ''
+            }`}
+          >
+            auto
+          </button>
+          {CORES.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              title={c.nome}
+              aria-label={c.nome}
+              onClick={() => setCor(c.hex)}
+              className={`size-7 rounded-full ${cor === c.hex ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+              style={{ backgroundColor: c.hex }}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div>
         <span className="label">Repetir nos dias</span>
         <SeletorDias
           valor={watch('recorrencia')}
@@ -167,59 +180,6 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
         {errors.recorrencia && (
           <p className="mt-1 text-xs text-red-600">{errors.recorrencia.message}</p>
         )}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Origem" erro={errors.localOrigemId?.message}>
-          <select className="input" {...register('localOrigemId')}>
-            <option value="">Sem origem</option>
-            {locais.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.apelido}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo rotulo="Destino" erro={errors.localDestinoId?.message}>
-          <select className="input" {...register('localDestinoId')}>
-            <option value="">Sem destino</option>
-            {locais.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.apelido}
-              </option>
-            ))}
-          </select>
-        </Campo>
-      </div>
-      {semLocais && (
-        <p className="text-xs text-slate-500">
-          Você ainda não tem locais salvos. Cadastre-os na página “Locais” para usar origem e destino.
-        </p>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Campo rotulo="Modo de transporte" erro={errors.modoTransporte?.message}>
-          <select className="input" {...register('modoTransporte')}>
-            <option value="">Não definido</option>
-            {MODOS.map((m) => (
-              <option key={m.valor} value={m.valor}>
-                {m.icone} {m.rotulo}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo
-          rotulo="Folga (min)"
-          dica="Antecedência extra ao chegar"
-          erro={errors.folgaMin?.message}
-        >
-          <input
-            type="number"
-            inputMode="numeric"
-            className="input"
-            {...register('folgaMin', { valueAsNumber: true })}
-          />
-        </Campo>
       </div>
 
       <div className="flex justify-end gap-2 pt-2">
