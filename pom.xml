@@ -128,6 +128,26 @@
                         </executions>
                     </plugin>
                     <plugin>
+                        <!-- Falha o build se o front não foi gerado (ex.: -Dskip.npm), em vez de empacotar sem front -->
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>exigir-frontend-buildado</id>
+                                <phase>process-resources</phase>
+                                <goals><goal>enforce</goal></goals>
+                                <configuration>
+                                    <rules>
+                                        <requireFilesExist>
+                                            <files><file>${project.basedir}/frontend/dist/index.html</file></files>
+                                            <message>frontend/dist/index.html não existe: o build do front falhou ou foi pulado.</message>
+                                        </requireFilesExist>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-resources-plugin</artifactId>
                         <executions>
