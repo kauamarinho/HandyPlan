@@ -77,6 +77,14 @@ public class TarefaService {
         return resposta(t, usuarioId);
     }
 
+    /** Muda só início e duração, preservando os demais campos. */
+    public TarefaResponse reagendar(Long usuarioId, Long id, OffsetDateTime inicio, int duracaoMin) {
+        Tarefa t = buscar(usuarioId, id);
+        t.setInicio(inicio);
+        t.setDuracaoMin(duracaoMin);
+        return resposta(t, usuarioId);
+    }
+
     public TarefaResponse alterarStatus(Long usuarioId, Long id, StatusRequest req) {
         Tarefa t = buscar(usuarioId, id);
         t.setStatus(req.status());

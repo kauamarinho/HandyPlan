@@ -18,6 +18,9 @@ spring:
 handyplan:
   cors:
     origens: ${CORS_ORIGENS:http://localhost:5173}
+  agente:
+    chave: ${ANTHROPIC_API_KEY:}     # sem chave, o chat do Handy responde 503 com instruções
+    url-base: ${ANTHROPIC_BASE_URL:}
   alertas:
     scheduler:
       ativo: false                   # Etapa 3: ligar quando o AlertaService estiver pronto

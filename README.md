@@ -39,6 +39,7 @@ Sobe um PostgreSQL 16 com o banco `handyplan` na porta `5432` (usuário/senha pa
 | `CORS_ORIGENS` | não | `http://localhost:5173` | Origens liberadas no CORS, separadas por vírgula (espaços ao redor são ignorados). Métodos: GET, POST, PUT, PATCH, DELETE; cabeçalhos: Content-Type e Accept |
 | `PORTA` | não | `8080` | Porta da API |
 | `DB_PORTA` | não | `5432` | Porta do Postgres (no `docker compose` e na `DB_URL` padrão) |
+| `ANTHROPIC_API_KEY` | não | (vazia) | Chave da Claude API para o agente Handy (`/api/agente/*`); sem ela, o chat responde 503 com a instrução |
 
 
 ### 3. Rodar
