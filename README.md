@@ -49,6 +49,22 @@ Sobe um PostgreSQL 16 com o banco `handyplan` na porta `5432` (usuário/senha pa
 
 A API sobe em `http://localhost:8080`. As migrations do Flyway rodam sozinhas na inicialização.
 
+#### Tudo em uma porta só (front + API em `http://localhost:8080`)
+
+O profile `full` compila o front (`frontend/`) e o embute no Spring, sem precisar do Vite:
+
+```bash
+./mvnw -Pfull spring-boot:run        # ou: ./mvnw -Pfull package  e  java -jar target/handyplan-backend-0.0.1-SNAPSHOT.jar
+```
+
+- O build baixa o Node (v24, em `target/node`) e roda `npm ci` + `npm run build` na primeira vez; não precisa de Node instalado.
+- O front usa a mesma origem da API (`frontend/.env.production` com `VITE_API_URL` vazio), então não há CORS nesse modo.
+- Rotas do React Router (`/inicio`, `/planejamento`, `/locais`, `/agente`) funcionam ao recarregar: qualquer `GET` que não
+  seja `/api/**` nem um arquivo estático devolve o `index.html`. Erros de `/api/**` continuam em JSON.
+- Nada disso é commitado: `frontend/dist` e `src/main/resources/static` estão no `.gitignore`.
+- Sem o profile (`./mvnw spring-boot:run`), só a API sobe, e o front roda à parte com `npm run dev` (porta 5173, apontando para a 8080).
+
+
 ### Portas e vários ambientes em paralelo
 
 Ambiente principal (padrão): API `8080`, front `5173`, Postgres `5432`.
