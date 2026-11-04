@@ -8,11 +8,6 @@ export interface Usuario {
   fusoHorario?: string
 }
 
-export interface AuthResposta {
-  token: string
-  usuario: Usuario
-}
-
 export interface Local {
   id: number
   apelido: string

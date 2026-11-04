@@ -45,10 +45,10 @@ npm run preview    # serve o build localmente
 
 ```
 src/
-  pages/       Login, Registro, Hoje, Agenda, Tarefas, Locais, Agente
+  pages/       Hoje, Agenda, Tarefas, Locais, Agente
   components/  layout, TarefaCard, FormTarefa, FormLocal, SeletorDias, BadgeTransporte, Logo, MapaTrajeto
-  api/         cliente axios (token JWT + redirecionamento em 401) e hooks do TanStack Query
-  stores/      authStore (usuário/token, persistido) e uiStore (modal de tarefa)
+  api/         cliente axios e hooks do TanStack Query
+  stores/      uiStore (modal de tarefa)
   types/       tipos espelhando o contrato da API
   lib/         datas pt-BR, constantes e tratamento de erros
   sw.ts        service worker (placeholder — TODO Web Push e PWA)
@@ -63,6 +63,7 @@ src/
 
 ## Observações
 
+- Não há login: a API é aberta e usa um único usuário padrão (`GET /api/me`).
 - O status (concluída/cancelada) é da tarefa como um todo: em tarefas recorrentes, concluir uma
   ocorrência marca todas como concluídas (limitação atual da API).
 - Ao editar uma ocorrência de tarefa recorrente, a data inicial da série passa a ser a da ocorrência.

@@ -1,8 +1,7 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { NavLink, Outlet } from 'react-router-dom'
 import { Logo } from '../Logo'
 import { FormTarefa } from '../FormTarefa'
-import { useAuthStore } from '../../stores/authStore'
+import { useMe } from '../../api/useMe'
 
 const ITENS = [
   { para: '/hoje', rotulo: 'Hoje', icone: '☀️' },
@@ -13,16 +12,7 @@ const ITENS = [
 ]
 
 export function AppLayout() {
-  const usuario = useAuthStore((s) => s.usuario)
-  const sair = useAuthStore((s) => s.sair)
-  const navigate = useNavigate()
-  const qc = useQueryClient()
-
-  function aoSair() {
-    sair()
-    qc.clear()
-    navigate('/login', { replace: true })
-  }
+  const { data: usuario } = useMe()
 
   return (
     <div className="min-h-dvh md:flex">
@@ -47,22 +37,18 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
-          <p className="truncate px-2 text-sm font-medium">{usuario?.nome}</p>
-          <p className="truncate px-2 text-xs text-slate-500">{usuario?.email}</p>
-          <button className="btn-ghost mt-2 w-full justify-start" onClick={aoSair}>
-            Sair
-          </button>
-        </div>
+        {usuario && (
+          <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+            <p className="truncate px-2 text-sm font-medium">{usuario.nome}</p>
+            <p className="truncate px-2 text-xs text-slate-500">{usuario.email}</p>
+          </div>
+        )}
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topo (celular) */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur md:hidden dark:border-slate-800 dark:bg-slate-900/90">
+        <header className="sticky top-0 z-30 flex items-center border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur md:hidden dark:border-slate-800 dark:bg-slate-900/90">
           <Logo tamanho={28} />
-          <button className="btn-ghost" onClick={aoSair}>
-            Sair
-          </button>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 pb-28 md:px-8 md:py-10 md:pb-10">
