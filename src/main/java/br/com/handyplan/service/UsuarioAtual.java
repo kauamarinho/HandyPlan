@@ -4,7 +4,10 @@ import br.com.handyplan.domain.Usuario;
 import br.com.handyplan.repository.UsuarioRepository;
 import org.springframework.stereotype.Component;
 
-/** Sem login, todos os dados pertencem a um único usuário padrão, criado sob demanda. */
+/**
+ * Sem login, todos os dados pertencem a um único usuário. Reaproveita o primeiro usuário existente
+ * (menor id), para não "perder" dados de bancos que já tinham usuários; se não houver nenhum, cria o padrão.
+ */
 @Component
 public class UsuarioAtual {
 
@@ -22,7 +25,7 @@ public class UsuarioAtual {
         if (atual == null) {
             synchronized (this) {
                 if (id == null) {
-                    id = usuarios.findByEmail(EMAIL_PADRAO).orElseGet(this::criar).getId();
+                    id = usuarios.findFirstByOrderByIdAsc().orElseGet(this::criar).getId();
                 }
                 atual = id;
             }
