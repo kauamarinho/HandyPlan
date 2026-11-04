@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class PushController {
 
-    /** TODO (Etapa 3): salvar InscricaoPush do usuário logado. */
+    /** TODO (Etapa 3): salvar InscricaoPush do usuário atual (UsuarioAtual). */
     @PostMapping("/api/push/inscricao")
     public void inscrever(@Valid @RequestBody InscricaoPushRequest req) {
         throw new NaoImplementadoException("Inscrição push ainda não implementada (Etapa 3)");
