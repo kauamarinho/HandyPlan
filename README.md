@@ -74,8 +74,9 @@ o CRUD de tarefas e de locais, a expansão de recorrências e os endpoints prepa
 `campos` só vem preenchido em erros de validação (caso contrário é `{}`).
 
 ## Endpoints
+### Usuário
 
-
+#### `GET /api/me` → 200 (usuário padrão)
 
 ```json
 { "id": 1, "nome": "Usuário", "email": "usuario@handyplan.local", "fusoHorario": "America/Sao_Paulo" }
