@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { useCadastrar, useEntrar, useEntrarComoVisitante } from '../api/useAuth'
 import { camposDeErro, mensagemDeErro } from '../lib/erros'
-import { Logo } from './Logo'
+import { cssDoFundo, useAparenciaStore } from '../lib/aparencia'
 import { Botao } from './ui/Botao'
 import { Campo } from './ui/Campo'
 import { Segmentado } from './ui/Segmentado'
@@ -33,64 +33,58 @@ const DESTAQUES = [
   { icone: <Wand2 />, texto: 'Anotações em blocos, no estilo Notion' },
 ]
 
-/** Tela de entrada: login, cadastro ou visitante. */
+/** Tela de entrada: login, cadastro ou visitante. A página inteira é o cenário do Handy; o login é um cartão compacto. */
 export function TelaLogin() {
   const [modo, setModo] = useState<Modo>('entrar')
   const visitante = useEntrarComoVisitante()
+  const fundo = useAparenciaStore((s) => cssDoFundo(s.handy, s.paleta))
 
   return (
-    <div className="flex min-h-dvh bg-white">
-      {/* Painel da marca (telas largas) */}
-      <aside className="relative hidden w-[46%] overflow-hidden bg-[#2559ea] text-[#ffffff] lg:flex lg:flex-col">
-        <div aria-hidden className="login-aurora absolute inset-0" />
-        <div className="relative z-10 p-10">
-          <span className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight">
-            <img src="/icone-64.png" alt="" width={32} height={32} className="rounded-lg" /> HandyPlan
-          </span>
-        </div>
-        <div className="relative z-10 min-h-0 flex-1">
-          <Suspense fallback={null}>
-            <Handy3D estado="parado" zoom={1.25} camY={-0.2} className="absolute inset-0 size-full" />
-          </Suspense>
-        </div>
-        <div className="relative z-10 space-y-5 p-10 pt-0">
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">
-            Planeje a semana
-            <br />
-            com uma mãozinha.
-          </h1>
-          <ul className="space-y-2.5">
-            {DESTAQUES.map((d, i) => (
-              <motion.li
-                key={d.texto}
-                initial={{ opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.25 + i * 0.1, duration: 0.4, ease: 'easeOut' }}
-                className="flex items-center gap-3 text-sm opacity-90"
-              >
-                <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-white/15 [&>svg]:size-4">
-                  {d.icone}
-                </span>
-                {d.texto}
-              </motion.li>
-            ))}
-          </ul>
-        </div>
-      </aside>
+    <div className="relative flex min-h-dvh overflow-hidden text-[#ffffff]" style={{ background: fundo }}>
+      {/* O render cobre a tela toda (telas largas): o fundo é um só, o mesmo do 3D */}
+      <div className="absolute inset-0 hidden lg:block">
+        <Suspense fallback={null}>
+          <Handy3D estado="parado" zoom={1.5} camX={1.55} camY={-0.32} className="absolute inset-0 size-full" />
+        </Suspense>
+      </div>
 
-      {/* Formulário */}
-      <main className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8">
+      <div className="pointer-events-none relative z-10 hidden flex-1 flex-col justify-end space-y-5 p-12 lg:flex">
+        <h1 className="text-4xl font-bold leading-tight tracking-tight">
+          Planeje a semana
+          <br />
+          com uma mãozinha.
+        </h1>
+        <ul className="space-y-2.5">
+          {DESTAQUES.map((d, i) => (
+            <motion.li
+              key={d.texto}
+              initial={{ opacity: 0, x: -12 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.25 + i * 0.1, duration: 0.4, ease: 'easeOut' }}
+              className="flex items-center gap-3 text-sm opacity-90"
+            >
+              <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-white/15 [&>svg]:size-4">
+                {d.icone}
+              </span>
+              {d.texto}
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Cartão de login */}
+      <main className="relative z-10 flex w-full items-center justify-center p-4 lg:w-auto lg:pr-16">
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 16, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
-          className="w-full max-w-sm"
+          className="w-full max-w-[22rem] rounded-3xl bg-white p-7 text-slate-900 shadow-2xl shadow-black/25"
         >
-          <Logo tamanho={36} className="mb-8 lg:hidden" />
-          <h2 className="text-2xl font-bold tracking-tight">{modo === 'entrar' ? 'Bem-vindo de volta' : 'Crie sua conta'}</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            {modo === 'entrar' ? 'Entre para ver seu planejamento.' : 'Leva menos de um minuto.'}
+          <p className="text-2xl font-bold tracking-tight">
+            Handy<span className="text-brand-600">Plan</span>
           </p>
+          <h2 className="mt-5 text-lg font-semibold tracking-tight">{modo === 'entrar' ? 'Bem-vindo de volta' : 'Crie sua conta'}</h2>
+          <p className="text-xs text-slate-500">{modo === 'entrar' ? 'Entre para ver seu planejamento.' : 'Leva menos de um minuto.'}</p>
 
           <Segmentado
             rotulo="Entrar ou criar conta"
@@ -101,7 +95,7 @@ export function TelaLogin() {
               { valor: 'entrar', rotulo: 'Entrar' },
               { valor: 'cadastro', rotulo: 'Criar conta' },
             ]}
-            className="mt-6 [&>div]:grid [&>div]:grid-cols-2"
+            className="mt-4 [&>div]:grid [&>div]:grid-cols-2"
           />
 
           <AnimatePresence mode="wait" initial={false}>
@@ -116,7 +110,7 @@ export function TelaLogin() {
             </motion.div>
           </AnimatePresence>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
+          <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
             <span className="h-px flex-1 bg-slate-200" /> ou <span className="h-px flex-1 bg-slate-200" />
           </div>
 
@@ -129,7 +123,7 @@ export function TelaLogin() {
           >
             Entrar como visitante
           </Botao>
-          <p className="mt-2 text-center text-xs text-slate-500">Sem cadastro. Os dados de visitante são apagados em 24 horas.</p>
+          <p className="mt-2 text-center text-[11px] text-slate-500">Sem cadastro. Os dados de visitante são apagados em 24 horas.</p>
         </motion.div>
       </main>
     </div>
@@ -166,7 +160,7 @@ function Formulario({ modo }: { modo: Modo }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(aoEnviar)} noValidate className="mt-6 space-y-4">
+    <form onSubmit={handleSubmit(aoEnviar)} noValidate className="mt-4 space-y-3">
       {cadastro && (
         <Campo rotulo="Nome" erro={errors.nome?.message}>
           <input className="input" autoComplete="name" autoFocus placeholder="Como quer ser chamado" {...register('nome')} />

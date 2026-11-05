@@ -5,15 +5,39 @@
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
   --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
   --color-brand-400: #60a5fa;
   --color-brand-500: #3b82f6;
   --color-brand-600: #2563eb;
   --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root {
   color-scheme: light;
+  /* Paletas: lib/aparencia.ts grava --paleta-* no <html>; a marca (brand-*) e as classes blue-* seguem. */
+  --color-brand-50: var(--paleta-50, #eff6ff);
+  --color-brand-100: var(--paleta-100, #dbeafe);
+  --color-brand-200: var(--paleta-200, #bfdbfe);
+  --color-brand-300: var(--paleta-300, #93c5fd);
+  --color-brand-400: var(--paleta-400, #60a5fa);
+  --color-brand-500: var(--paleta-500, #3b82f6);
+  --color-brand-600: var(--paleta-600, #2563eb);
+  --color-brand-700: var(--paleta-700, #1d4ed8);
+  --color-brand-800: var(--paleta-800, #1e40af);
+  --color-brand-900: var(--paleta-900, #1e3a8a);
+  --color-blue-50: var(--color-brand-50);
+  --color-blue-100: var(--color-brand-100);
+  --color-blue-200: var(--color-brand-200);
+  --color-blue-300: var(--color-brand-300);
+  --color-blue-400: var(--color-brand-400);
+  --color-blue-500: var(--color-brand-500);
+  --color-blue-600: var(--color-brand-600);
+  --color-blue-700: var(--color-brand-700);
+  --color-blue-800: var(--color-brand-800);
+  --color-blue-900: var(--color-brand-900);
 }
 
 html,
@@ -72,11 +96,15 @@ body {
   --color-slate-800: #e2e2e2;
   --color-slate-900: #f3f3f3;
   --color-slate-950: #ffffff;
-  --color-blue-50: #10203d;
-  --color-blue-100: #152b52;
-  --color-blue-200: #1f3f75;
-  --color-blue-700: #93c5fd;
-  --color-blue-900: #dbeafe;
+  /* Tons claros da paleta viram tons escuros tingidos; textos fortes viram claros. */
+  --color-blue-50: color-mix(in oklab, var(--paleta-600, #2563eb) 16%, #0d0d0d);
+  --color-blue-100: color-mix(in oklab, var(--paleta-600, #2563eb) 24%, #0d0d0d);
+  --color-blue-200: color-mix(in oklab, var(--paleta-600, #2563eb) 38%, #0d0d0d);
+  --color-blue-700: var(--paleta-300, #93c5fd);
+  --color-blue-900: var(--paleta-100, #dbeafe);
+  --color-brand-50: color-mix(in oklab, var(--paleta-600, #2563eb) 16%, #0d0d0d);
+  --color-brand-100: color-mix(in oklab, var(--paleta-600, #2563eb) 24%, #0d0d0d);
+  --color-brand-200: color-mix(in oklab, var(--paleta-600, #2563eb) 38%, #0d0d0d);
   --color-sky-100: #0f2c40;
   --color-sky-200: #174867;
   --color-sky-900: #e0f2fe;
@@ -88,11 +116,73 @@ body {
   background-color: #0d0d0d;
 }
 
+/* Superfícies escolhidas na Aparência (lib/aparencia.ts): fundo da página, dos widgets e tons neutros
+   derivados de três cores. [data-sup] vence o .dark por especificidade. */
+:root[data-sup] {
+  --color-white: var(--sup-card);
+  --color-slate-50: color-mix(in oklab, var(--sup-card) 65%, var(--sup-borda));
+  --color-slate-100: color-mix(in oklab, var(--sup-card) 40%, var(--sup-borda));
+  --color-slate-200: var(--sup-borda);
+  --color-slate-300: color-mix(in oklab, var(--sup-borda) 80%, #8a8a8a);
+}
+:root[data-sup] body {
+  background-color: var(--sup-pagina);
+}
+
+/* Botões primários: cor própria (--botao-*, pode diferir do destaque) e estilos */
+.btn-primary {
+  background-color: var(--botao-600, var(--color-brand-600));
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--botao-700, var(--color-brand-700));
+}
+:root[data-botoes='degrade'] .btn-primary {
+  background-image: linear-gradient(135deg, var(--botao-400), var(--botao-700));
+  box-shadow: 0 6px 16px -8px var(--botao-600);
+}
+:root[data-botoes='degrade'] .btn-primary:hover:not(:disabled) {
+  background-image: linear-gradient(135deg, var(--botao-500), var(--botao-800));
+}
+:root[data-botoes='suave'] .btn-primary {
+  background-color: var(--botao-100);
+  color: var(--botao-800);
+}
+:root[data-botoes='suave'] .btn-primary:hover:not(:disabled) {
+  background-color: var(--botao-200);
+}
+.dark[data-botoes='suave'] .btn-primary {
+  background-color: color-mix(in oklab, var(--botao-600) 28%, transparent);
+  color: var(--botao-200);
+}
+:root[data-botoes='contorno'] .btn-primary {
+  background-color: transparent;
+  color: var(--botao-600);
+  box-shadow: inset 0 0 0 1.5px var(--botao-600);
+}
+:root[data-botoes='contorno'] .btn-primary:hover:not(:disabled) {
+  background-color: color-mix(in oklab, var(--botao-600) 12%, transparent);
+}
+.dark[data-botoes='contorno'] .btn-primary {
+  color: var(--botao-300);
+  box-shadow: inset 0 0 0 1.5px var(--botao-400);
+}
+:root[data-botoes='pilula'] .btn-primary,
+:root[data-botoes='pilula'] .btn-secondary,
+:root[data-botoes='pilula'] .btn-danger {
+  border-radius: 9999px;
+}
+
 /* No escuro --color-white vira a cor das superfícies; texto "branco" sobre azul precisa continuar branco. */
 .dark .text-white,
 .dark .btn-primary,
 .dark .btn-danger {
   color: #ffffff;
+}
+.dark[data-botoes='suave'] .btn-primary {
+  color: var(--botao-200);
+}
+.dark[data-botoes='contorno'] .btn-primary {
+  color: var(--botao-300);
 }
 
 /* Fundo azul antes de o JS montar a abertura, sem clarão branco. */
@@ -422,35 +512,10 @@ body {
   scale: 1.25;
 }
 
-/* ---------- Tela de login: luzes que se movem devagar no painel azul ---------- */
-.login-aurora {
-  background:
-    radial-gradient(40% 35% at 20% 25%, rgb(255 255 255 / 0.22), transparent 70%),
-    radial-gradient(45% 40% at 85% 70%, rgb(147 197 253 / 0.35), transparent 70%),
-    radial-gradient(35% 30% at 60% 15%, rgb(129 140 248 / 0.3), transparent 70%);
-  background-size: 200% 200%;
-  animation: aurora 18s ease-in-out infinite alternate;
-}
-@keyframes aurora {
-  from {
-    background-position:
-      0% 0%,
-      100% 100%,
-      50% 0%;
-  }
-  to {
-    background-position:
-      60% 40%,
-      30% 60%,
-      80% 50%;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .surgir,
   .barra-edicao,
-  .widget-moldura.editando,
-  .login-aurora {
+  .widget-moldura.editando {
     animation: none;
   }
   .widget-moldura.editando:hover,

@@ -8,7 +8,7 @@ import { Vazio } from '../components/ui/Estados'
 import { Modal } from '../components/ui/Modal'
 import { Campo } from '../components/ui/Campo'
 import { SeletorData, SeletorHora } from '../components/ui/SeletoresData'
-import { CORES } from '../lib/cores'
+import { CORES, useMapaDeCores } from '../lib/cores'
 import { formatarHora, mesmoDia, paraISODia, somarDias } from '../lib/datas'
 import { useAgora } from '../lib/useAgora'
 import { useEventosStore, type Evento } from '../stores/eventosStore'
@@ -35,6 +35,7 @@ function quando(e: Evento, agora: Date): string {
 
 /** Compromissos com hora marcada: os de hoje e os próximos. Os que já passaram hoje ficam apagados. */
 export function Eventos({ className = '' }: { className?: string }) {
+  const mapa = useMapaDeCores()
   const eventos = useEventosStore((s) => s.eventos)
   const excluir = useEventosStore((s) => s.excluir)
   const agora = useAgora(1000 * 30)
@@ -63,7 +64,7 @@ export function Eventos({ className = '' }: { className?: string }) {
           return (
             <li key={e.id} className={`group flex items-center gap-1 rounded-lg hover:bg-slate-100 ${fim < agora ? 'opacity-50' : ''}`}>
               <button type="button" onClick={() => setEditando(e)} className="flex min-w-0 flex-1 items-stretch gap-2.5 px-1 py-1.5 text-left">
-                <span aria-hidden className="w-1 shrink-0 rounded-full" style={{ backgroundColor: e.cor }} />
+                <span aria-hidden className="w-1 shrink-0 rounded-full" style={{ backgroundColor: mapa(e.cor) }} />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{e.titulo}</span>
                   <span className="block truncate text-xs tabular-nums text-slate-500">
@@ -152,6 +153,7 @@ const hora = (d: Date) => d.toTimeString().slice(0, 5)
 
 function FormEvento({ evento, onFechar }: { evento: Evento | null; onFechar: () => void }) {
   const salvar = useEventosStore((s) => s.salvar)
+  const mapa = useMapaDeCores()
   const [cor, setCor] = useState(evento?.cor ?? CORES[0].hex)
   const proximaHora = new Date()
   proximaHora.setHours(proximaHora.getHours() + 1, 0, 0, 0)
@@ -218,7 +220,7 @@ function FormEvento({ evento, onFechar }: { evento: Evento | null; onFechar: () 
               aria-pressed={cor === c.hex}
               onClick={() => setCor(c.hex)}
               className={`size-7 rounded-full ${cor === c.hex ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
-              style={{ backgroundColor: c.hex }}
+              style={{ backgroundColor: mapa(c.hex) }}
             />
           ))}
         </div>

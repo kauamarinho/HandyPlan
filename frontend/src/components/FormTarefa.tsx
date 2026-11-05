@@ -9,7 +9,7 @@ import { SeletorDataHora } from './ui/SeletoresData'
 import { SeletorDias } from './SeletorDias'
 import { useSalvarTarefa } from '../api/useTarefas'
 import { useUiStore } from '../stores/uiStore'
-import { CORES, useCoresStore } from '../lib/cores'
+import { CORES, useCoresStore, useMapaDeCores } from '../lib/cores'
 import { paraInputLocal } from '../lib/datas'
 import { camposDeErro, mensagemDeErro } from '../lib/erros'
 import type { Tarefa } from '../types'
@@ -67,6 +67,7 @@ export function FormTarefa() {
 
 function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () => void }) {
   const salvar = useSalvarTarefa()
+  const mapa = useMapaDeCores()
   const definirCor = useCoresStore((st) => st.definir)
   const [cor, setCor] = useState<string | null>(() =>
     tarefa ? (useCoresStore.getState().porTarefa[tarefa.id] ?? null) : null,
@@ -167,7 +168,7 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
               aria-label={c.nome}
               onClick={() => setCor(c.hex)}
               className={`size-7 rounded-full ${cor === c.hex ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
-              style={{ backgroundColor: c.hex }}
+              style={{ backgroundColor: mapa(c.hex) }}
             />
           ))}
         </div>

@@ -7,6 +7,7 @@ import { useSessao, vigiarSessao } from './api/useAuth'
 import { usarDadosDoUsuario } from './lib/armazenamentoUsuario'
 import { useGuiasStore } from './stores/guiasStore'
 import { mensagemDeErro } from './lib/erros'
+import { aplicarAparencia, useAparenciaStore } from './lib/aparencia'
 
 // A abertura (com o Handy em WebGL) só é baixada quando vai tocar.
 const Abertura = lazy(() => import('./components/Abertura').then((m) => ({ default: m.Abertura })))
@@ -23,6 +24,10 @@ vigiarSessao(queryClient)
 export default function App() {
   const tema = useGuiasStore((s) => s.tema)
   const [abrindo, setAbrindo] = useState(deveAbrir)
+  const aparencia = useAparenciaStore()
+  const { paleta, botaoPaleta, botaoEstilo } = aparencia
+  const superficie = tema === 'escuro' ? aparencia.superficieEscura : aparencia.superficieClara
+  useEffect(() => aplicarAparencia({ paleta, superficie, botaoPaleta, botaoEstilo }), [paleta, superficie, botaoPaleta, botaoEstilo])
   return (
     <QueryClientProvider client={queryClient}>
       <Portao />

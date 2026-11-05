@@ -1,0 +1,287 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+/*
+ * Aparência do site e do Handy. É uma preferência do aparelho (como o tema claro/escuro do sistema),
+ * então vale também na tela de login, antes de saber quem é o usuário.
+ */
+
+// ---------- Paletas do site ----------
+
+type Escala = Record<50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900, string>
+
+export interface Paleta {
+  nome: string
+  descricao: string
+  escala: Escala
+}
+
+export const PALETAS = {
+  azul: {
+    nome: 'Azul HandyPlan',
+    descricao: 'O azul original',
+    escala: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' },
+  },
+  indigo: {
+    nome: 'Índigo',
+    descricao: 'Azul profundo, quase roxo',
+    escala: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 300: '#a5b4fc', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 800: '#3730a3', 900: '#312e81' },
+  },
+  violeta: {
+    nome: 'Violeta',
+    descricao: 'Criativo e calmo',
+    escala: { 50: '#f5f3ff', 100: '#ede9fe', 200: '#ddd6fe', 300: '#c4b5fd', 400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9', 800: '#5b21b6', 900: '#4c1d95' },
+  },
+  rosa: {
+    nome: 'Rosa',
+    descricao: 'Vibrante e alegre',
+    escala: { 50: '#fdf2f8', 100: '#fce7f3', 200: '#fbcfe8', 300: '#f9a8d4', 400: '#f472b6', 500: '#ec4899', 600: '#db2777', 700: '#be185d', 800: '#9d174d', 900: '#831843' },
+  },
+  coral: {
+    nome: 'Coral',
+    descricao: 'Quente, cor de pôr do sol',
+    escala: { 50: '#fff1f2', 100: '#ffe4e6', 200: '#fecdd3', 300: '#fda4af', 400: '#fb7185', 500: '#f43f5e', 600: '#e11d48', 700: '#be123c', 800: '#9f1239', 900: '#881337' },
+  },
+  laranja: {
+    nome: 'Laranja',
+    descricao: 'Energia para a semana',
+    escala: { 50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74', 400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c', 800: '#9a3412', 900: '#7c2d12' },
+  },
+  esmeralda: {
+    nome: 'Esmeralda',
+    descricao: 'Verde fresco e focado',
+    escala: { 50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7', 400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857', 800: '#065f46', 900: '#064e3b' },
+  },
+  oceano: {
+    nome: 'Oceano',
+    descricao: 'Azul-esverdeado sereno',
+    escala: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4', 400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a' },
+  },
+  grafite: {
+    nome: 'Grafite',
+    descricao: 'Neutro e minimalista',
+    escala: { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a' },
+  },
+} satisfies Record<string, Paleta>
+
+export type PaletaId = keyof typeof PALETAS
+
+// ---------- Fundo do site e dos widgets ----------
+
+/** Superfícies: o fundo da página, dos widgets e os tons neutros. Os valores ficam no index.css ([data-superficie]). */
+export const SUPERFICIES = {
+  branco: { nome: 'Branco', modo: 'claro', pagina: '#ffffff', card: '#ffffff', borda: '#e2e8f0' },
+  papel: { nome: 'Papel', modo: 'claro', pagina: '#f4efe6', card: '#fffcf6', borda: '#e7e5e4' },
+  suave: { nome: 'Suave', modo: 'claro', pagina: 'var(--paleta-50)', card: '#ffffff', borda: 'var(--paleta-100)' },
+  nevoa: { nome: 'Névoa', modo: 'claro', pagina: '#e9edf3', card: '#f8fafc', borda: '#d5dce6' },
+  preto: { nome: 'Preto', modo: 'escuro', pagina: '#0d0d0d', card: '#161616', borda: '#2c2c2c' },
+  meiaNoite: { nome: 'Meia-noite', modo: 'escuro', pagina: '#020617', card: '#0f172a', borda: '#1e2a47' },
+  floresta: { nome: 'Floresta', modo: 'escuro', pagina: '#07110b', card: '#0f1a14', borda: '#1f3227' },
+  vinho: { nome: 'Vinho', modo: 'escuro', pagina: '#12090c', card: '#1c1014', borda: '#362128' },
+  cafe: { nome: 'Café', modo: 'escuro', pagina: '#0f0c0a', card: '#1a1512', borda: '#332a24' },
+  tingido: { nome: 'Tingido', modo: 'escuro', pagina: 'color-mix(in oklab, var(--paleta-600) 10%, #070707)', card: 'color-mix(in oklab, var(--paleta-600) 14%, #111111)', borda: 'color-mix(in oklab, var(--paleta-600) 30%, #1a1a1a)' },
+} as const
+export type SuperficieId = keyof typeof SUPERFICIES
+export type Modo = 'claro' | 'escuro'
+
+// ---------- Botões ----------
+
+export const ESTILOS_BOTAO = {
+  solido: 'Sólido',
+  degrade: 'Degradê',
+  suave: 'Suave',
+  contorno: 'Contorno',
+  pilula: 'Pílula',
+} as const
+export type EstiloBotao = keyof typeof ESTILOS_BOTAO
+
+// ---------- Cores dentro dos widgets (tarefas, eventos, gráficos) ----------
+
+/**
+ * Conjuntos de cores para as tarefas, eventos e gráficos. A tarefa guarda a cor "base" (lib/cores.ts, CORES);
+ * cada conjunto troca a cor da mesma posição, então mudar o conjunto recolore tudo sem perder as escolhas.
+ * O conjunto "destaque" é calculado a partir da paleta (tons de uma cor só).
+ */
+export const CONJUNTOS_CORES = {
+  vibrante: { nome: 'Vibrante', cores: ['#3b82f6', '#0ea5e9', '#06b6d4', '#14b8a6', '#22c55e', '#84cc16', '#eab308', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#94a3b8'] },
+  pastel: { nome: 'Pastel', cores: ['#93c5fd', '#7dd3fc', '#67e8f9', '#5eead4', '#86efac', '#bef264', '#fde047', '#fdba74', '#fca5a5', '#f9a8d4', '#d8b4fe', '#a5b4fc', '#cbd5e1'] },
+  terroso: { nome: 'Terroso', cores: ['#4f6d8a', '#5b8fa8', '#4e8c8a', '#5f8f7b', '#6b8e4e', '#8d9a4b', '#c9a227', '#c9733a', '#b5523b', '#b5677d', '#8a6a9c', '#5f5f9e', '#8c8279'] },
+  neon: { nome: 'Neon', cores: ['#2979ff', '#00b0ff', '#00e5ff', '#1de9b6', '#00e676', '#76ff03', '#ffd600', '#ff9100', '#ff1744', '#f50057', '#d500f9', '#651fff', '#b0bec5'] },
+  profundo: { nome: 'Profundo', cores: ['#1e40af', '#0369a1', '#0e7490', '#0f766e', '#047857', '#4d7c0f', '#a16207', '#c2410c', '#b91c1c', '#be185d', '#7e22ce', '#4338ca', '#475569'] },
+  destaque: { nome: 'Tons do destaque', cores: [] as string[] },
+} as const
+export type ConjuntoCoresId = keyof typeof CONJUNTOS_CORES
+
+const TONS_DESTAQUE = [600, 400, 700, 500, 300, 800, 600, 400, 700, 500, 300, 800, 200] as const
+
+export function coresDoConjunto(id: ConjuntoCoresId, paleta: PaletaId): readonly string[] {
+  if (id === 'destaque') return TONS_DESTAQUE.map((t) => PALETAS[paleta].escala[t])
+  return CONJUNTOS_CORES[id].cores
+}
+
+// ---------- Aplicação no <html> ----------
+
+/**
+ * Aplica paleta, superfície e botões no <html>. As cores brand-* e blue-* seguem --paleta-*; os botões seguem --botao-*.
+ * Superfícies que não são as padrão (branco/preto) gravam --sup-* e o atributo data-sup, que o index.css
+ * transforma em fundo da página, cor dos widgets, bordas e tons neutros.
+ */
+export function aplicarAparencia(a: { paleta: PaletaId; superficie: SuperficieId; botaoPaleta: PaletaId | 'destaque'; botaoEstilo: EstiloBotao }) {
+  const raiz = document.documentElement
+  for (const [tom, hex] of Object.entries(PALETAS[a.paleta].escala)) raiz.style.setProperty(`--paleta-${tom}`, hex)
+  const botao = PALETAS[a.botaoPaleta === 'destaque' ? a.paleta : a.botaoPaleta].escala
+  for (const tom of [50, 100, 200, 300, 400, 500, 600, 700, 800] as const) raiz.style.setProperty(`--botao-${tom}`, botao[tom])
+  raiz.dataset.botoes = a.botaoEstilo
+
+  const sup = SUPERFICIES[a.superficie]
+  if (a.superficie === 'branco' || a.superficie === 'preto') {
+    delete raiz.dataset.sup
+    for (const v of ['pagina', 'card', 'borda']) raiz.style.removeProperty(`--sup-${v}`)
+  } else {
+    raiz.dataset.sup = a.superficie
+    raiz.style.setProperty('--sup-pagina', sup.pagina)
+    raiz.style.setProperty('--sup-card', sup.card)
+    raiz.style.setProperty('--sup-borda', sup.borda)
+  }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PALETAS[a.paleta].escala[600])
+}
+
+// ---------- Personalização do Handy ----------
+
+/** tipo: 0 sólido, 1 degradê (a em cima, b embaixo), 2 céu estrelado, 3 bolinhas */
+export interface Fundo {
+  nome: string
+  tipo: 0 | 1 | 2 | 3
+  a: string
+  b: string
+}
+
+export const FUNDOS = {
+  tema: { nome: 'Cor do tema', tipo: 0, a: '', b: '' },
+  porDoSol: { nome: 'Pôr do sol', tipo: 1, a: '#ff8a4c', b: '#d6337a' },
+  aurora: { nome: 'Aurora', tipo: 1, a: '#34d399', b: '#4f46e5' },
+  algodao: { nome: 'Algodão-doce', tipo: 1, a: '#f9a8d4', b: '#93c5fd' },
+  noite: { nome: 'Noite estrelada', tipo: 2, a: '#1e1b4b', b: '#020617' },
+  menta: { nome: 'Menta', tipo: 3, a: '#34d399', b: '#059669' },
+  limao: { nome: 'Limonada', tipo: 3, a: '#fde047', b: '#f59e0b' },
+  grafite: { nome: 'Estúdio', tipo: 1, a: '#475569', b: '#0f172a' },
+} satisfies Record<string, Fundo>
+export type FundoId = keyof typeof FUNDOS
+
+export const PELES = {
+  branca: { nome: 'Luva branca', hex: '#eff0f5' },
+  amarela: { nome: 'Amarela', hex: '#fde68a' },
+  rosa: { nome: 'Rosa', hex: '#fbcfe8' },
+  menta: { nome: 'Menta', hex: '#bbf7d0' },
+  celeste: { nome: 'Celeste', hex: '#bae6fd' },
+  lavanda: { nome: 'Lavanda', hex: '#ddd6fe' },
+} as const
+export type PeleId = keyof typeof PELES
+
+export const ACESSORIOS = {
+  gravata: 'Gravata-borboleta',
+  oculos: 'Óculos',
+  cachecol: 'Cachecol',
+  cartola: 'Cartola',
+} as const
+export type AcessorioId = keyof typeof ACESSORIOS
+
+export const CORES_ACESSORIO = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#1f2937'] as const
+
+export interface VisualHandy {
+  fundo: FundoId
+  pele: PeleId
+  acessorios: Record<AcessorioId, boolean>
+  corAcessorio: string
+}
+
+export const VISUAL_PADRAO: VisualHandy = {
+  fundo: 'tema',
+  pele: 'branca',
+  acessorios: { gravata: false, oculos: false, cachecol: false, cartola: false },
+  corAcessorio: '#ef4444',
+}
+
+/** Cor de fundo (sólida, ou o topo do degradê) do Handy: usada também fora do canvas, para emendar sem costura. */
+export function corDoFundo(visual: VisualHandy, paleta: PaletaId): string {
+  const f = FUNDOS[visual.fundo]
+  return f.tipo === 0 ? PALETAS[paleta].escala[600] : f.a
+}
+
+/** CSS equivalente ao fundo do render, para áreas ao redor do canvas. */
+export function cssDoFundo(visual: VisualHandy, paleta: PaletaId): string {
+  const f = FUNDOS[visual.fundo]
+  return f.tipo === 0 ? PALETAS[paleta].escala[600] : `linear-gradient(${f.a}, ${f.b})`
+}
+
+interface Estado {
+  paleta: PaletaId
+  /** Uma superfície para cada modo: o botão de sol/lua alterna entre elas sem perder a escolha */
+  superficieClara: SuperficieId
+  superficieEscura: SuperficieId
+  botaoPaleta: PaletaId | 'destaque'
+  botaoEstilo: EstiloBotao
+  coresWidgets: ConjuntoCoresId
+  handy: VisualHandy
+  definirSuperficie: (s: SuperficieId) => void
+  definirBotao: (m: Partial<Pick<Estado, 'botaoPaleta' | 'botaoEstilo'>>) => void
+  definirCoresWidgets: (c: ConjuntoCoresId) => void
+  definirPaleta: (p: PaletaId) => void
+  definirHandy: (mudanca: Partial<VisualHandy>) => void
+  alternarAcessorio: (a: AcessorioId) => void
+  restaurarHandy: () => void
+}
+
+export const useAparenciaStore = create<Estado>()(
+  persist(
+    (set) => ({
+      paleta: 'azul',
+      superficieClara: 'branco',
+      superficieEscura: 'preto',
+      botaoPaleta: 'destaque',
+      botaoEstilo: 'solido',
+      coresWidgets: 'vibrante',
+      handy: VISUAL_PADRAO,
+      definirSuperficie: (id) =>
+        set(SUPERFICIES[id].modo === 'claro' ? { superficieClara: id } : { superficieEscura: id }),
+      definirBotao: (m) => set(m),
+      definirCoresWidgets: (coresWidgets) => set({ coresWidgets }),
+      definirPaleta: (paleta) => set({ paleta }),
+      definirHandy: (mudanca) => set((s) => ({ handy: { ...s.handy, ...mudanca } })),
+      alternarAcessorio: (a) =>
+        set((s) => ({ handy: { ...s.handy, acessorios: { ...s.handy.acessorios, [a]: !s.handy.acessorios[a] } } })),
+      restaurarHandy: () => set({ handy: VISUAL_PADRAO }),
+    }),
+    {
+      name: 'handyplan-aparencia',
+      version: 1,
+      // Ids que deixaram de existir voltam ao padrão, em vez de quebrar o render.
+      merge: (salvo, atual) => {
+        const s = (salvo ?? {}) as Partial<Estado>
+        const handy = { ...VISUAL_PADRAO, ...s.handy, acessorios: { ...VISUAL_PADRAO.acessorios, ...s.handy?.acessorios } }
+        if (!(handy.fundo in FUNDOS)) handy.fundo = VISUAL_PADRAO.fundo
+        if (!(handy.pele in PELES)) handy.pele = VISUAL_PADRAO.pele
+        const valido = <T extends string>(v: unknown, opcoes: object, padrao: T): T =>
+          typeof v === 'string' && v in opcoes ? (v as T) : padrao
+        return {
+          ...atual,
+          paleta: valido(s.paleta, PALETAS, atual.paleta),
+          superficieClara: valido(s.superficieClara, SUPERFICIES, atual.superficieClara),
+          superficieEscura: valido(s.superficieEscura, SUPERFICIES, atual.superficieEscura),
+          botaoPaleta: s.botaoPaleta === 'destaque' ? 'destaque' : valido(s.botaoPaleta, PALETAS, atual.botaoPaleta),
+          botaoEstilo: valido(s.botaoEstilo, ESTILOS_BOTAO, atual.botaoEstilo),
+          coresWidgets: valido(s.coresWidgets, CONJUNTOS_CORES, atual.coresWidgets),
+          handy,
+        }
+      },
+    },
+  ),
+)
+
+// ---------- Conversões para o shader ----------
+
+/** Hex sRGB para RGB linear (o shader trabalha em linear e aplica gama 2.2 na saída). */
+export function linear(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => (c / 255) ** 2.2) as [number, number, number]
+}

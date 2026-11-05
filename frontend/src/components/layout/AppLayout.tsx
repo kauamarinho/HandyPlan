@@ -6,6 +6,7 @@ import { ConfirmarExclusaoTarefa } from '../ConfirmarExclusaoTarefa'
 import { Modal } from '../ui/Modal'
 import { Painel } from './Painel'
 import { MenuUsuario } from './MenuUsuario'
+import { SeletorPaleta } from './SeletorPaleta'
 import { useUiStore } from '../../stores/uiStore'
 import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
 import { WIDGETS } from '../../widgets/registro'
@@ -104,6 +105,7 @@ export function AppLayout() {
                 <Plus aria-hidden className="size-4" />
                 <span className="hidden sm:inline">Nova tarefa</span>
               </button>
+              <SeletorPaleta className={botao} />
               <button type="button"
                 className={botao}
                 onClick={() => useGuiasStore.getState().alternarTema()}

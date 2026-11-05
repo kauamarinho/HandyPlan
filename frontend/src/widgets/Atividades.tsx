@@ -6,6 +6,7 @@ import { useTarefasPeriodo } from '../api/useTarefas'
 import { paraISODia, somarDias } from '../lib/datas'
 import { useUiStore, type PeriodoDash } from '../stores/uiStore'
 import { Segmentado } from '../components/ui/Segmentado'
+import { Grafico, SeletorGrafico, useGraficosStore, type Item } from './graficos'
 
 const PERIODOS: PeriodoDash[] = [7, 30, 90]
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -33,51 +34,13 @@ function SeletorPeriodo() {
   return <Segmentado rotulo="Período" valor={periodo} onChange={definir} opcoes={PERIODOS.map((p) => ({ valor: p, rotulo: `${p}d` }))} />
 }
 
-interface Barra {
-  chave: string
-  rotulo: string
-  /** Nome completo, na tabela acessível */
-  nome: string
-  valor: number
-}
-
-/** Barras verticais de um só tom, cada uma com o valor no topo. */
-function BarrasVerticais({ barras, legenda }: { barras: Barra[]; legenda: string }) {
-  const maior = Math.max(...barras.map((b) => b.valor))
-  return (
-    <>
-      <div className="flex min-h-0 flex-1 items-stretch gap-2 border-b border-slate-200 pt-5" aria-hidden>
-        {barras.map((b) => (
-          <div key={b.chave} className="flex min-w-0 flex-1 flex-col justify-end">
-            <span className="mb-0.5 text-center text-xs font-semibold tabular-nums text-slate-700">{b.valor}</span>
-            <div
-              className="mx-auto w-full max-w-10 rounded-t bg-blue-600"
-              style={{ height: b.valor > 0 ? `calc(${(b.valor / maior) * 100}% - 1.25rem)` : 0, minHeight: b.valor > 0 ? 4 : 0 }}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="flex gap-2 pt-1" aria-hidden>
-        {barras.map((b) => (
-          <span key={b.chave} className="min-w-0 flex-1 truncate text-center text-[11px] text-slate-500">
-            {b.rotulo}
-          </span>
-        ))}
-      </div>
-      <table className="sr-only">
-        <caption>{legenda}</caption>
-        <tbody>
-          {barras.map((b) => (
-            <tr key={b.chave}>
-              <th scope="row">{b.nome}</th>
-              <td>{b.valor}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
-  )
-}
+/** Tipo de gráfico ao lado do período */
+const Controles = ({ widget }: { widget: 'atividades' | 'diasAtivos' }) => (
+  <div className="flex items-center gap-1.5">
+    <SeletorGrafico widget={widget} />
+    <SeletorPeriodo />
+  </div>
+)
 
 const semDados = (
   <Vazio icone={<BarChart3 className="size-9 text-slate-400" />} titulo="Sem atividades nesse período" texto="Elas aparecem aqui conforme acontecem na agenda." />
@@ -87,8 +50,9 @@ const semDados = (
 export function AtividadesMaisFeitas({ className = '' }: { className?: string }) {
   const { ocorrencias, isLoading, isError, refetch } = useOcorrencias()
   const periodo = useUiStore((s) => s.periodoDash)
+  const tipo = useGraficosStore((s) => s.tipos.atividades)
 
-  const barras = useMemo<Barra[]>(() => {
+  const barras = useMemo<Item[]>(() => {
     const mapa = new Map<string, { titulo: string; total: number }>()
     for (const t of ocorrencias) {
       const chave = t.titulo.trim().toLowerCase()
@@ -109,12 +73,12 @@ export function AtividadesMaisFeitas({ className = '' }: { className?: string })
       subtitulo={`Vezes na agenda nos últimos ${periodo} dias`}
       className={className}
       preencher
-      acao={<SeletorPeriodo />}
+      acao={<Controles widget="atividades" />}
     >
       {isLoading && <Carregando texto="Carregando…" />}
       {isError && <Erro onTentar={() => refetch()} />}
       {!isLoading && !isError && barras.length === 0 && semDados}
-      {barras.length > 0 && <BarrasVerticais barras={barras} legenda="Atividades mais feitas" />}
+      {barras.length > 0 && <Grafico tipo={tipo} itens={barras} legenda="Atividades mais feitas" />}
     </Widget>
   )
 }
@@ -122,6 +86,7 @@ export function AtividadesMaisFeitas({ className = '' }: { className?: string })
 /** Quantas atividades caem em cada dia da semana. */
 export function DiasMaisAtivos({ className = '' }: { className?: string }) {
   const { ocorrencias, isLoading, isError, refetch } = useOcorrencias()
+  const tipo = useGraficosStore((s) => s.tipos.diasAtivos)
 
   const porDia = useMemo(() => {
     const c = [0, 0, 0, 0, 0, 0, 0]
@@ -130,7 +95,7 @@ export function DiasMaisAtivos({ className = '' }: { className?: string }) {
   }, [ocorrencias])
   const maior = Math.max(...porDia)
 
-  const barras: Barra[] = porDia.map((n, i) => ({
+  const barras: Item[] = porDia.map((n, i) => ({
     chave: DIAS[i],
     rotulo: DIAS[i],
     nome: DIAS_LONGOS[i],
@@ -144,12 +109,12 @@ export function DiasMaisAtivos({ className = '' }: { className?: string }) {
       subtitulo={maior > 0 ? `O dia mais cheio é ${DIAS_LONGOS[porDia.indexOf(maior)]}` : 'Atividades por dia da semana'}
       className={className}
       preencher
-      acao={<SeletorPeriodo />}
+      acao={<Controles widget="diasAtivos" />}
     >
       {isLoading && <Carregando texto="Carregando…" />}
       {isError && <Erro onTentar={() => refetch()} />}
       {!isLoading && !isError && maior === 0 && semDados}
-      {maior > 0 && <BarrasVerticais barras={barras} legenda="Atividades por dia da semana" />}
+      {maior > 0 && <Grafico tipo={tipo} itens={barras} legenda="Atividades por dia da semana" />}
     </Widget>
   )
 }

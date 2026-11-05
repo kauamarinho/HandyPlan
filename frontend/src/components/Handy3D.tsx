@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { corDoFundo, FUNDOS, linear, PELES, useAparenciaStore } from '../lib/aparencia'
 
 export type EstadoHandy = 'parado' | 'pensando' | 'feliz' | 'agendou' | 'entrada'
 
@@ -28,10 +29,18 @@ uniform float uCal;
 uniform float uCalY;
 uniform float uZoom;
 uniform float uCamY;
+uniform float uCamX;
+uniform float uTempo;
+// Personalização: fundo (cor de cima, de baixo e tipo), cor da luva, acessórios ligados e a cor deles
+uniform vec3 uFundoA;
+uniform vec3 uFundoB;
+uniform float uFundoTipo;
+uniform vec3 uPele;
+uniform vec4 uAcess;
+uniform vec3 uCorAcess;
 out vec4 saida;
 
 const float PISO = -1.02;
-const vec3 FUNDO = vec3(0.014, 0.098, 0.831);
 const float RAIO_BASE[5] = float[5](0.23, 0.2, 0.205, 0.2, 0.2);
 const float RAIO_PONTA[5] = float[5](0.15, 0.14, 0.16, 0.15, 0.15);
 
@@ -61,6 +70,13 @@ float elipsoide(vec3 p, vec3 r) {
   float k0 = length(p / r), k1 = length(p / (r * r));
   return k0 * (k0 - 1.0) / k1;
 }
+float cilindro(vec3 p, float r, float h) {
+  vec2 d = abs(vec2(length(p.xz), p.y)) - vec2(r, h);
+  return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+}
+float anel(vec3 p, float raio, float espessura) {
+  return length(vec2(length(p.xy) - raio, p.z)) - espessura;
+}
 float caixa(vec3 p, vec3 b, float r) {
   vec3 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
@@ -73,7 +89,7 @@ vec3 paraCalendario(vec3 p) {
   return c / max(uCal, 0.001);
 }
 
-// x = distância, y = material (0 corpo, 1 olho, 2 sorriso, 3 calendário, 4 argola, 5 visto)
+// x = distância, y = material (0 corpo, 1 olho, 2 sorriso, 3 calendário, 4 argola, 5 visto, 6 acessório, 7 acessório escuro)
 vec2 mapa(vec3 p) {
   vec3 q = uRot * (p - uCorpo);
   // Palma achatada, larga no alto e afunilando embaixo. Os dedos não se fundem entre si, para não criar membrana.
@@ -109,6 +125,35 @@ vec2 mapa(vec3 p) {
   float sorriso = length(vec2(arco, q.z - 0.305)) - 0.012;
   if (sorriso < r.x) r = vec2(sorriso, 2.0);
 
+  // Vestuário: cada peça só é calculada se estiver ligada
+  if (uAcess.x > 0.5) { // gravata-borboleta, abaixo do sorriso
+    vec3 g = q - vec3(0.0, -0.27, 0.235);
+    vec3 asa = vec3(abs(g.x) - 0.085, g.y / (0.55 + abs(g.x) * 5.0), g.z);
+    float gravata = min(elipsoide(asa, vec3(0.085, 0.06, 0.04)), elipsoide(g, vec3(0.035, 0.035, 0.045)));
+    if (gravata < r.x) r = vec2(gravata, 6.0);
+  }
+  if (uAcess.y > 0.5) { // óculos: aros em volta dos olhos e a ponte
+    vec3 a = vec3(abs(q.x) - 0.175, q.y + 0.04, q.z - 0.305);
+    float oculos = min(anel(a, 0.1, 0.017), capsula(q, vec3(-0.075, -0.02, 0.315), vec3(0.075, -0.02, 0.315), 0.016));
+    if (oculos < r.x) r = vec2(oculos, 7.0);
+  }
+  if (uAcess.z > 0.5) { // cachecol: anel em volta da parte de baixo, com a ponta caindo na frente
+    vec2 e = q.xz / vec2(0.58, 0.245);
+    float volta = length(vec2((length(e) - 1.0) * 0.245, (q.y + 0.43) * 0.8)) - 0.065;
+    float ponta = capsula(q, vec3(0.24, -0.46, 0.235), vec3(0.3, -0.74, 0.25), 0.055);
+    float cachecol = smin(volta, ponta, 0.04);
+    if (cachecol < r.x) r = vec2(cachecol, 6.0);
+  }
+  if (uAcess.w > 0.5) { // cartola na ponta do dedo do meio
+    vec3 c = q - uPonta[2] - vec3(0.0, 0.17, 0.0);
+    float copa = cilindro(c - vec3(0.0, 0.1, 0.0), 0.13, 0.13) - 0.01;
+    float aba = cilindro(c - vec3(0.0, -0.03, 0.0), 0.23, 0.012) - 0.008;
+    float cartola = min(copa, aba);
+    float faixa = cilindro(c - vec3(0.0, 0.02, 0.0), 0.137, 0.03);
+    if (cartola < r.x) r = vec2(cartola, 7.0);
+    if (faixa < r.x) r = vec2(faixa, 6.0);
+  }
+
   if (uCal > 0.01) {
     vec3 c = paraCalendario(p);
     if (length(c) < 1.1) {
@@ -143,8 +188,31 @@ float oclusao(vec3 p, vec3 n) {
   return clamp(1.0 - 2.2 * o, 0.0, 1.0);
 }
 
+float acaso(vec2 c) {
+  return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
 vec3 fundo(vec3 ro, vec3 rd, vec2 uv) {
-  vec3 c = FUNDO * (1.08 - 0.16 * dot(uv, uv) / max(1.0, uRes.x * uRes.x / (uRes.y * uRes.y)));
+  float vinheta = 1.08 - 0.16 * dot(uv, uv) / max(1.0, uRes.x * uRes.x / (uRes.y * uRes.y));
+  vec3 c = uFundoA;
+  if (uFundoTipo > 0.5) c = mix(uFundoB, uFundoA, smoothstep(0.0, 1.0, gl_FragCoord.y / uRes.y));
+  c *= vinheta;
+  if (uFundoTipo > 1.5 && uFundoTipo < 2.5) { // estrelas que piscam
+    float tam = uRes.y * 0.05;
+    vec2 cel = floor(gl_FragCoord.xy / tam);
+    float h = acaso(cel);
+    if (h > 0.86) {
+      vec2 f = fract(gl_FragCoord.xy / tam) - 0.5 - (vec2(fract(h * 13.1), fract(h * 7.3)) - 0.5) * 0.6;
+      float brilho = 0.55 + 0.45 * sin(uTempo * (1.5 + h * 3.0) + h * 40.0);
+      c += vec3(0.9, 0.92, 1.0) * smoothstep(0.09, 0.0, length(f)) * brilho;
+    }
+  } else if (uFundoTipo > 2.5) { // bolinhas em quincôncio
+    float tam = uRes.y * 0.09;
+    vec2 g = gl_FragCoord.xy / tam;
+    g.x += mod(floor(g.y), 2.0) * 0.5;
+    float d = length(fract(g) - 0.5);
+    c = mix(c, c * 1.25 + 0.025, smoothstep(0.17, 0.15, d));
+  }
   if (rd.y < 0.0) {
     float t = (PISO - ro.y) / rd.y;
     vec3 h = ro + rd * t;
@@ -159,8 +227,9 @@ void main() {
   float aspecto = uRes.x / uRes.y;
   vec2 uv = (2.0 * gl_FragCoord.xy - uRes) / uRes.y;
   float largura = 1.3 + 0.75 * uCal;
-  float escala = max(1.42, largura / aspecto) * uZoom;
-  vec3 ro = vec3(0.32 * uCal, 0.11 + uCamY, 5.0);
+  // Com a cartola, a câmera recua e sobe um pouco para o chapéu caber no quadro
+  float escala = max(1.42, largura / aspecto) * uZoom * (1.0 + 0.12 * uAcess.w);
+  vec3 ro = vec3(0.32 * uCal + uCamX, 0.11 + uCamY + 0.14 * uAcess.w, 5.0);
   vec3 rd = normalize(vec3(uv * escala, -5.0));
 
   vec3 cor = fundo(ro, rd, uv);
@@ -186,7 +255,7 @@ void main() {
       float ao = oclusao(p, n);
       vec3 meio = normalize(l - rd);
       float brilho = 0.0, polido = 40.0;
-      vec3 base = vec3(0.86, 0.87, 0.92);
+      vec3 base = uPele;
       if (m.y == 1.0) { base = vec3(0.012, 0.01, 0.014); brilho = 1.0; polido = 90.0; }
       else if (m.y == 2.0) { base = vec3(0.02, 0.015, 0.02); }
       else if (m.y == 3.0) {
@@ -195,14 +264,17 @@ void main() {
       }
       else if (m.y == 4.0) { base = vec3(0.5, 0.52, 0.6); brilho = 0.6; }
       else if (m.y == 5.0) { base = vec3(0.92, 0.66, 0.03); brilho = 0.5; }
+      else if (m.y == 6.0) { base = uCorAcess; brilho = 0.35; polido = 50.0; }
+      else if (m.y == 7.0) { base = vec3(0.018, 0.018, 0.024); brilho = 0.8; polido = 80.0; }
       else { brilho = 0.12; polido = 22.0; }
 
-      vec3 sombra = vec3(0.50, 0.54, 0.82);
+      // A luz ambiente pega a cor do fundo, como no azul original
+      vec3 sombra = mix(vec3(0.62), uFundoA, 0.3) + 0.05;
       if (m.y == 1.0 || m.y == 2.0) cor = base;
       else cor = base * mix(sombra, vec3(1.08), difusa * difusa) * mix(0.55, 1.0, ao);
       cor += brilho * pow(clamp(dot(n, meio), 0.0, 1.0), polido);
       float fresnel = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.0);
-      if (m.y != 1.0 && m.y != 2.0) cor = mix(cor, vec3(0.52, 0.62, 1.0), fresnel * 0.15);
+      if (m.y != 1.0 && m.y != 2.0 && m.y != 7.0) cor = mix(cor, uFundoA * 0.6 + 0.4, fresnel * 0.15);
     }
   }
   saida = vec4(pow(clamp(cor, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
@@ -234,11 +306,13 @@ interface Props {
   zoom?: number
   /** Negativo sobe o personagem na tela */
   camY?: number
+  /** Positivo leva o personagem para a esquerda */
+  camX?: number
   /** Chamado no primeiro quadro (ou de imediato, se não houver WebGL) */
   aoIniciar?: () => void
 }
 
-export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, aoIniciar }: Props) {
+export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, camX = 0, aoIniciar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null)
   const alvo = useRef(estado)
   const [semWebgl, setSemWebgl] = useState(false)
@@ -276,7 +350,8 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
     const u = (n: string) => gl.getUniformLocation(prog, n)
     const uni = {
       res: u('uRes'), corpo: u('uCorpo'), rot: u('uRot'), base: u('uBase'), ponta: u('uPonta'),
-      joelho: u('uJoelho'), pe: u('uPe'), olhar: u('uOlhar'), pisca: u('uPisca'), cal: u('uCal'), calY: u('uCalY'), zoom: u('uZoom'), camY: u('uCamY'),
+      joelho: u('uJoelho'), pe: u('uPe'), olhar: u('uOlhar'), pisca: u('uPisca'), cal: u('uCal'), calY: u('uCalY'), zoom: u('uZoom'), camY: u('uCamY'), camX: u('uCamX'), tempo: u('uTempo'),
+      fundoA: u('uFundoA'), fundoB: u('uFundoB'), fundoTipo: u('uFundoTipo'), pele: u('uPele'), acess: u('uAcess'), corAcess: u('uCorAcess'),
     }
 
     // Resolução interna: acima da tela para suavizar as bordas, reduzida sozinha se a máquina não acompanhar.
@@ -292,6 +367,24 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
     const observador = new ResizeObserver(ajustar)
     observador.observe(canvas)
     ajustar()
+
+    // Aparência (fundo, luva, acessórios): convertida para o shader só quando muda.
+    const converter = ({ handy, paleta }: ReturnType<typeof useAparenciaStore.getState>) => {
+      const f = FUNDOS[handy.fundo]
+      const a = linear(corDoFundo(handy, paleta))
+      return {
+        fundoA: a,
+        fundoB: f.tipo === 0 ? a : linear(f.b),
+        fundoTipo: f.tipo,
+        pele: linear(PELES[handy.pele].hex),
+        acess: [handy.acessorios.gravata, handy.acessorios.oculos, handy.acessorios.cachecol, handy.acessorios.cartola].map(Number),
+        corAcess: linear(handy.corAcessorio),
+      }
+    }
+    let visual = converter(useAparenciaStore.getState())
+    const pararDeOuvir = useAparenciaStore.subscribe((estado) => {
+      visual = converter(estado)
+    })
 
     const mouse = { x: 0, y: 0 }
     const aoMover = (e: PointerEvent) => {
@@ -410,6 +503,14 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
       gl.uniform1f(uni.calY, 0.03 * Math.sin(t * 2.4))
       gl.uniform1f(uni.zoom, zoom)
       gl.uniform1f(uni.camY, camY)
+      gl.uniform1f(uni.camX, camX)
+      gl.uniform1f(uni.tempo, t)
+      gl.uniform3fv(uni.fundoA, visual.fundoA)
+      gl.uniform3fv(uni.fundoB, visual.fundoB)
+      gl.uniform1f(uni.fundoTipo, visual.fundoTipo)
+      gl.uniform3fv(uni.pele, visual.pele)
+      gl.uniform4fv(uni.acess, visual.acess)
+      gl.uniform3fv(uni.corAcess, visual.corAcess)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       if (iniciar.current) {
         iniciar.current()
@@ -427,6 +528,7 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
 
     return () => {
       cancelAnimationFrame(raf)
+      pararDeOuvir()
       observador.disconnect()
       window.removeEventListener('pointermove', aoMover)
       canvas.removeEventListener('webglcontextlost', aoPerder)
@@ -436,12 +538,15 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  if (semWebgl) {
-    return (
-      <div className={`flex items-center justify-center bg-[#2058ea] ${className}`}>
-        <img src="/icone-192.png" alt="Handy" className="h-full max-h-40 object-contain" />
-      </div>
-    )
-  }
+  if (semWebgl) return <SemWebgl className={className} />
   return <canvas ref={tela} role="img" aria-label="Handy, o mascote do HandyPlan, animado em 3D" onClick={onClick} className={`block ${className}`} />
+}
+
+function SemWebgl({ className }: { className: string }) {
+  const fundo = useAparenciaStore((s) => corDoFundo(s.handy, s.paleta))
+  return (
+    <div className={`flex items-center justify-center ${className}`} style={{ backgroundColor: fundo }}>
+      <img src="/icone-192.png" alt="Handy" className="h-full max-h-40 object-contain" />
+    </div>
+  )
 }

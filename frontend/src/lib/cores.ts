@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { armazenamentoDoUsuario, registrarStoreDoUsuario } from './armazenamentoUsuario'
+import { coresDoConjunto, useAparenciaStore } from './aparencia'
 
 /** Cores que o usuário pode dar a cada tarefa (calendário, programação semanal). */
 export const CORES = [
@@ -43,10 +44,25 @@ export const useCoresStore = create<Estado>()(
 
 const padrao = (titulo: string) => CORES[[...titulo].reduce((a, c) => a + c.charCodeAt(0), 0) % CORES.length].hex
 
-/** Cor da tarefa: a escolhida pelo usuário ou, sem escolha, uma derivada do título. */
+/**
+ * Converte uma cor base (de CORES) para a do conjunto escolhido na Aparência (Vibrante, Pastel, Neon...).
+ * Cores fora da lista passam como estão.
+ */
+export function useMapaDeCores() {
+  const conjunto = useAparenciaStore((s) => s.coresWidgets)
+  const paleta = useAparenciaStore((s) => s.paleta)
+  const cores = coresDoConjunto(conjunto, paleta)
+  return (hex: string) => {
+    const i = CORES.findIndex((c) => c.hex === hex)
+    return i >= 0 ? (cores[i] ?? hex) : hex
+  }
+}
+
+/** Cor da tarefa: a escolhida pelo usuário ou, sem escolha, uma derivada do título; já no conjunto de cores ativo. */
 export function useCorDaTarefa() {
   const porTarefa = useCoresStore((s) => s.porTarefa)
-  return (t: { id: number; titulo: string }) => porTarefa[t.id] ?? padrao(t.titulo)
+  const mapa = useMapaDeCores()
+  return (t: { id: number; titulo: string }) => mapa(porTarefa[t.id] ?? padrao(t.titulo))
 }
 
 registrarStoreDoUsuario(useCoresStore)

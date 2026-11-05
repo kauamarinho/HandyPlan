@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Handy3D } from './Handy3D'
 
 import { CHAVE_ABERTURA as CHAVE } from '../lib/abertura'
+import { cssDoFundo, useAparenciaStore } from '../lib/aparencia'
 
 const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -18,6 +19,7 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
   const [handyVisivel, setHandyVisivel] = useState(false)
   const [saindo, setSaindo] = useState(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const fundo = useAparenciaStore((s) => cssDoFundo(s.handy, s.paleta))
   const fim = useRef(aoTerminar)
   fim.current = aoTerminar
 
@@ -59,7 +61,8 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     <div
       role="presentation"
       onClick={encerrar}
-      className={`fixed inset-0 z-[100] bg-[#2559ea] text-[#ffffff] transition duration-[450ms] ease-out ${saindo ? 'scale-105 opacity-0' : ''}`}
+      style={{ background: fundo }}
+      className={`fixed inset-0 z-[100] text-[#ffffff] transition duration-[450ms] ease-out ${saindo ? 'scale-105 opacity-0' : ''}`}
     >
       {comHandy && (
         <>

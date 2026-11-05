@@ -2,6 +2,7 @@ import { Check, CheckCheck, Eraser, Hand } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Widget, BotaoIcone } from '../components/Widget'
 import { Handy3D, type EstadoHandy } from '../components/Handy3D'
+import { PersonalizarHandy } from '../components/PersonalizarHandy'
 import { useEnviarAoAgente, useLimparAgente, useMensagensAgente } from '../api/useAgente'
 import { formatarHora, mesmoDia, somarDias } from '../lib/datas'
 import { mensagemDeErro } from '../lib/erros'
@@ -84,6 +85,7 @@ export function HandyChat({ className = '' }: { className?: string }) {
     >
       <div className="relative mb-2 min-h-32 shrink-0 basis-[42%] overflow-hidden rounded-xl">
         <Handy3D estado={estado} onClick={() => !enviar.isPending && reagir('feliz', 1400)} className="absolute inset-0 size-full" />
+        <PersonalizarHandy />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2" aria-live="polite">
