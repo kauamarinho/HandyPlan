@@ -1,0 +1,128 @@
+import { X } from 'lucide-react'
+import { Reorder } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
+
+/**
+ * Abas das guias: segure e arraste para mudar a ordem (ou Alt + setas no teclado).
+ * O X vira um "Excluir?" na própria aba; um segundo clique confirma. Esc, clicar fora ou esperar cancela.
+ */
+export function AbasGuias() {
+  const { guias, ativa, editando } = useGuiasStore()
+  const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
+  const [confirmando, setConfirmando] = useState<string | null>(null)
+  const arrastou = useRef(false)
+
+  // A confirmação some sozinha depois de alguns segundos
+  useEffect(() => {
+    if (!confirmando) return
+    const t = setTimeout(() => setConfirmando(null), 6000)
+    return () => clearTimeout(t)
+  }, [confirmando])
+
+  return (
+    <Reorder.Group
+      as="ul"
+      axis="x"
+      values={guias}
+      onReorder={(nova: Guia[]) => useGuiasStore.getState().reordenarGuias(nova.map((g) => g.id))}
+      className="flex items-center gap-1"
+    >
+      {guias.map((g) => {
+        const ativo = g.id === ativaId
+        const renomeando = editando && ativo
+        const pedindo = confirmando === g.id
+        return (
+          <Reorder.Item
+            as="li"
+            key={g.id}
+            value={g}
+            // Renomeando, o arraste atrapalharia a seleção do texto
+            dragListener={!renomeando && !pedindo}
+            onDragStart={() => {
+              arrastou.current = true
+            }}
+            onDragEnd={() => {
+              // o clique que encerra o arraste não deve trocar de guia
+              setTimeout(() => {
+                arrastou.current = false
+              }, 0)
+            }}
+            whileDrag={{ scale: 1.06, zIndex: 10, boxShadow: '0 10px 24px -10px rgb(15 23 42 / 0.45)' }}
+            transition={{ type: 'spring', stiffness: 600, damping: 40 }}
+            className={`group relative flex shrink-0 touch-pan-x select-none md:touch-pan-y items-center rounded-lg text-sm font-medium transition-colors ${
+              renomeando ? '' : 'cursor-grab active:cursor-grabbing'
+            } ${
+              // Pedindo confirmação, a aba fica avermelhada (translúcido: funciona no claro e no escuro)
+              pedindo
+                ? 'bg-red-500/15 text-red-500 ring-1 ring-red-500/40'
+                : ativo
+                  ? 'bg-slate-100 text-slate-900 ring-1 ring-slate-200'
+                  : 'text-slate-500 hover:text-slate-900'
+            }`}
+          >
+            {renomeando ? (
+              <input
+                aria-label="Nome da guia"
+                value={g.nome}
+                maxLength={24}
+                onChange={(e) => useGuiasStore.getState().renomearGuia(g.id, e.target.value)}
+                onBlur={(e) => !e.target.value.trim() && useGuiasStore.getState().renomearGuia(g.id, MODELOS[g.modelo].rotulo)}
+                size={Math.max(g.nome.length, 4)}
+                className="rounded-lg bg-transparent px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            ) : (
+              <button
+                type="button"
+                className="px-3 py-1.5"
+                title="Segure e arraste para mudar a ordem"
+                aria-current={ativo ? 'page' : undefined}
+                aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+                onClick={() => !arrastou.current && useGuiasStore.getState().definirAtiva(g.id)}
+                onKeyDown={(e) => {
+                  if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+                  e.preventDefault()
+                  useGuiasStore.getState().moverGuia(g.id, e.key === 'ArrowLeft' ? -1 : 1)
+                }}
+              >
+                {g.nome}
+              </button>
+            )}
+
+            {guias.length > 1 &&
+              (pedindo ? (
+                <button
+                  key="confirmar"
+                  type="button"
+                  // biome-ignore lint/a11y/noAutofocus: o foco vai para a confirmação que acabou de aparecer
+                  autoFocus
+                  onClick={() => {
+                    setConfirmando(null)
+                    useGuiasStore.getState().excluirGuia(g.id)
+                  }}
+                  onBlur={() => setConfirmando(null)}
+                  onKeyDown={(e) => e.key === 'Escape' && setConfirmando(null)}
+                  aria-label={`Confirmar exclusão da guia ${g.nome}`}
+                  className="surgir mr-1 rounded-md bg-red-600 px-2 py-0.5 text-xs font-semibold text-[#ffffff] shadow-sm transition hover:bg-red-700"
+                >
+                  Excluir?
+                </button>
+              ) : (
+                <button
+                  key="excluir"
+                  type="button"
+                  aria-label={`Excluir guia ${g.nome}`}
+                  title="Excluir guia"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => setConfirmando(g.id)}
+                  className="mr-1 hidden size-5 items-center justify-center rounded text-xs text-slate-500 hover:bg-slate-200 hover:text-red-600 focus-visible:flex group-hover:flex"
+                >
+                  <X aria-hidden className="size-3.5" />
+                </button>
+              ))}
+          </Reorder.Item>
+        )
+      })}
+    </Reorder.Group>
+  )
+}

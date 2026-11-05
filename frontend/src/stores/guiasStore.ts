@@ -135,6 +135,10 @@ interface Estado {
   criarGuia: (nome: string, modelo: ModeloId) => void
   renomearGuia: (guiaId: string, nome: string) => void
   excluirGuia: (guiaId: string) => void
+  /** Nova ordem das guias (ids na ordem desejada) */
+  reordenarGuias: (ids: string[]) => void
+  /** Move uma guia uma posição para a esquerda (-1) ou direita (+1) */
+  moverGuia: (guiaId: string, delta: -1 | 1) => void
 }
 
 const temaDoSistema = (): Tema =>
@@ -191,6 +195,21 @@ export const useGuiasStore = create<Estado>()(
         },
         renomearGuia: (guiaId, nome) =>
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, nome } : g)) })),
+        reordenarGuias: (ids) =>
+          set((s) => {
+            const porId = new Map(s.guias.map((g) => [g.id, g]))
+            const novas = ids.flatMap((id) => porId.get(id) ?? [])
+            return novas.length === s.guias.length ? { guias: novas } : s
+          }),
+        moverGuia: (guiaId, delta) =>
+          set((s) => {
+            const i = s.guias.findIndex((g) => g.id === guiaId)
+            const j = i + delta
+            if (i < 0 || j < 0 || j >= s.guias.length) return s
+            const guias = [...s.guias]
+            ;[guias[i], guias[j]] = [guias[j], guias[i]]
+            return { guias }
+          }),
         excluirGuia: (guiaId) =>
           set((s) => {
             if (s.guias.length <= 1) return s

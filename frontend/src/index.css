@@ -523,3 +523,45 @@ body {
     transform: none;
   }
 }
+
+/* ---------- Voz do Handy: barrinhas de áudio enquanto ouve ou fala ---------- */
+.ondas-voz {
+  display: flex;
+  height: 14px;
+  align-items: center;
+  gap: 2px;
+}
+.ondas-voz > span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: onda-voz 0.9s ease-in-out infinite;
+}
+.ondas-voz > span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.ondas-voz > span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.ondas-voz > span:nth-child(4) {
+  animation-delay: -0.15s;
+}
+.ondas-voz.ouvindo > span {
+  background: #f87171;
+}
+@keyframes onda-voz {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ondas-voz > span {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+}

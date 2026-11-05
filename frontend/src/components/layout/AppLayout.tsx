@@ -1,4 +1,4 @@
-import { Check, LayoutGrid, Moon, Pencil, Plus, RotateCcw, Sun, X } from 'lucide-react'
+import { Check, LayoutGrid, Moon, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Logo } from '../Logo'
 import { FormTarefa } from '../FormTarefa'
@@ -6,6 +6,7 @@ import { ConfirmarExclusaoTarefa } from '../ConfirmarExclusaoTarefa'
 import { Modal } from '../ui/Modal'
 import { Painel } from './Painel'
 import { MenuUsuario } from './MenuUsuario'
+import { AbasGuias } from './AbasGuias'
 import { SeletorPaleta } from './SeletorPaleta'
 import { useUiStore } from '../../stores/uiStore'
 import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
@@ -19,7 +20,6 @@ export function AppLayout() {
   const { guias, ativa, tema, editando } = useGuiasStore()
   const [novaGuia, setNovaGuia] = useState(false)
   const [escolherWidget, setEscolherWidget] = useState(false)
-  const [excluindo, setExcluindo] = useState<{ id: string; nome: string } | null>(null)
   const guia = guias.find((g) => g.id === ativa) ?? guias[0]
 
   // tema: classe "dark" no <html> (as variáveis de cor mudam em index.css)
@@ -39,45 +39,7 @@ export function AppLayout() {
         <Logo tamanho={24} className="shrink-0 [&>span:last-child]:hidden max-md:[&>span:last-child]:inline lg:[&>span:last-child]:inline" />
 
         <nav aria-label="Guias" className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
-          {guias.map((g) => {
-            const ativo = g.id === guia.id
-            return (
-              <div
-                key={g.id}
-                className={`group relative flex shrink-0 items-center rounded-lg text-sm font-medium transition ${
-                  ativo
-                    ? 'bg-slate-100 text-slate-900 ring-1 ring-slate-200'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                {editando && ativo ? (
-                  <input
-                    aria-label="Nome da guia"
-                    value={g.nome}
-                    maxLength={24}
-                    onChange={(e) => useGuiasStore.getState().renomearGuia(g.id, e.target.value)}
-                    onBlur={(e) => !e.target.value.trim() && useGuiasStore.getState().renomearGuia(g.id, MODELOS[g.modelo].rotulo)}
-                    size={Math.max(g.nome.length, 4)}
-                    className="rounded-lg bg-transparent px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                ) : (
-                  <button type="button" className="px-3 py-1.5" onClick={() => useGuiasStore.getState().definirAtiva(g.id)}>
-                    {g.nome}
-                  </button>
-                )}
-                {guias.length > 1 && (
-                  <button type="button"
-                    aria-label={`Excluir guia ${g.nome}`}
-                    title="Excluir guia"
-                    onClick={() => setExcluindo({ id: g.id, nome: g.nome })}
-                    className="mr-1 hidden size-5 items-center justify-center rounded text-xs text-slate-500 hover:bg-slate-200 hover:text-red-600 focus-visible:flex group-hover:flex"
-                  >
-                    <X aria-hidden className="size-3.5" />
-                  </button>
-                )}
-              </div>
-            )
-          })}
+          <AbasGuias />
           <button type="button" onClick={() => setNovaGuia(true)} aria-label="Nova guia" title="Nova guia" className={botao}>
             <Plus aria-hidden className="size-4" />
           </button>
@@ -129,29 +91,6 @@ export function AppLayout() {
 
       <FormTarefa />
       <ConfirmarExclusaoTarefa />
-      <Modal aberto={excluindo !== null} titulo="Excluir guia" onFechar={() => setExcluindo(null)}>
-        <div className="space-y-4">
-          <p className="text-sm">
-            Tem certeza que deseja excluir a guia <strong>“{excluindo?.nome}”</strong>? O layout dos widgets dessa guia será
-            perdido. Suas tarefas e anotações não são apagadas.
-          </p>
-          <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setExcluindo(null)}>
-              Cancelar
-            </button>
-            <button type="button"
-              className="btn-danger"
-              onClick={() => {
-                if (!excluindo) return
-                useGuiasStore.getState().excluirGuia(excluindo.id)
-                setExcluindo(null)
-              }}
-            >
-              Excluir guia
-            </button>
-          </div>
-        </div>
-      </Modal>
       <NovaGuia aberto={novaGuia} onFechar={() => setNovaGuia(false)} />
 
       <Modal aberto={escolherWidget} titulo="Adicionar widget" onFechar={() => setEscolherWidget(false)}>

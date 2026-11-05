@@ -51,7 +51,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Handy, o agente de planejamento semanal: conversa via Claude API, com ferramentas sobre as tarefas do usuário. */
+/**
+ * Handy, o agente de planejamento semanal: conversa via Claude API, com ferramentas sobre as tarefas do usuário.
+ * Sem chave configurada, usa o {@link AgenteLocal}, que entende comandos de agenda sem IA e não custa nada.
+ */
 @Service
 public class AgenteService {
 
@@ -104,17 +107,19 @@ public class AgenteService {
     private final UsuarioAtual usuarioAtual;
     private final TarefaService tarefas;
     private final Validator validador;
+    private final AgenteLocal local;
 
     public AgenteService(@Value("${handyplan.agente.chave:}") String chave,
                          @Value("${handyplan.agente.url-base:}") String urlBase,
                          MensagemAgenteRepository mensagens, UsuarioRepository usuarios, UsuarioAtual usuarioAtual,
-                         TarefaService tarefas, Validator validador) {
+                         TarefaService tarefas, Validator validador, AgenteLocal local) {
         this.cliente = chave.isBlank() ? null : criarCliente(chave, urlBase);
         this.mensagens = mensagens;
         this.usuarios = usuarios;
         this.usuarioAtual = usuarioAtual;
         this.tarefas = tarefas;
         this.validador = validador;
+        this.local = local;
     }
 
     private static AnthropicClient criarCliente(String chave, String urlBase) {
@@ -134,13 +139,16 @@ public class AgenteService {
 
     /** A conversa só é gravada se o agente responder; em caso de erro a pessoa pode reenviar a mesma mensagem. */
     public RespostaAgenteResponse conversar(String conteudo) {
-        if (cliente == null) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "O Handy ainda não foi configurado: defina a variável ANTHROPIC_API_KEY no servidor e reinicie.");
-        }
         Long usuarioId = usuarioAtual.id();
         Turno turno = new Turno(usuarioId, ZoneId.of(usuarios.findById(usuarioId).orElseThrow().getFusoHorario()));
-        String resposta = executar(turno, conteudo, recentes(usuarioId));
+        String resposta;
+        if (cliente == null) {
+            AgenteLocal.Resultado r = local.responder(usuarioId, turno.fuso, conteudo);
+            turno.agendaAlterada = r.agendaAlterada();
+            resposta = r.texto();
+        } else {
+            resposta = executar(turno, conteudo, recentes(usuarioId));
+        }
 
         salvar(usuarioId, PapelMensagem.USUARIO, conteudo);
         MensagemAgente salva = salvar(usuarioId, PapelMensagem.AGENTE, resposta);
