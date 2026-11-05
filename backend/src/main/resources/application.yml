@@ -1,5 +1,7 @@
 server:
   port: ${PORTA:8080}
+  mime-mappings:
+    webmanifest: application/manifest+json   # manifesto do app instalável (PWA)
 
 spring:
   application:

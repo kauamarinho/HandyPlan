@@ -1,6 +1,7 @@
 import { GripVertical, X } from 'lucide-react'
 import { Suspense, useRef, useState, type PointerEvent as ReactPointer } from 'react'
 import { WIDGETS } from '../../widgets/registro'
+import { useCelular } from '../../lib/useCelular'
 import { LimiteErro } from '../ui/LimiteErro'
 import { LIMITE, useGuiasStore, type Geometria, type WidgetPos } from '../../stores/guiasStore'
 
@@ -30,6 +31,7 @@ export function Painel() {
   const editando = useGuiasStore((s) => s.editando)
   const area = useRef<HTMLDivElement>(null)
   const [arrasto, setArrasto] = useState<({ id: string } & Geometria) | null>(null)
+  const celular = useCelular()
 
   function iniciar(e: ReactPointer, w: WidgetPos, modo: string) {
     if (e.button !== 0) return
@@ -75,6 +77,9 @@ export function Painel() {
     window.addEventListener('pointerup', fim)
     window.addEventListener('pointercancel', fim)
   }
+
+  // No celular o layout livre não cabe: os widgets viram uma coluna rolável, na ordem de leitura (de cima para baixo).
+  if (celular) return <PainelCelular widgets={guia.widgets} />
 
   return (
     <div ref={area} className={`relative h-full min-h-0 overflow-hidden rounded-2xl transition-colors duration-300 ${editando ? 'painel-editando' : ''}`}>
@@ -140,6 +145,34 @@ export function Painel() {
                 </>
               )}
             </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function PainelCelular({ widgets }: { widgets: WidgetPos[] }) {
+  const ordem = [...widgets].sort((a, b) => a.y - b.y || a.x - b.x)
+  if (ordem.length === 0)
+    return (
+      <div className="flex h-full items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
+        Guia vazia. Adicione widgets pelo computador ou crie uma guia a partir de um modelo.
+      </div>
+    )
+  return (
+    <div className="h-full space-y-3 overflow-y-auto overscroll-contain pb-6">
+      {ordem.map((w) => {
+        const def = WIDGETS[w.tipo]
+        // Altura proporcional à do layout do computador, dentro de limites confortáveis para o polegar
+        const altura = Math.round(Math.min(620, Math.max(340, w.h * 900)))
+        return (
+          <div key={w.id} style={{ height: altura }}>
+            <LimiteErro titulo={def.titulo}>
+              <Suspense fallback={<div className="card h-full animate-pulse" />}>
+                <def.Componente className="h-full" />
+              </Suspense>
+            </LimiteErro>
           </div>
         )
       })}

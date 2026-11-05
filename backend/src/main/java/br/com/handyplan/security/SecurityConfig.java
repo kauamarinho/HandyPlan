@@ -45,6 +45,8 @@ public class SecurityConfig {
                 .logout(l -> l
                         .logoutUrl("/api/auth/sair")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                // Só o próprio site pode exibi-lo num iframe (ex.: prévia de celular); outros sites continuam bloqueados.
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
                 .formLogin(f -> f.disable())
                 .httpBasic(b -> b.disable())
                 .securityContext(s -> s.securityContextRepository(contextos));

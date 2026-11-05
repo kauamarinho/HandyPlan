@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { corDoFundo, FUNDOS, linear, PELES, useAparenciaStore } from '../lib/aparencia'
+import { corDoFundo, EXPRESSOES, FUNDOS, linear, PELES, SAPATOS, useAparenciaStore } from '../lib/aparencia'
 
 export type EstadoHandy = 'parado' | 'pensando' | 'feliz' | 'agendou' | 'entrada'
 
@@ -38,6 +38,11 @@ uniform float uFundoTipo;
 uniform vec3 uPele;
 uniform vec4 uAcess;
 uniform vec3 uCorAcess;
+// Humor (0 contente, 1 feliz, 2 triste, 3 com raiva, 4 chorando, 5 surpreso, 6 apaixonado, 7 sonolento)
+uniform float uExpressao;
+// Calçado (0 descalço, 1 tênis, 2 botas, 3 social, 4 chinelo) e a cor dele
+uniform float uSapato;
+uniform vec3 uCorSapato;
 out vec4 saida;
 
 const float PISO = -1.02;
@@ -77,6 +82,19 @@ float cilindro(vec3 p, float r, float h) {
 float anel(vec3 p, float raio, float espessura) {
   return length(vec2(length(p.xy) - raio, p.z)) - espessura;
 }
+// Arco de raio r em volta do eixo +y de v, abrindo ang radianos para cada lado
+float arco(vec2 v, float ang, float r) {
+  v.x = abs(v.x);
+  vec2 sc = vec2(sin(ang), cos(ang));
+  return (sc.y * v.x > sc.x * v.y) ? length(v - sc * r) : abs(length(v) - r);
+}
+float dot2(vec2 v) { return dot(v, v); }
+// Coração 2D (ponta em (0,0), altura ~1)
+float coracao(vec2 p) {
+  p.x = abs(p.x);
+  if (p.y + p.x > 1.0) return sqrt(dot2(p - vec2(0.25, 0.75))) - sqrt(2.0) / 4.0;
+  return sqrt(min(dot2(p - vec2(0.0, 1.0)), dot2(p - 0.5 * max(p.x + p.y, 0.0)))) * sign(p.x - p.y);
+}
 float caixa(vec3 p, vec3 b, float r) {
   vec3 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
@@ -89,7 +107,8 @@ vec3 paraCalendario(vec3 p) {
   return c / max(uCal, 0.001);
 }
 
-// x = distância, y = material (0 corpo, 1 olho, 2 sorriso, 3 calendário, 4 argola, 5 visto, 6 acessório, 7 acessório escuro)
+// x = distância, y = material (0 corpo, 1 olho, 2 boca/sobrancelha, 3 calendário, 4 argola, 5 visto, 6 acessório, 7 escuro,
+// 8 calçado, 9 branco, 10 lágrima, 12 coração)
 vec2 mapa(vec3 p) {
   vec3 q = uRot * (p - uCorpo);
   // Palma achatada, larga no alto e afunilando embaixo. Os dedos não se fundem entre si, para não criar membrana.
@@ -111,18 +130,94 @@ vec2 mapa(vec3 p) {
   }
   vec2 r = vec2(d, 0.0);
 
-  vec2 o = uOlhar * 0.018;
-  vec3 raioOlho = vec3(0.052, 0.065 * uPisca, 0.028);
-  float olho = min(elipsoide(q - vec3(-0.175 + o.x, -0.04 + o.y, 0.285), raioOlho),
-                   elipsoide(q - vec3(0.175 + o.x, -0.04 + o.y, 0.285), raioOlho));
-  if (olho < r.x) r = vec2(olho, 1.0);
+  // Calçados: cobrem o pé (um pouco maiores que ele), com sola
+  if (uSapato > 0.5) {
+    for (int i = 0; i < 2; i++) {
+      vec3 pe = q - uPe[i];
+      float sola = caixa(pe - vec3(0.0, -0.11, 0.05), vec3(0.19, 0.022, 0.23), 0.02);
+      float cabedal;
+      float matCab = 8.0, matSola = 7.0;
+      if (uSapato < 1.5) { // tênis
+        cabedal = elipsoide(pe - vec3(0.0, -0.035, 0.07), vec3(0.19, 0.11, 0.22));
+        matSola = 9.0;
+      } else if (uSapato < 2.5) { // botas: sobem pela perna
+        cabedal = smin(elipsoide(pe - vec3(0.0, -0.035, 0.07), vec3(0.195, 0.115, 0.225)),
+                       capsula(q, uPe[i], mix(uPe[i], uJoelho[i], 0.8), 0.14), 0.06);
+      } else if (uSapato < 3.5) { // sapato social, preto e brilhante
+        cabedal = elipsoide(pe - vec3(0.0, -0.04, 0.09), vec3(0.18, 0.1, 0.245));
+        sola = caixa(pe - vec3(0.0, -0.115, 0.08), vec3(0.18, 0.012, 0.24), 0.012);
+        matCab = 7.0;
+      } else { // chinelo: sola colorida e tiras brancas
+        sola = caixa(pe - vec3(0.0, -0.12, 0.05), vec3(0.2, 0.015, 0.24), 0.015);
+        cabedal = min(capsula(pe, vec3(-0.15, -0.07, 0.0), vec3(0.0, -0.02, 0.16), 0.022),
+                      capsula(pe, vec3(0.15, -0.07, 0.0), vec3(0.0, -0.02, 0.16), 0.022));
+        matCab = 9.0;
+        matSola = 8.0;
+      }
+      if (cabedal < r.x) r = vec2(cabedal, matCab);
+      if (sola < r.x) r = vec2(sola, matSola);
+    }
+  }
 
-  // sorriso: arco na frente do corpo
-  vec2 v = q.xy - vec2(o.x, -0.055 + o.y);
-  v = vec2(abs(v.x), -v.y);
-  vec2 sc = vec2(sin(0.85), cos(0.85));
-  float arco = (sc.y * v.x > sc.x * v.y) ? length(v - sc * 0.055) : abs(length(v) - 0.055);
-  float sorriso = length(vec2(arco, q.z - 0.305)) - 0.012;
+  vec2 o = uOlhar * 0.018;
+  float e = uExpressao;
+  // Olhos (simétricos): q relativo ao olho de cada lado
+  vec2 pOlho = vec2(abs(q.x - o.x), q.y - o.y) - vec2(0.175, -0.04);
+  float olho;
+  float matOlho = 1.0;
+  if ((e > 0.5 && e < 1.5) || (e > 3.5 && e < 4.5)) {
+    // feliz: olhos fechados em arco (^ ^); chorando: apertados (u u)
+    vec2 v = pOlho - vec2(0.0, e < 1.5 ? -0.025 : 0.03);
+    if (e > 3.5) v.y = -v.y;
+    olho = length(vec2(arco(v, 1.0, 0.045), q.z - 0.3)) - 0.014;
+    matOlho = 2.0;
+  } else if (e > 5.5 && e < 6.5) {
+    // apaixonado: corações que pulsam
+    float tam = 0.12 * (1.0 + 0.08 * sin(uTempo * 6.0));
+    float d2 = coracao(pOlho / tam + vec2(0.0, 0.55)) * tam;
+    vec2 w = vec2(d2, abs(q.z - 0.29) - 0.022);
+    olho = min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - 0.006;
+    matOlho = 12.0;
+  } else {
+    vec3 raio = vec3(0.052, 0.065, 0.028);
+    if (e > 4.5 && e < 5.5) raio = vec3(0.066, 0.086, 0.03); // surpreso: arregalados
+    if (e > 6.5) raio.y *= 0.3;                              // sonolento: quase fechados
+    if (e > 1.5 && e < 2.5) raio.y *= 0.85;                  // triste
+    raio.y *= uPisca;
+    olho = elipsoide(vec3(pOlho, q.z - 0.285), raio);
+  }
+  if (olho < r.x) r = vec2(olho, matOlho);
+
+  // Boca conforme o humor
+  vec2 m = q.xy - o;
+  float boca;
+  if (e < 0.5) boca = arco(vec2(m.x, -(m.y + 0.055)), 0.85, 0.055);                    // contente
+  else if (e < 1.5) boca = arco(vec2(m.x, -(m.y + 0.035)), 1.2, 0.075);                // feliz: sorrisão
+  else if (e < 2.5 || (e > 3.5 && e < 4.5)) boca = arco(vec2(m.x, m.y + 0.16), 0.8, 0.055); // triste, chorando
+  else if (e < 3.5) boca = arco(vec2(m.x, m.y + 0.2), 0.5, 0.1);                       // com raiva
+  else if (e < 5.5) boca = abs(length(m - vec2(0.0, -0.11)) - 0.035);                  // surpreso: "O"
+  else if (e < 6.5) boca = arco(vec2(m.x, -(m.y + 0.05)), 0.95, 0.06);                 // apaixonado
+  else boca = arco(vec2(m.x, -(m.y + 0.09)), 0.7, 0.03);                               // sonolento
+  float sorriso = length(vec2(boca, q.z - 0.305)) - 0.012;
+
+  // Sobrancelhas: raiva (\ /), tristeza e choro (/ \)
+  if (e > 1.5 && e < 4.5) {
+    bool raiva = e > 2.5 && e < 3.5;
+    vec3 sq = vec3(abs(q.x - o.x), q.y - o.y, q.z);
+    float sobrancelha = capsula(sq, vec3(0.1, raiva ? 0.07 : 0.12, 0.292), vec3(0.25, raiva ? 0.125 : 0.085, 0.272), 0.017);
+    sorriso = min(sorriso, sobrancelha);
+  }
+
+  // Lágrimas escorrendo pelas bochechas
+  if (e > 3.5 && e < 4.5) {
+    for (int i = 0; i < 2; i++) {
+      float lado = i == 0 ? -1.0 : 1.0;
+      float f = fract(uTempo * 0.55 + float(i) * 0.5);
+      vec3 c = vec3(o.x + lado * (0.2 + 0.03 * f), o.y - 0.08 - f * 0.36, 0.3 - f * 0.075);
+      float gota = elipsoide(q - c, vec3(0.028, 0.042, 0.024) * (1.0 - 0.3 * f));
+      if (gota < r.x) r = vec2(gota, 10.0);
+    }
+  }
   if (sorriso < r.x) r = vec2(sorriso, 2.0);
 
   // Vestuário: cada peça só é calculada se estiver ligada
@@ -266,6 +361,10 @@ void main() {
       else if (m.y == 5.0) { base = vec3(0.92, 0.66, 0.03); brilho = 0.5; }
       else if (m.y == 6.0) { base = uCorAcess; brilho = 0.35; polido = 50.0; }
       else if (m.y == 7.0) { base = vec3(0.018, 0.018, 0.024); brilho = 0.8; polido = 80.0; }
+      else if (m.y == 8.0) { base = uCorSapato; brilho = 0.3; polido = 40.0; }
+      else if (m.y == 9.0) { base = vec3(0.88, 0.88, 0.9); brilho = 0.2; }
+      else if (m.y == 10.0) { base = vec3(0.45, 0.75, 1.0); brilho = 1.2; polido = 120.0; }
+      else if (m.y == 12.0) { base = vec3(0.85, 0.04, 0.14); brilho = 0.7; polido = 70.0; }
       else { brilho = 0.12; polido = 22.0; }
 
       // A luz ambiente pega a cor do fundo, como no azul original
@@ -352,6 +451,7 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, c
       res: u('uRes'), corpo: u('uCorpo'), rot: u('uRot'), base: u('uBase'), ponta: u('uPonta'),
       joelho: u('uJoelho'), pe: u('uPe'), olhar: u('uOlhar'), pisca: u('uPisca'), cal: u('uCal'), calY: u('uCalY'), zoom: u('uZoom'), camY: u('uCamY'), camX: u('uCamX'), tempo: u('uTempo'),
       fundoA: u('uFundoA'), fundoB: u('uFundoB'), fundoTipo: u('uFundoTipo'), pele: u('uPele'), acess: u('uAcess'), corAcess: u('uCorAcess'),
+      expressao: u('uExpressao'), sapato: u('uSapato'), corSapato: u('uCorSapato'),
     }
 
     // Resolução interna: acima da tela para suavizar as bordas, reduzida sozinha se a máquina não acompanhar.
@@ -379,6 +479,9 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, c
         pele: linear(PELES[handy.pele].hex),
         acess: [handy.acessorios.gravata, handy.acessorios.oculos, handy.acessorios.cachecol, handy.acessorios.cartola].map(Number),
         corAcess: linear(handy.corAcessorio),
+        expressao: EXPRESSOES[handy.expressao].valor,
+        sapato: SAPATOS[handy.sapato].valor,
+        corSapato: linear(handy.corSapato),
       }
     }
     let visual = converter(useAparenciaStore.getState())
@@ -511,6 +614,9 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, c
       gl.uniform3fv(uni.pele, visual.pele)
       gl.uniform4fv(uni.acess, visual.acess)
       gl.uniform3fv(uni.corAcess, visual.corAcess)
+      gl.uniform1f(uni.expressao, visual.expressao)
+      gl.uniform1f(uni.sapato, visual.sapato)
+      gl.uniform3fv(uni.corSapato, visual.corSapato)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       if (iniciar.current) {
         iniciar.current()

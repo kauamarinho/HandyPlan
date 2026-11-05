@@ -186,6 +186,28 @@ export const ACESSORIOS = {
 } as const
 export type AcessorioId = keyof typeof ACESSORIOS
 
+/** Humor do Handy: muda olhos, boca e sobrancelhas (e, chorando, as lágrimas). valor = índice no shader. */
+export const EXPRESSOES = {
+  contente: { nome: 'Contente', emoji: '🙂', valor: 0 },
+  feliz: { nome: 'Feliz', emoji: '😄', valor: 1 },
+  triste: { nome: 'Triste', emoji: '😢', valor: 2 },
+  raiva: { nome: 'Com raiva', emoji: '😠', valor: 3 },
+  chorando: { nome: 'Chorando', emoji: '😭', valor: 4 },
+  surpreso: { nome: 'Surpreso', emoji: '😮', valor: 5 },
+  apaixonado: { nome: 'Apaixonado', emoji: '😍', valor: 6 },
+  sonolento: { nome: 'Sonolento', emoji: '😴', valor: 7 },
+} as const
+export type ExpressaoId = keyof typeof EXPRESSOES
+
+export const SAPATOS = {
+  descalco: { nome: 'Descalço', valor: 0, temCor: false },
+  tenis: { nome: 'Tênis', valor: 1, temCor: true },
+  botas: { nome: 'Botas', valor: 2, temCor: true },
+  social: { nome: 'Sapato social', valor: 3, temCor: false },
+  chinelo: { nome: 'Chinelo', valor: 4, temCor: true },
+} as const
+export type SapatoId = keyof typeof SAPATOS
+
 export const CORES_ACESSORIO = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#1f2937'] as const
 
 export interface VisualHandy {
@@ -193,6 +215,9 @@ export interface VisualHandy {
   pele: PeleId
   acessorios: Record<AcessorioId, boolean>
   corAcessorio: string
+  expressao: ExpressaoId
+  sapato: SapatoId
+  corSapato: string
 }
 
 export const VISUAL_PADRAO: VisualHandy = {
@@ -200,6 +225,9 @@ export const VISUAL_PADRAO: VisualHandy = {
   pele: 'branca',
   acessorios: { gravata: false, oculos: false, cachecol: false, cartola: false },
   corAcessorio: '#ef4444',
+  expressao: 'contente',
+  sapato: 'descalco',
+  corSapato: '#3b82f6',
 }
 
 /** Cor de fundo (sólida, ou o topo do degradê) do Handy: usada também fora do canvas, para emendar sem costura. */
@@ -261,6 +289,8 @@ export const useAparenciaStore = create<Estado>()(
         const handy = { ...VISUAL_PADRAO, ...s.handy, acessorios: { ...VISUAL_PADRAO.acessorios, ...s.handy?.acessorios } }
         if (!(handy.fundo in FUNDOS)) handy.fundo = VISUAL_PADRAO.fundo
         if (!(handy.pele in PELES)) handy.pele = VISUAL_PADRAO.pele
+        if (!(handy.expressao in EXPRESSOES)) handy.expressao = VISUAL_PADRAO.expressao
+        if (!(handy.sapato in SAPATOS)) handy.sapato = VISUAL_PADRAO.sapato
         const valido = <T extends string>(v: unknown, opcoes: object, padrao: T): T =>
           typeof v === 'string' && v in opcoes ? (v as T) : padrao
         return {

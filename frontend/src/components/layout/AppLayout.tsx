@@ -35,10 +35,10 @@ export function AppLayout() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3">
-        <Logo tamanho={24} className="shrink-0 [&>span:last-child]:hidden lg:[&>span:last-child]:inline" />
+      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-slate-200 bg-white px-3 py-1.5 md:h-12 md:flex-nowrap md:py-0">
+        <Logo tamanho={24} className="shrink-0 [&>span:last-child]:hidden max-md:[&>span:last-child]:inline lg:[&>span:last-child]:inline" />
 
-        <nav aria-label="Guias" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+        <nav aria-label="Guias" className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
           {guias.map((g) => {
             const ativo = g.id === guia.id
             return (
@@ -83,7 +83,7 @@ export function AppLayout() {
           </button>
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {editando ? (
             <>
               <button type="button" className={botao} onClick={() => setEscolherWidget(true)}>
@@ -114,7 +114,7 @@ export function AppLayout() {
               >
                 {tema === 'escuro' ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
               </button>
-              <button type="button" className={botao} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
+              <button type="button" className={`${botao} max-md:hidden`} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
                 <Pencil aria-hidden className="size-4" /> <span className="hidden sm:inline">Editar guia</span>
               </button>
               <MenuUsuario />
@@ -123,7 +123,7 @@ export function AppLayout() {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 p-3">
+      <main className="min-h-0 flex-1 p-2 sm:p-3">
         <Painel />
       </main>
 

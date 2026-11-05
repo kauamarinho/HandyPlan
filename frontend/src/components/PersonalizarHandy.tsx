@@ -5,12 +5,16 @@ import {
   ACESSORIOS,
   CORES_ACESSORIO,
   cssDoFundo,
+  EXPRESSOES,
+  SAPATOS,
   FUNDOS,
   PELES,
   useAparenciaStore,
   type AcessorioId,
   type FundoId,
   type PeleId,
+  type ExpressaoId,
+  type SapatoId,
 } from '../lib/aparencia'
 import { Segmentado } from './ui/Segmentado'
 
@@ -21,14 +25,14 @@ const ICONES: Record<AcessorioId, ReactNode> = {
   cartola: <Crown />,
 }
 
-type Aba = 'fundo' | 'visual'
+type Aba = 'humor' | 'fundo' | 'visual'
 
 /**
  * Botão de design sobre o render do Handy: abre o "provador" com fundo, cor da luva e acessórios.
  * O Handy muda ao vivo, atrás do painel, enquanto as opções são escolhidas.
  */
 export function PersonalizarHandy() {
-  const [aba, setAba] = useState<Aba>('fundo')
+  const [aba, setAba] = useState<Aba>('humor')
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -68,15 +72,44 @@ export function PersonalizarHandy() {
             valor={aba}
             onChange={setAba}
             opcoes={[
+              { valor: 'humor', rotulo: 'Humor' },
               { valor: 'fundo', rotulo: 'Cenário' },
               { valor: 'visual', rotulo: 'Visual' },
             ]}
-            className="mb-4 [&>div]:grid [&>div]:grid-cols-2"
+            className="mb-4 [&>div]:grid [&>div]:grid-cols-3"
           />
-          {aba === 'fundo' ? <Cenarios /> : <Visual />}
+          {aba === 'humor' && <Humor />}
+          {aba === 'fundo' && <Cenarios />}
+          {aba === 'visual' && <Visual />}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+function Humor() {
+  const atual = useAparenciaStore((s) => s.handy.expressao)
+  return (
+    <div role="radiogroup" aria-label="Humor do Handy" className="grid grid-cols-4 gap-2">
+      {(Object.keys(EXPRESSOES) as ExpressaoId[]).map((id) => {
+        const ativo = atual === id
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={ativo}
+            onClick={() => useAparenciaStore.getState().definirHandy({ expressao: id })}
+            className={`flex flex-col items-center gap-1 rounded-xl border px-1 py-2 transition hover:-translate-y-0.5 hover:shadow-md ${
+              ativo ? 'border-brand-500 bg-brand-50' : 'border-slate-200'
+            }`}
+          >
+            <span aria-hidden className="text-2xl leading-none">{EXPRESSOES[id].emoji}</span>
+            <span className="text-center text-[10px] leading-tight text-slate-600">{EXPRESSOES[id].nome}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -142,6 +175,44 @@ function Visual() {
             />
           ))}
         </div>
+      </section>
+
+      <section>
+        <p className="label text-xs">Calçados</p>
+        <div role="radiogroup" aria-label="Calçados" className="flex flex-wrap gap-1.5">
+          {(Object.keys(SAPATOS) as SapatoId[]).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={visual.sapato === id}
+              onClick={() => definirHandy({ sapato: id })}
+              className={`rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                visual.sapato === id ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {SAPATOS[id].nome}
+            </button>
+          ))}
+        </div>
+        {SAPATOS[visual.sapato].temCor && (
+          <div role="radiogroup" aria-label="Cor do calçado" className="mt-2 flex flex-wrap gap-2">
+            {CORES_ACESSORIO.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                role="radio"
+                aria-checked={visual.corSapato === hex}
+                aria-label={`Calçado ${hex}`}
+                onClick={() => definirHandy({ corSapato: hex })}
+                className={`size-6 rounded-full transition hover:scale-110 ${
+                  visual.corSapato === hex ? 'ring-2 ring-brand-500 ring-offset-2 ring-offset-white' : ''
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <section>
