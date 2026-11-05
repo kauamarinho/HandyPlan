@@ -22,10 +22,12 @@ export function Vazio({
   acao?: ReactNode
 }) {
   return (
-    <div className="card flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <span aria-hidden>{icone}</span>
-      <h3 className="text-base font-semibold">{titulo}</h3>
-      {texto && <p className="max-w-sm text-sm text-slate-500">{texto}</p>}
+    <div className="flex h-full min-h-32 flex-col items-center justify-center gap-1.5 px-4 py-6 text-center">
+      <span aria-hidden className="mb-1 flex size-12 items-center justify-center rounded-2xl bg-slate-100 [&>svg]:size-6">
+        {icone}
+      </span>
+      <h3 className="text-sm font-semibold">{titulo}</h3>
+      {texto && <p className="max-w-xs text-xs text-slate-500">{texto}</p>}
       {acao && <div className="mt-3">{acao}</div>}
     </div>
   )
@@ -43,7 +45,7 @@ export function Erro({ mensagem, onTentar }: { mensagem?: string; onTentar?: () 
         {mensagem ?? 'Verifique sua conexão e tente novamente.'}
       </p>
       {onTentar && (
-        <button className="btn-secondary mt-3" onClick={onTentar}>
+        <button type="button" className="btn-secondary mt-3" onClick={onTentar}>
           Tentar novamente
         </button>
       )}

@@ -72,7 +72,7 @@ export function TarefasSemanais({ className = '' }: { className?: string }) {
                   return (
                     <div key={chaveOcorrencia(t)} className="group rounded-lg border border-slate-200 bg-slate-50/60 px-2 py-1.5 text-xs">
                       <div className="flex items-center justify-between gap-1">
-                        <button
+                        <button type="button"
                           disabled={pendente}
                           onClick={() => alternar(t)}
                           aria-label={feita ? 'Reabrir tarefa' : 'Concluir tarefa'}
@@ -85,7 +85,7 @@ export function TarefasSemanais({ className = '' }: { className?: string }) {
                         <span className="ml-auto tabular-nums text-slate-500">{formatarHora(t.inicio)}</span>
                         <BotaoRemoverTarefa tarefa={t} className="-mr-1" />
                       </div>
-                      <button
+                      <button type="button"
                         onClick={() => editar(t)}
                         className={`mt-1 block w-full truncate text-left font-medium ${feita ? 'text-slate-400 line-through' : ''}`}
                       >
@@ -94,7 +94,7 @@ export function TarefasSemanais({ className = '' }: { className?: string }) {
                     </div>
                   )
                 })}
-                <button onClick={abrirNova} className="rounded-lg py-1 text-center text-xs text-slate-400 hover:bg-blue-50 hover:text-blue-600">
+                <button type="button" onClick={abrirNova} className="rounded-lg py-1 text-center text-xs text-slate-400 hover:bg-blue-50 hover:text-blue-600">
                   <Plus aria-hidden className="inline size-3" /> Adicionar
                 </button>
               </section>

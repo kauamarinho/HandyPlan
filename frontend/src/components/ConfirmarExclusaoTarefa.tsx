@@ -17,7 +17,6 @@ export function ConfirmarExclusaoTarefa() {
     excluir.mutate(tarefa.id, {
       onSuccess: () => {
         useCoresStore.getState().definir(tarefa.id, null)
-        toast.success(`Tarefa “${tarefa.titulo}” removida`)
         fechar()
       },
       onError: (e) => toast.error(mensagemDeErro(e)),
@@ -35,10 +34,10 @@ export function ConfirmarExclusaoTarefa() {
           Isso não pode ser desfeito.
         </p>
         <div className="flex justify-end gap-2">
-          <button className="btn-secondary" onClick={fechar}>
+          <button type="button" className="btn-secondary" onClick={fechar}>
             Cancelar
           </button>
-          <button className="btn-danger" disabled={excluir.isPending} onClick={confirmar}>
+          <button type="button" className="btn-danger" disabled={excluir.isPending} onClick={confirmar}>
             {excluir.isPending ? 'Removendo…' : 'Remover'}
           </button>
         </div>

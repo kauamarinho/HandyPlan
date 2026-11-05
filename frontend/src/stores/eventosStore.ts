@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { novoId } from './guiasStore'
+import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
 
 export interface Evento {
   id: string
@@ -32,6 +33,8 @@ export const useEventosStore = create<Estado>()(
         })),
       excluir: (id) => set((s) => ({ eventos: s.eventos.filter((e) => e.id !== id) })),
     }),
-    { name: 'handyplan-eventos', version: 1 },
+    { name: 'handyplan-eventos', version: 1, storage: armazenamentoDoUsuario, skipHydration: true },
   ),
 )
+
+registrarStoreDoUsuario(useEventosStore)

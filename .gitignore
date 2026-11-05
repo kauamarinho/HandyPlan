@@ -32,7 +32,10 @@ build/
 ### VS Code ###
 .vscode/
 
+### Segredos locais ###
+/.env
+
 ### HandyPlan: front embutido (gerado pelo profile "full") ###
-/src/main/resources/static/
+/backend/src/main/resources/static/
 /frontend/dist/
 /frontend/node_modules/

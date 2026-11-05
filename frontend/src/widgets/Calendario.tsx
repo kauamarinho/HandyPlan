@@ -43,7 +43,7 @@ export function Calendario({ className = '' }: { className?: string }) {
           <BotaoIcone rotulo="Mês anterior" onClick={() => mover(-1)}>
             <ChevronLeft aria-hidden className="size-4" />
           </BotaoIcone>
-          <button
+          <button type="button"
             onClick={() => setMes(new Date(hoje.getFullYear(), hoje.getMonth(), 1))}
             title="Voltar para hoje"
             className="rounded-lg px-1.5 py-1 text-sm hover:bg-slate-100"
@@ -86,7 +86,7 @@ export function Calendario({ className = '' }: { className?: string }) {
                 {tarefas.length > 0 && (
                   <div className="flex shrink-0 flex-col">
                     {tarefas.slice(0, MAX_BARRAS).map((t) => (
-                      <button
+                      <button type="button"
                         key={chaveOcorrencia(t)}
                         onClick={() => editar(t)}
                         title={`${formatarHora(t.inicio)} · ${t.titulo}`}

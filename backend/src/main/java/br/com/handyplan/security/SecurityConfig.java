@@ -1,0 +1,81 @@
+package br.com.handyplan.security;
+
+import br.com.handyplan.repository.UsuarioRepository;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/**
+ * Login por sessão (cookie JSESSIONID). O front é uma SPA: o CSRF usa o cookie XSRF-TOKEN,
+ * que o axios devolve no cabeçalho X-XSRF-TOKEN. Toda a /api exige login, menos /api/auth/**.
+ * O front estático (index.html, assets) é público: é ele que mostra a tela de login.
+ */
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos) throws Exception {
+        http
+                .cors(Customizer.withDefaults())
+                .csrf(c -> c.spa())
+                .authorizeHttpRequests(a -> a
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().permitAll())
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint((req, res, ex) ->
+                                escreverErro(res, HttpStatus.UNAUTHORIZED, "Faça login para continuar"))
+                        .accessDeniedHandler((req, res, ex) ->
+                                escreverErro(res, HttpStatus.FORBIDDEN, "Sessão expirada. Recarregue a página e tente de novo")))
+                .logout(l -> l
+                        .logoutUrl("/api/auth/sair")
+                        .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+                .formLogin(f -> f.disable())
+                .httpBasic(b -> b.disable())
+                .securityContext(s -> s.securityContextRepository(contextos));
+        return http.build();
+    }
+
+    /** Mesmo formato do ApiExceptionHandler: {status, mensagem, campos}. As mensagens são fixas (sem aspas a escapar). */
+    private static void escreverErro(HttpServletResponse res, HttpStatus status, String mensagem) throws IOException {
+        res.setStatus(status.value());
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        res.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        res.getWriter().write("{\"status\":" + status.value() + ",\"mensagem\":\"" + mensagem + "\",\"campos\":{}}");
+    }
+
+    @Bean
+    SecurityContextRepository repositorioDeContexto() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    /** BCrypt com prefixo {bcrypt}, para poder trocar de algoritmo no futuro sem invalidar senhas. */
+    @Bean
+    PasswordEncoder codificadorDeSenha() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    /** Usado pelo AuthService para conferir a senha; também impede o Boot de criar o usuário "user" padrão. */
+    @Bean
+    UserDetailsService usuariosPorEmail(UsuarioRepository usuarios) {
+        return email -> usuarios.findByEmail(email.trim().toLowerCase())
+                .filter(u -> !u.isVisitante() && u.getSenhaHash() != null)
+                .map(u -> new UsuarioAutenticado(u.getId(), u.getEmail(), u.getSenhaHash()))
+                .orElseThrow(() -> new UsernameNotFoundException(email));
+    }
+}

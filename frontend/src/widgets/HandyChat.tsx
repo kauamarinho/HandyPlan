@@ -93,7 +93,7 @@ export function HandyChat({ className = '' }: { className?: string }) {
             <Balao deUsuario={false} comCauda={false} texto="Posso ver a sua agenda e planejar a semana com você. Por onde começamos?" hora={abertoEm} />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {SUGESTOES.map((s) => (
-                <button
+                <button type="button"
                   key={s}
                   onClick={() => mandar(s)}
                   className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-700 transition hover:border-blue-500 hover:bg-blue-50"

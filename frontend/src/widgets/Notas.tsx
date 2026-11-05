@@ -101,7 +101,7 @@ export function Notas({ className = '' }: { className?: string }) {
             )}
           </div>
 
-          <button
+          <button type="button"
             onClick={() => novaPagina()}
             className="flex items-center gap-2 rounded-md px-2 py-1.5 text-slate-600 transition hover:bg-slate-100"
           >
@@ -124,10 +124,10 @@ export function Notas({ className = '' }: { className?: string }) {
             {nSub > 0 && ` e ${nSub === 1 ? 'a subpágina dela' : `as ${nSub} subpáginas dela`}`}? Isso não pode ser desfeito.
           </p>
           <div className="flex justify-end gap-2">
-            <button className="btn-secondary" onClick={() => setExcluindo(null)}>
+            <button type="button" className="btn-secondary" onClick={() => setExcluindo(null)}>
               Cancelar
             </button>
-            <button
+            <button type="button"
               className="btn-danger"
               onClick={() => {
                 if (excluindo) excluirPagina(excluindo.id)
@@ -149,7 +149,7 @@ function Secao({ children }: { children: ReactNode }) {
 
 function BotaoLinha({ rotulo, onClick, children }: { rotulo: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button
+    <button type="button"
       aria-label={rotulo}
       title={rotulo}
       onClick={(e) => {
@@ -197,7 +197,7 @@ function Item(props: {
         style={{ paddingLeft: 4 + nivel * 14 }}
       >
         {comFilhas ? (
-          <button
+          <button type="button"
             aria-label={aberta ? 'Recolher' : 'Expandir'}
             aria-expanded={aberta}
             onClick={() => setAberta(!aberta)}
@@ -208,7 +208,7 @@ function Item(props: {
         ) : (
           <span className="w-1" />
         )}
-        <button onClick={() => definirAtiva(p.id)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+        <button type="button" onClick={() => definirAtiva(p.id)} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
           <IconePagina pagina={p} />
           <span className="truncate">{p.titulo || 'Sem título'}</span>
         </button>

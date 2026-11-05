@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { CalendarClock, Plus, X } from 'lucide-react'
@@ -7,6 +7,7 @@ import { Widget, BotaoAdicionar, BotaoIcone } from '../components/Widget'
 import { Vazio } from '../components/ui/Estados'
 import { Modal } from '../components/ui/Modal'
 import { Campo } from '../components/ui/Campo'
+import { SeletorData, SeletorHora } from '../components/ui/SeletoresData'
 import { CORES } from '../lib/cores'
 import { formatarHora, mesmoDia, paraISODia, somarDias } from '../lib/datas'
 import { useAgora } from '../lib/useAgora'
@@ -61,7 +62,7 @@ export function Eventos({ className = '' }: { className?: string }) {
           const fim = new Date(e.fim)
           return (
             <li key={e.id} className={`group flex items-center gap-1 rounded-lg hover:bg-slate-100 ${fim < agora ? 'opacity-50' : ''}`}>
-              <button onClick={() => setEditando(e)} className="flex min-w-0 flex-1 items-stretch gap-2.5 px-1 py-1.5 text-left">
+              <button type="button" onClick={() => setEditando(e)} className="flex min-w-0 flex-1 items-stretch gap-2.5 px-1 py-1.5 text-left">
                 <span aria-hidden className="w-1 shrink-0 rounded-full" style={{ backgroundColor: e.cor }} />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{e.titulo}</span>
@@ -71,7 +72,7 @@ export function Eventos({ className = '' }: { className?: string }) {
                   </span>
                 </span>
               </button>
-              <button
+              <button type="button"
                 aria-label={`Remover ${e.titulo}`}
                 title="Remover evento"
                 onClick={() => setExcluindo(e)}
@@ -118,10 +119,10 @@ export function Eventos({ className = '' }: { className?: string }) {
             Remover <strong>“{excluindo?.titulo}”</strong>? Isso não pode ser desfeito.
           </p>
           <div className="flex justify-end gap-2">
-            <button className="btn-secondary" onClick={() => setExcluindo(null)}>
+            <button type="button" className="btn-secondary" onClick={() => setExcluindo(null)}>
               Cancelar
             </button>
-            <button
+            <button type="button"
               className="btn-danger"
               onClick={() => {
                 if (excluindo) excluir(excluindo.id)
@@ -158,6 +159,7 @@ function FormEvento({ evento, onFechar }: { evento: Evento | null; onFechar: () 
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<Valores>({
     resolver: zodResolver(esquema),
@@ -194,14 +196,14 @@ function FormEvento({ evento, onFechar }: { evento: Evento | null; onFechar: () 
         <input className="input" autoFocus placeholder="Ex.: Reunião com o orientador" {...register('titulo')} />
       </Campo>
       <Campo rotulo="Data" erro={errors.data?.message}>
-        <input type="date" className="input" {...register('data')} />
+        <Controller control={control} name="data" render={({ field }) => <SeletorData valor={field.value} onChange={field.onChange} invalido={!!errors.data} />} />
       </Campo>
       <div className="grid grid-cols-2 gap-4">
         <Campo rotulo="Início" erro={errors.inicio?.message}>
-          <input type="time" className="input" {...register('inicio')} />
+          <Controller control={control} name="inicio" render={({ field }) => <SeletorHora valor={field.value} onChange={field.onChange} invalido={!!errors.inicio} />} />
         </Campo>
         <Campo rotulo="Fim" erro={errors.fim?.message}>
-          <input type="time" className="input" {...register('fim')} />
+          <Controller control={control} name="fim" render={({ field }) => <SeletorHora valor={field.value} onChange={field.onChange} invalido={!!errors.fim} />} />
         </Campo>
       </div>
       <div>

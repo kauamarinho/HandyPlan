@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Handy3D } from './Handy3D'
 
-const CHAVE = 'handyplan-abertura'
-
-/** A abertura toca uma vez por sessão do navegador: recarregar não repete, uma aba nova sim. */
-export function deveAbrir(): boolean {
-  try {
-    return !sessionStorage.getItem(CHAVE)
-  } catch {
-    return true
-  }
-}
+import { CHAVE_ABERTURA as CHAVE } from '../lib/abertura'
 
 const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 

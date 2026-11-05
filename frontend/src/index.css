@@ -16,31 +16,6 @@
   color-scheme: light;
 }
 
-/* Cursor: a mãozinha do HandyPlan. Em @layer para que cursor-grab, cursor-not-allowed etc. continuem valendo. */
-@layer base {
-  html {
-    cursor: url('/cursor-mao.png') 13 1, auto;
-  }
-  a,
-  button,
-  select,
-  summary,
-  [role='button'] {
-    cursor: url('/cursor-mao.png') 13 1, pointer;
-  }
-  /* Com a luva animada (CursorMao), o ponteiro nativo some, menos onde outro cursor faz mais sentido. */
-  .cursor-animado,
-  .cursor-animado * {
-    cursor: none;
-  }
-  .cursor-animado input:not([type='checkbox'], [type='radio'], [type='color']),
-  .cursor-animado textarea,
-  .cursor-animado [contenteditable='true'],
-  .cursor-animado [contenteditable='true'] * {
-    cursor: text;
-  }
-}
-
 html,
 body,
 #root {
@@ -319,40 +294,6 @@ body {
   background: var(--color-blue-50);
 }
 
-/* Luva que segue o mouse: acena sobre o que é clicável e encolhe ao apertar */
-.cursor-luva {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 9999;
-  pointer-events: none;
-  will-change: transform;
-}
-.cursor-luva img {
-  display: block;
-  transform-origin: 50% 85%;
-  transition: transform 90ms ease-out;
-}
-@keyframes cursor-aceno {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-10deg);
-  }
-  75% {
-    transform: rotate(10deg);
-  }
-}
-.cursor-luva[data-ativo='true'] img {
-  animation: cursor-aceno 650ms ease-in-out infinite;
-}
-.cursor-luva[data-apertada='true'] img {
-  animation: none;
-  transform: scale(0.8);
-}
-
 /* Balões do chat, como no WhatsApp: a cauda só aparece na primeira mensagem de cada sequência */
 .balao-cauda-enviada::after,
 .balao-cauda-recebida::before {
@@ -395,5 +336,125 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .digitando span {
     animation: none;
+  }
+}
+
+/* ---------- Popovers e selects (Radix): surgem a partir do gatilho ---------- */
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.surgir {
+  transform-origin: var(--radix-popover-content-transform-origin, var(--radix-select-content-transform-origin, top));
+  animation: surgir 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------- Edição de guia: barrinhas em volta dos widgets, sem tracejado ---------- */
+.painel-editando {
+  background-image: radial-gradient(var(--color-slate-300) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.widget-moldura {
+  transition:
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+.widget-moldura.editando {
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--color-brand-500) 35%, transparent),
+    0 8px 24px -12px rgb(15 23 42 / 0.25);
+  animation: entrar-edicao 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.widget-moldura.editando:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 2px var(--color-brand-500),
+    0 16px 32px -14px rgb(37 99 235 / 0.45);
+}
+.widget-moldura.arrastando,
+.widget-moldura.arrastando:hover {
+  transform: scale(1.01);
+  box-shadow:
+    0 0 0 2px var(--color-brand-600),
+    0 28px 48px -20px rgb(37 99 235 / 0.55);
+}
+@keyframes entrar-edicao {
+  from {
+    transform: scale(0.985);
+  }
+  to {
+    transform: none;
+  }
+}
+.barra-edicao {
+  animation: descer 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes descer {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.alca > span {
+  opacity: 0.55;
+  transition:
+    opacity 150ms ease,
+    scale 150ms ease;
+}
+.widget-moldura.editando:hover .alca > span {
+  opacity: 0.9;
+}
+.alca:hover > span,
+.widget-moldura.arrastando .alca > span {
+  opacity: 1;
+}
+.alca:hover > span:not([class*='border-l-']):not([class*='border-r-']) {
+  scale: 1.25;
+}
+
+/* ---------- Tela de login: luzes que se movem devagar no painel azul ---------- */
+.login-aurora {
+  background:
+    radial-gradient(40% 35% at 20% 25%, rgb(255 255 255 / 0.22), transparent 70%),
+    radial-gradient(45% 40% at 85% 70%, rgb(147 197 253 / 0.35), transparent 70%),
+    radial-gradient(35% 30% at 60% 15%, rgb(129 140 248 / 0.3), transparent 70%);
+  background-size: 200% 200%;
+  animation: aurora 18s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  from {
+    background-position:
+      0% 0%,
+      100% 100%,
+      50% 0%;
+  }
+  to {
+    background-position:
+      60% 40%,
+      30% 60%,
+      80% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surgir,
+  .barra-edicao,
+  .widget-moldura.editando,
+  .login-aurora {
+    animation: none;
+  }
+  .widget-moldura.editando:hover,
+  .widget-moldura.arrastando {
+    transform: none;
   }
 }

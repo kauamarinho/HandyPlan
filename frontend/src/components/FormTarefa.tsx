@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { Modal } from './ui/Modal'
 import { Campo } from './ui/Campo'
+import { SeletorDataHora } from './ui/SeletoresData'
 import { SeletorDias } from './SeletorDias'
 import { useSalvarTarefa } from '../api/useTarefas'
 import { useUiStore } from '../stores/uiStore'
@@ -77,6 +78,7 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
     setError,
     watch,
     reset,
+    control,
     formState: { errors },
   } = useForm<Valores>({
     resolver: zodResolver(esquema),
@@ -101,7 +103,6 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
         folgaMin: tarefa?.folgaMin ?? 0,
       })
       definirCor(salva.id, cor)
-      toast.success(tarefa ? 'Tarefa atualizada' : 'Tarefa criada')
       onFechar()
     } catch (err) {
       const campos = camposDeErro(err)
@@ -129,7 +130,11 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo rotulo="Data e hora" erro={errors.inicio?.message}>
-          <input type="datetime-local" className="input" {...register('inicio')} />
+          <Controller
+            control={control}
+            name="inicio"
+            render={({ field }) => <SeletorDataHora valor={field.value} onChange={field.onChange} invalido={!!errors.inicio} />}
+          />
         </Campo>
         <Campo rotulo="Duração (min)" erro={errors.duracaoMin?.message}>
           <input

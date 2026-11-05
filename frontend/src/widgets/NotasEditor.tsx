@@ -52,7 +52,7 @@ function VistaSubpagina({ node }: NodeViewProps) {
   const definirAtiva = useNotasStore((s) => s.definirAtiva)
   return (
     <NodeViewWrapper contentEditable={false}>
-      <button
+      <button type="button"
         disabled={!pagina}
         onClick={() => pagina && definirAtiva(pagina.id)}
         className="flex w-full items-center gap-2 rounded px-1 py-1 text-left font-medium transition hover:bg-slate-100 disabled:text-slate-400"
@@ -178,7 +178,7 @@ function MenuComandos({ menu, sel }: { menu: EstadoMenu; sel: number }) {
         {menu.itens.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">Nada encontrado</li>}
         {menu.itens.map((c, i) => (
           <li key={c.rotulo}>
-            <button
+            <button type="button"
               data-sel={i === sel}
               onClick={() => menu.escolher(c)}
               className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left ${i === sel ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
@@ -536,7 +536,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-10 shrink-0 items-center gap-1 px-2 text-sm">
         {!painelAberto && (
-          <button aria-label="Abrir painel de páginas" title="Abrir painel" onClick={abrirPainel} className={acaoTopo}>
+          <button type="button" aria-label="Abrir painel de páginas" title="Abrir painel" onClick={abrirPainel} className={acaoTopo}>
             <PanelLeft aria-hidden className="size-4" />
           </button>
         )}
@@ -544,7 +544,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
           {caminho.map((p, i) => (
             <span key={p.id} className="flex min-w-0 items-center gap-0.5">
               {i > 0 && <ChevronRight aria-hidden className="size-3.5 shrink-0 text-slate-400" />}
-              <button onClick={() => definirAtiva(p.id)} className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-slate-100">
+              <button type="button" onClick={() => definirAtiva(p.id)} className="flex min-w-0 items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-slate-100">
                 <IconePagina pagina={p} className="size-4 rounded-sm" />
                 <span className="truncate">{p.titulo || 'Sem título'}</span>
               </button>
@@ -552,7 +552,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
           ))}
         </nav>
         <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">{editadoHa(pagina.atualizadaEm)}</span>
-        <button
+        <button type="button"
           aria-label={pagina.favorita ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
           aria-pressed={pagina.favorita}
           title={pagina.favorita ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
@@ -566,7 +566,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
       <div className="min-h-0 flex-1 overflow-y-auto" onClick={() => setEscolhendo(null)}>
         {pagina.capa && CAPAS[pagina.capa] && (
           <div className="group relative h-36 w-full" style={{ background: CAPAS[pagina.capa] }}>
-            <button
+            <button type="button"
               onClick={(e) => {
                 e.stopPropagation()
                 setEscolhendo('capa')
@@ -581,7 +581,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
         <div className="mx-auto w-full max-w-3xl px-14 pb-32">
           <div className={`group/topo relative ${pagina.capa ? '' : 'pt-8'}`}>
             {IconeAtual && (
-              <button
+              <button type="button"
                 aria-label="Trocar ícone"
                 title="Trocar ícone"
                 onClick={(e) => {
@@ -596,7 +596,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
 
             <div className={`flex h-8 items-center gap-1 opacity-0 transition group-focus-within/topo:opacity-100 group-hover/topo:opacity-100 ${pagina.capa && !IconeAtual ? 'pt-2' : ''}`}>
               {!pagina.icone && (
-                <button
+                <button type="button"
                   className={acaoTopo}
                   onClick={(e) => {
                     e.stopPropagation()
@@ -607,7 +607,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
                 </button>
               )}
               {!pagina.capa && (
-                <button
+                <button type="button"
                   className={acaoTopo}
                   onClick={(e) => {
                     e.stopPropagation()
@@ -623,7 +623,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
               <div onClick={(e) => e.stopPropagation()} className="absolute left-0 top-full z-30 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                 <div className="grid grid-cols-8 gap-0.5">
                   {Object.entries(ICONES_PAGINA).map(([nome, Icone]) => (
-                    <button
+                    <button type="button"
                       key={nome}
                       aria-label={`Ícone ${nome}`}
                       onClick={() => {
@@ -637,7 +637,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
                   ))}
                 </div>
                 {pagina.icone && (
-                  <button
+                  <button type="button"
                     onClick={() => {
                       atualizar(pagina.id, { icone: null })
                       setEscolhendo(null)
@@ -653,7 +653,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
               <div onClick={(e) => e.stopPropagation()} className="absolute left-0 top-full z-30 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                 <div className="grid grid-cols-4 gap-1.5">
                   {Object.entries(CAPAS).map(([id, fundo]) => (
-                    <button
+                    <button type="button"
                       key={id}
                       aria-label={`Capa ${id}`}
                       onClick={() => {
@@ -666,7 +666,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
                   ))}
                 </div>
                 {pagina.capa && (
-                  <button
+                  <button type="button"
                     onClick={() => {
                       atualizar(pagina.id, { capa: null })
                       setEscolhendo(null)
@@ -707,7 +707,7 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
                   <p className="mb-2 text-xs font-medium text-slate-500">Começar com um modelo</p>
                   <div className="grid gap-2 sm:grid-cols-3">
                     {MODELOS_PAGINA.map((m) => (
-                      <button
+                      <button type="button"
                         key={m.id}
                         onClick={() => aplicarModelo(m)}
                         className="flex items-center gap-2.5 rounded-lg border border-slate-200 p-2.5 text-left transition hover:border-blue-500 hover:bg-blue-50"

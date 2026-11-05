@@ -61,7 +61,7 @@ export function Semana({ className = '' }: { className?: string }) {
           <BotaoIcone rotulo="Semana anterior" onClick={() => setSemana(somarDias(semana, -7))}>
             <ChevronLeft aria-hidden className="size-4" />
           </BotaoIcone>
-          <button
+          <button type="button"
             disabled={ehSemanaAtual}
             onClick={() => setSemana(inicioDaSemana(new Date()))}
             className="rounded-lg px-2 py-1 text-xs text-slate-600 hover:bg-blue-50 disabled:opacity-40"
@@ -105,7 +105,7 @@ export function Semana({ className = '' }: { className?: string }) {
                         agoraMesmo ? 'outline-2 outline-offset-1' : ''
                       } ${t.status === 'CONCLUIDA' ? 'opacity-60' : ''}`}
                     >
-                      <button onClick={() => editar(t)} className="block w-full px-2.5 py-2 pr-6 text-left">
+                      <button type="button" onClick={() => editar(t)} className="block w-full px-2.5 py-2 pr-6 text-left">
                       <span className="block text-[11px] opacity-80">
                         {formatarHora(t.inicio)}–{formatarHora(fimDaTarefa(t))}
                       </span>
@@ -120,7 +120,7 @@ export function Semana({ className = '' }: { className?: string }) {
                     </div>
                   )
                 })}
-                <button onClick={abrirNova} className="rounded-lg py-1 text-center text-xs text-slate-400 hover:bg-blue-50 hover:text-blue-600">
+                <button type="button" onClick={abrirNova} className="rounded-lg py-1 text-center text-xs text-slate-400 hover:bg-blue-50 hover:text-blue-600">
                   <Plus aria-hidden className="inline size-3" /> Adicionar
                 </button>
               </section>

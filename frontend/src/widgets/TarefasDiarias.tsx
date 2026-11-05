@@ -53,7 +53,7 @@ export function TarefasDiarias({ className = '' }: { className?: string }) {
           const feita = t.status === 'CONCLUIDA'
           return (
             <li key={chaveOcorrencia(t)} className="group flex items-center gap-3 rounded-lg px-1 py-2 hover:bg-blue-50/60">
-              <button
+              <button type="button"
                 disabled={pendente}
                 onClick={() => alternar(t)}
                 aria-label={feita ? 'Reabrir tarefa' : 'Concluir tarefa'}
@@ -65,7 +65,7 @@ export function TarefasDiarias({ className = '' }: { className?: string }) {
               >
                 <Check aria-hidden className="size-3.5" strokeWidth={3} />
               </button>
-              <button onClick={() => editar(t)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => editar(t)} className="min-w-0 flex-1 text-left">
                 <span className={`block truncate text-sm ${feita ? 'text-slate-400 line-through' : ''}`}>{t.titulo}</span>
               </button>
               <span className="shrink-0 text-xs tabular-nums text-slate-500">{formatarHora(t.inicio)}</span>

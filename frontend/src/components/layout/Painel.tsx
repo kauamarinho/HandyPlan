@@ -6,16 +6,19 @@ import { LIMITE, useGuiasStore, type Geometria, type WidgetPos } from '../../sto
 
 const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
-/** Alças de redimensionamento: borda ou canto -> direções (n/s/e/w). */
-const ALCAS: { modo: string; classe: string }[] = [
-  { modo: 'n', classe: 'inset-x-4 -top-1 h-3 cursor-ns-resize' },
-  { modo: 's', classe: 'inset-x-4 -bottom-1 h-3 cursor-ns-resize' },
-  { modo: 'w', classe: 'inset-y-4 -left-1 w-3 cursor-ew-resize' },
-  { modo: 'e', classe: 'inset-y-4 -right-1 w-3 cursor-ew-resize' },
-  { modo: 'nw', classe: '-left-1 -top-1 size-5 cursor-nwse-resize' },
-  { modo: 'ne', classe: '-right-1 -top-1 size-5 cursor-nesw-resize' },
-  { modo: 'sw', classe: '-bottom-1 -left-1 size-5 cursor-nesw-resize' },
-  { modo: 'se', classe: '-bottom-1 -right-1 size-5 cursor-nwse-resize' },
+/**
+ * Alças de redimensionamento: a área de toque (invisível, generosa) e a barrinha visível dentro dela.
+ * Bordas têm uma barra no meio; cantos têm um "L" que acompanha o arredondamento do card.
+ */
+const ALCAS: { modo: string; area: string; barra: string }[] = [
+  { modo: 'n', area: 'inset-x-6 -top-1.5 h-4 cursor-ns-resize', barra: 'left-1/2 top-1/2 h-1.5 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full' },
+  { modo: 's', area: 'inset-x-6 -bottom-1.5 h-4 cursor-ns-resize', barra: 'left-1/2 top-1/2 h-1.5 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full' },
+  { modo: 'w', area: 'inset-y-6 -left-1.5 w-4 cursor-ew-resize', barra: 'left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full' },
+  { modo: 'e', area: 'inset-y-6 -right-1.5 w-4 cursor-ew-resize', barra: 'left-1/2 top-1/2 h-10 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full' },
+  { modo: 'nw', area: '-left-1.5 -top-1.5 size-6 cursor-nwse-resize', barra: 'inset-0 rounded-tl-2xl border-l-[5px] border-t-[5px]' },
+  { modo: 'ne', area: '-right-1.5 -top-1.5 size-6 cursor-nesw-resize', barra: 'inset-0 rounded-tr-2xl border-r-[5px] border-t-[5px]' },
+  { modo: 'sw', area: '-bottom-1.5 -left-1.5 size-6 cursor-nesw-resize', barra: 'inset-0 rounded-bl-2xl border-b-[5px] border-l-[5px]' },
+  { modo: 'se', area: '-bottom-1.5 -right-1.5 size-6 cursor-nwse-resize', barra: 'inset-0 rounded-br-2xl border-b-[5px] border-r-[5px]' },
 ]
 
 /**
@@ -74,7 +77,7 @@ export function Painel() {
   }
 
   return (
-    <div ref={area} className="relative h-full min-h-0 overflow-hidden">
+    <div ref={area} className={`relative h-full min-h-0 overflow-hidden rounded-2xl transition-colors duration-300 ${editando ? 'painel-editando' : ''}`}>
       {guia.widgets.length === 0 && (
         <div className="absolute inset-0 flex items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 text-sm text-slate-500">
           Guia vazia. Use “Editar guia” e depois “Adicionar widget”.
@@ -95,10 +98,12 @@ export function Painel() {
               zIndex: arrasto?.id === w.id ? 20 : undefined,
             }}
           >
-            <div className={`relative h-full min-h-0 ${editando ? 'rounded-2xl outline-2 outline-dashed outline-slate-400' : ''}`}>
-              <div className={`h-full min-h-0 ${editando ? 'pointer-events-none opacity-30 blur-[1px]' : ''}`}>
+            <div
+              className={`widget-moldura relative h-full min-h-0 rounded-2xl ${editando ? 'editando' : ''} ${arrasto?.id === w.id ? 'arrastando' : ''}`}
+            >
+              <div className={`h-full min-h-0 transition duration-300 ${editando ? 'pointer-events-none opacity-55 saturate-50' : ''}`}>
                 <LimiteErro titulo={def.titulo}>
-                  <Suspense fallback={<div className="card h-full" />}>
+                  <Suspense fallback={<div className="card h-full animate-pulse" />}>
                     <def.Componente className="h-full" />
                   </Suspense>
                 </LimiteErro>
@@ -108,22 +113,29 @@ export function Painel() {
                 <>
                   <div
                     onPointerDown={(e) => iniciar(e, w, 'mover')}
-                    className="absolute inset-x-0 top-0 flex h-10 cursor-grab touch-none select-none items-center gap-2 rounded-t-2xl bg-slate-100 px-3 text-sm font-semibold active:cursor-grabbing"
+                    className="barra-edicao absolute inset-x-0 top-0 flex h-10 cursor-grab touch-none select-none items-center gap-2 rounded-t-2xl bg-white/85 px-3 text-sm font-semibold backdrop-blur active:cursor-grabbing"
                   >
                     <GripVertical aria-hidden className="size-4 text-slate-400" />
-                    <span aria-hidden className="flex text-slate-500 [&>svg]:size-4">{def.icone}</span>
+                    <span aria-hidden className="flex text-brand-600 [&>svg]:size-4">{def.icone}</span>
                     <span className="min-w-0 flex-1 truncate">{def.titulo}</span>
-                    <button
+                    <button type="button"
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={() => useGuiasStore.getState().removerWidget(guia.id, w.id)}
                       aria-label={`Remover ${def.titulo}`}
-                      className="flex size-6 items-center justify-center rounded text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+                      className="flex size-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-red-50 hover:text-red-600"
                     >
                       <X aria-hidden className="size-4" />
                     </button>
                   </div>
+                  {arrasto?.id === w.id && (
+                    <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white">
+                      {Math.round(g.w * 100)}% × {Math.round(g.h * 100)}%
+                    </span>
+                  )}
                   {ALCAS.map((a) => (
-                    <div key={a.modo} onPointerDown={(e) => iniciar(e, w, a.modo)} className={`absolute z-10 touch-none ${a.classe}`} />
+                    <div key={a.modo} onPointerDown={(e) => iniciar(e, w, a.modo)} className={`alca group/alca absolute z-10 touch-none ${a.area}`}>
+                      <span aria-hidden className={`absolute border-brand-500 bg-brand-500 transition ${a.modo.length === 2 ? 'bg-transparent' : ''} ${a.barra}`} />
+                    </div>
                   ))}
                 </>
               )}

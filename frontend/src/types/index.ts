@@ -6,6 +6,8 @@ export interface Usuario {
   nome: string
   email: string
   fusoHorario: string
+  /** Conta temporária, sem senha (apagada após 24 h) */
+  visitante: boolean
 }
 
 export interface Local {

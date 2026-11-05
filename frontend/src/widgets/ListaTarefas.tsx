@@ -9,6 +9,7 @@ import { STATUS } from '../lib/constantes'
 import { chaveOcorrencia, formatarDataCurta, formatarHora } from '../lib/datas'
 import { useUiStore } from '../stores/uiStore'
 import type { StatusTarefa, Tarefa } from '../types'
+import { Selecao } from '../components/ui/Selecao'
 
 export function ListaTarefas({ className = '' }: { className?: string }) {
   const [filtro, setFiltro] = useState<StatusTarefa | 'TODAS'>('PENDENTE')
@@ -39,19 +40,12 @@ export function ListaTarefas({ className = '' }: { className?: string }) {
       className={className}
       rodape={<BotaoAdicionar rotulo="Adicionar tarefa" onClick={abrirNova} />}
       acao={
-        <select
-          aria-label="Filtrar por status"
-          value={filtro}
-          onChange={(e) => setFiltro(e.target.value as StatusTarefa | 'TODAS')}
-          className="rounded-lg border border-slate-200 bg-transparent px-2 py-1 text-xs"
-        >
-          <option value="TODAS">Todas</option>
-          {STATUS.map((s) => (
-            <option key={s.valor} value={s.valor}>
-              {s.rotulo}
-            </option>
-          ))}
-        </select>
+        <Selecao
+          rotulo="Filtrar por status"
+          valor={filtro}
+          onChange={setFiltro}
+          opcoes={[{ valor: 'TODAS' as const, rotulo: 'Todas' }, ...STATUS.map((st) => ({ valor: st.valor, rotulo: st.rotulo }))]}
+        />
       }
     >
       {isLoading && <Carregando texto="Carregando tarefas…" />}
@@ -70,7 +64,7 @@ export function ListaTarefas({ className = '' }: { className?: string }) {
           const cancelada = t.status === 'CANCELADA'
           return (
             <li key={chaveOcorrencia(t)} className="group flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-slate-100">
-              <button
+              <button type="button"
                 disabled={pendente || cancelada}
                 onClick={() => alternar(t)}
                 aria-label={feita ? 'Reabrir tarefa' : 'Concluir tarefa'}
@@ -84,7 +78,7 @@ export function ListaTarefas({ className = '' }: { className?: string }) {
               >
                 <Check aria-hidden className="size-3.5" strokeWidth={3} />
               </button>
-              <button onClick={() => editar(t)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => editar(t)} className="min-w-0 flex-1 text-left">
                 <span className={`block truncate text-sm ${feita || cancelada ? 'text-slate-500 line-through' : ''}`}>
                   {t.titulo}
                 </span>

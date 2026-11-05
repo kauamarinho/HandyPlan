@@ -5,6 +5,7 @@ import { Carregando, Erro, Vazio } from '../components/ui/Estados'
 import { useTarefasPeriodo } from '../api/useTarefas'
 import { paraISODia, somarDias } from '../lib/datas'
 import { useUiStore, type PeriodoDash } from '../stores/uiStore'
+import { Segmentado } from '../components/ui/Segmentado'
 
 const PERIODOS: PeriodoDash[] = [7, 30, 90]
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -29,20 +30,7 @@ function useOcorrencias() {
 function SeletorPeriodo() {
   const periodo = useUiStore((s) => s.periodoDash)
   const definir = useUiStore((s) => s.definirPeriodoDash)
-  return (
-    <div role="group" aria-label="Período" className="flex rounded-lg border border-slate-200 p-0.5">
-      {PERIODOS.map((p) => (
-        <button
-          key={p}
-          aria-pressed={p === periodo}
-          onClick={() => definir(p)}
-          className={`rounded-md px-2 py-0.5 text-xs transition ${p === periodo ? 'bg-slate-100 font-semibold' : 'text-slate-500 hover:text-slate-900'}`}
-        >
-          {p}d
-        </button>
-      ))}
-    </div>
-  )
+  return <Segmentado rotulo="Período" valor={periodo} onChange={definir} opcoes={PERIODOS.map((p) => ({ valor: p, rotulo: `${p}d` }))} />
 }
 
 interface Barra {

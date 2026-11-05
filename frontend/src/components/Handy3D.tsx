@@ -32,6 +32,8 @@ out vec4 saida;
 
 const float PISO = -1.02;
 const vec3 FUNDO = vec3(0.014, 0.098, 0.831);
+const float RAIO_BASE[5] = float[5](0.23, 0.2, 0.205, 0.2, 0.2);
+const float RAIO_PONTA[5] = float[5](0.15, 0.14, 0.16, 0.15, 0.15);
 
 float smin(float a, float b, float k) {
   float h = max(k - abs(a - b), 0.0) / k;
@@ -41,6 +43,19 @@ float capsula(vec3 p, vec3 a, vec3 b, float r) {
   vec3 pa = p - a, ba = b - a;
   float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
   return length(pa - ba * h) - r;
+}
+// Cone arredondado: afina da base (r1) até a ponta (r2) sem emenda entre as partes
+float dedo(vec3 p, vec3 a, vec3 b, float r1, float r2) {
+  vec3 ba = b - a;
+  float l2 = dot(ba, ba), rr = r1 - r2, a2 = l2 - rr * rr, il2 = 1.0 / l2;
+  vec3 pa = p - a;
+  float y = dot(pa, ba), z = y - l2;
+  vec3 w = pa * l2 - ba * y;
+  float x2 = dot(w, w), y2 = y * y * l2, z2 = z * z * l2;
+  float k = sign(rr) * rr * rr * x2;
+  if (sign(z) * a2 * z2 > k) return sqrt(x2 + z2) * il2 - r2;
+  if (sign(y) * a2 * y2 < k) return sqrt(x2 + y2) * il2 - r1;
+  return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
 }
 float elipsoide(vec3 p, vec3 r) {
   float k0 = length(p / r), k1 = length(p / (r * r));
@@ -61,30 +76,37 @@ vec3 paraCalendario(vec3 p) {
 // x = distância, y = material (0 corpo, 1 olho, 2 sorriso, 3 calendário, 4 argola, 5 visto)
 vec2 mapa(vec3 p) {
   vec3 q = uRot * (p - uCorpo);
-  float d = elipsoide(q, vec3(0.62, 0.60, 0.36));
-  for (int i = 0; i < 5; i++) {
-    d = smin(d, capsula(q, uBase[i], uPonta[i], i == 0 ? 0.155 : 0.165), 0.13);
+  // Palma achatada, larga no alto e afunilando embaixo. Os dedos não se fundem entre si, para não criar membrana.
+  float palma = smin(elipsoide(q - vec3(0.05, 0.08, 0.0), vec3(0.60, 0.36, 0.21)),
+                     elipsoide(q - vec3(0.0, -0.24, 0.0), vec3(0.60, 0.45, 0.22)), 0.3);
+  vec3 achatado = q * vec3(1.0, 1.0, 1.1);
+  float dedos = 1e3;
+  for (int i = 1; i < 5; i++) {
+    dedos = min(dedos, dedo(achatado, uBase[i] * vec3(1.0, 1.0, 1.1), uPonta[i] * vec3(1.0, 1.0, 1.1), RAIO_BASE[i], RAIO_PONTA[i]));
   }
+  // Os dedos nascem de dentro da palma: o V entre eles é onde um encontra o outro, e a fusão com a palma não o preenche.
+  float polegar = dedo(achatado, uBase[0] * vec3(1.0, 1.0, 1.1), uPonta[0] * vec3(1.0, 1.0, 1.1), RAIO_BASE[0], RAIO_PONTA[0]);
+  float d = smin(smin(palma, polegar * 0.9, 0.12), dedos * 0.9, 0.1);
   for (int i = 0; i < 2; i++) {
-    vec3 quadril = vec3(i == 0 ? -0.2 : 0.2, -0.5, 0.0);
-    float perna = smin(capsula(q, quadril, uJoelho[i], 0.105), capsula(q, uJoelho[i], uPe[i], 0.1), 0.05);
-    perna = smin(perna, elipsoide(q - uPe[i] - vec3(0.0, -0.035, 0.07), vec3(0.16, 0.09, 0.2)), 0.06);
-    d = smin(d, perna, 0.07);
+    vec3 quadril = vec3(i == 0 ? -0.18 : 0.18, -0.6, 0.0);
+    float perna = smin(capsula(q, quadril, uJoelho[i], 0.115), capsula(q, uJoelho[i], uPe[i], 0.11), 0.05);
+    perna = smin(perna, elipsoide(q - uPe[i] - vec3(0.0, -0.035, 0.06), vec3(0.17, 0.095, 0.19)), 0.07);
+    d = smin(d, perna, 0.05);
   }
   vec2 r = vec2(d, 0.0);
 
   vec2 o = uOlhar * 0.018;
-  vec3 raioOlho = vec3(0.055, 0.068 * uPisca, 0.028);
-  float olho = min(elipsoide(q - vec3(-0.17 + o.x, -0.08 + o.y, 0.335), raioOlho),
-                   elipsoide(q - vec3(0.17 + o.x, -0.08 + o.y, 0.335), raioOlho));
+  vec3 raioOlho = vec3(0.052, 0.065 * uPisca, 0.028);
+  float olho = min(elipsoide(q - vec3(-0.175 + o.x, -0.04 + o.y, 0.285), raioOlho),
+                   elipsoide(q - vec3(0.175 + o.x, -0.04 + o.y, 0.285), raioOlho));
   if (olho < r.x) r = vec2(olho, 1.0);
 
   // sorriso: arco na frente do corpo
-  vec2 v = q.xy - vec2(o.x, -0.135 + o.y);
+  vec2 v = q.xy - vec2(o.x, -0.055 + o.y);
   v = vec2(abs(v.x), -v.y);
   vec2 sc = vec2(sin(0.85), cos(0.85));
-  float arco = (sc.y * v.x > sc.x * v.y) ? length(v - sc * 0.075) : abs(length(v) - 0.075);
-  float sorriso = length(vec2(arco, q.z - 0.34)) - 0.014;
+  float arco = (sc.y * v.x > sc.x * v.y) ? length(v - sc * 0.055) : abs(length(v) - 0.055);
+  float sorriso = length(vec2(arco, q.z - 0.305)) - 0.012;
   if (sorriso < r.x) r = vec2(sorriso, 2.0);
 
   if (uCal > 0.01) {
@@ -175,12 +197,12 @@ void main() {
       else if (m.y == 5.0) { base = vec3(0.92, 0.66, 0.03); brilho = 0.5; }
       else { brilho = 0.12; polido = 22.0; }
 
-      vec3 sombra = vec3(0.30, 0.38, 0.85);
+      vec3 sombra = vec3(0.50, 0.54, 0.82);
       if (m.y == 1.0 || m.y == 2.0) cor = base;
       else cor = base * mix(sombra, vec3(1.08), difusa * difusa) * mix(0.55, 1.0, ao);
       cor += brilho * pow(clamp(dot(n, meio), 0.0, 1.0), polido);
       float fresnel = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.0);
-      if (m.y != 1.0 && m.y != 2.0) cor = mix(cor, vec3(0.52, 0.62, 1.0), fresnel * 0.35);
+      if (m.y != 1.0 && m.y != 2.0) cor = mix(cor, vec3(0.52, 0.62, 1.0), fresnel * 0.15);
     }
   }
   saida = vec4(pow(clamp(cor, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
@@ -188,11 +210,11 @@ void main() {
 
 /** Dedos em repouso, a partir da ilustração: [base, ponta] no espaço do corpo; o primeiro é o polegar. */
 const DEDOS: [number, number, number, number][] = [
-  [-0.35, 0.05, -0.8, 0.34],
-  [-0.25, 0.35, -0.43, 1.0],
-  [0.03, 0.4, 0.06, 1.13],
-  [0.28, 0.35, 0.5, 0.96],
-  [0.42, 0.2, 0.8, 0.6],
+  [-0.55, 0.06, -0.9, 0.24],
+  [-0.29, 0.25, -0.41, 0.95],
+  [0.03, 0.25, 0.06, 1.05],
+  [0.3, 0.22, 0.53, 0.89],
+  [0.52, 0.08, 0.83, 0.53],
 ]
 
 /** Altura da queda na entrada: desacelera e quica ao tocar o chão. */
@@ -249,6 +271,7 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
       iniciar.current?.()
       return
     }
+    // biome-ignore lint/correctness/useHookAtTopLevel: gl.useProgram é WebGL, não um hook do React
     gl.useProgram(prog)
     const u = (n: string) => gl.getUniformLocation(prog, n)
     const uni = {
@@ -366,12 +389,12 @@ export function Handy3D({ estado, className = '', onClick, zoom = 1, camY = 0, a
       for (let i = 0; i < 2; i++) {
         const lado = i === 0 ? -1 : 1
         const a = fase + i * Math.PI
-        const hx = lado * 0.2
-        const ax = hx + lado * 0.1 * f
-        const ay = -0.9 + passo * Math.max(0, Math.sin(a)) * 0.2
+        const hx = lado * 0.18
+        const ax = hx + lado * (0.03 + 0.1 * f)
+        const ay = -0.84 + passo * Math.max(0, Math.sin(a)) * 0.2
         const az = passo * Math.cos(a) * 0.2
         pe.set([ax, ay, az], i * 3)
-        joelho.set([(hx + ax) / 2, (-0.5 + ay) / 2, az / 2 + 0.06 * passo], i * 3)
+        joelho.set([(hx + ax) / 2, (-0.6 + ay) / 2, az / 2 + 0.06 * passo], i * 3)
       }
 
       gl.uniform2f(uni.res, canvas.width, canvas.height)

@@ -3,7 +3,7 @@ import { useAlterarStatus } from './useTarefas'
 import { mensagemDeErro } from '../lib/erros'
 import type { Tarefa } from '../types'
 
-/** Conclui/reabre uma tarefa com toast de sucesso/erro. */
+/** Conclui/reabre uma tarefa. Só avisa na tela se der erro. */
 export function useAlternarConclusao() {
   const alterar = useAlterarStatus()
   return {
@@ -13,7 +13,6 @@ export function useAlternarConclusao() {
       alterar.mutate(
         { id: t.id, status: novo },
         {
-          onSuccess: () => toast.success(novo === 'CONCLUIDA' ? 'Tarefa concluída' : 'Tarefa reaberta'),
           onError: (e) => toast.error(mensagemDeErro(e)),
         },
       )

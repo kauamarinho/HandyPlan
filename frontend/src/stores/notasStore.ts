@@ -2,6 +2,7 @@ import type { JSONContent } from '@tiptap/react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { novoId } from './guiasStore'
+import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
 
 export interface Pagina {
   id: string
@@ -173,6 +174,8 @@ export const useNotasStore = create<Estado>()(
     }),
     {
       name: 'handyplan-notas',
+      storage: armazenamentoDoUsuario,
+      skipHydration: true,
       version: 3,
       // v1 guardava uma lista própria de blocos; v2 guarda o documento do editor (TipTap) e a árvore de páginas;
       // v3 ganhou as páginas padrão, e toda página passa a ter ícone e fundo.
@@ -228,3 +231,5 @@ function blocosParaDoc(blocos: BlocoV1[]): JSONContent {
   }
   return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
 }
+
+registrarStoreDoUsuario(useNotasStore)

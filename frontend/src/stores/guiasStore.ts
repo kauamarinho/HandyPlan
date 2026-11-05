@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
 
 /** Os modelos são descritos em células de uma grade 12x12, mas o layout guardado é livre: frações (0..1) do painel. */
 const COLS = 12
 const LINHAS = 12
 
 export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos'
-export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy'
+export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo'
 
 /** Posição e tamanho como fração do painel (0..1), sem encaixe em grade. */
 export interface Geometria {
@@ -89,6 +90,14 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     descricao: 'Páginas de notas com blocos, estilo Notion',
     widgets: [{ tipo: 'notas', x: 0, y: 0, w: 12, h: 12 }],
   },
+  catalogo: {
+    rotulo: 'Catálogo',
+    descricao: 'Todos os widgets lado a lado, para comparar e padronizar o visual',
+    // grade 4x3 (3 colunas de 4 células, 4 linhas de 3 células): os 10 widgets disponíveis
+    widgets: (
+      ['calendario', 'programacao', 'tarefasDiarias', 'tarefasSemanais', 'atividades', 'diasAtivos', 'handy', 'eventos', 'notas', 'tarefas'] as TipoWidget[]
+    ).map((tipo, i) => ({ tipo, x: (i % 3) * 4, y: Math.floor(i / 3) * 3, w: 4, h: 3 })),
+  },
 }
 
 export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
@@ -131,7 +140,7 @@ interface Estado {
 const temaDoSistema = (): Tema =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
 
-const guiasIniciais = () => [novaGuia('Início', 'inicio'), novaGuia('Planejamento', 'planejamento'), novaGuia('Anotações', 'anotacoes'), novaGuia('Handy', 'handy')]
+const guiasIniciais = () => [novaGuia('Início', 'inicio'), novaGuia('Planejamento', 'planejamento'), novaGuia('Anotações', 'anotacoes'), novaGuia('Handy', 'handy'), novaGuia('Catálogo', 'catalogo')]
 
 export const useGuiasStore = create<Estado>()(
   persist(
@@ -192,9 +201,11 @@ export const useGuiasStore = create<Estado>()(
     },
     {
       name: 'handyplan-guias',
-      version: 3,
+      storage: armazenamentoDoUsuario,
+      skipHydration: true,
+      version: 4,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
-      // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy.
+      // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
         const p = persistido as { guias: Guia[]; ativa: string; tema: Tema }
         if (versao < 2) {
@@ -205,8 +216,11 @@ export const useGuiasStore = create<Estado>()(
           if (!p.guias.some((g) => g.modelo === 'anotacoes')) p.guias.push(novaGuia('Anotações', 'anotacoes'))
         }
         if (versao < 3 && !p.guias.some((g) => g.modelo === 'handy')) p.guias.push(novaGuia('Handy', 'handy'))
+        if (versao < 4 && !p.guias.some((g) => g.modelo === 'catalogo')) p.guias.push(novaGuia('Catálogo', 'catalogo'))
         return p
       },
     },
   ),
 )
+
+registrarStoreDoUsuario(useGuiasStore)

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { armazenamentoDoUsuario, registrarStoreDoUsuario } from './armazenamentoUsuario'
 
 /** Cores que o usuário pode dar a cada tarefa (calendário, programação semanal). */
 export const CORES = [
@@ -36,7 +37,7 @@ export const useCoresStore = create<Estado>()(
           return { porTarefa: p }
         }),
     }),
-    { name: 'handyplan-cores' },
+    { name: 'handyplan-cores', storage: armazenamentoDoUsuario, skipHydration: true },
   ),
 )
 
@@ -47,3 +48,5 @@ export function useCorDaTarefa() {
   const porTarefa = useCoresStore((s) => s.porTarefa)
   return (t: { id: number; titulo: string }) => porTarefa[t.id] ?? padrao(t.titulo)
 }
+
+registrarStoreDoUsuario(useCoresStore)

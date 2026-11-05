@@ -40,7 +40,7 @@ export function Widget({ icone, titulo, subtitulo, acao, rodape, className = '',
 
 export function BotaoAdicionar({ rotulo, onClick }: { rotulo: string; onClick: () => void }) {
   return (
-    <button
+    <button type="button"
       onClick={onClick}
       className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
     >
@@ -51,7 +51,7 @@ export function BotaoAdicionar({ rotulo, onClick }: { rotulo: string; onClick: (
 
 export function BotaoIcone(props: { rotulo: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button
+    <button type="button"
       onClick={props.onClick}
       aria-label={props.rotulo}
       title={props.rotulo}

@@ -19,7 +19,7 @@ export class LimiteErro extends Component<{ titulo: string; children: ReactNode 
       <div role="alert" className="card flex h-full flex-col items-center justify-center gap-2 p-4 text-center">
         <AlertTriangle aria-hidden className="size-6 text-red-600" />
         <p className="text-sm">{this.props.titulo} teve um problema.</p>
-        <button className="btn-secondary px-3 py-1.5" onClick={() => this.setState({ erro: false })}>
+        <button type="button" className="btn-secondary px-3 py-1.5" onClick={() => this.setState({ erro: false })}>
           Tentar novamente
         </button>
       </div>

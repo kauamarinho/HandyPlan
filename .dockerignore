@@ -1,0 +1,15 @@
+.git
+.idea
+.vscode
+**/target
+frontend/node_modules
+frontend/dist
+
+# Segredos locais nunca entram na imagem (frontend/.env.production é necessário no build)
+**/.env
+**/.env.local
+**/.env.*.local
+
+Dockerfile
+.dockerignore
+docker-compose.yml

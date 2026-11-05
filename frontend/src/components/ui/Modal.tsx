@@ -11,7 +11,9 @@ interface ModalProps {
 export function Modal({ aberto, titulo, onFechar, children }: ModalProps) {
   useEffect(() => {
     if (!aberto) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onFechar()
+    // Esc com um seletor (popover do Radix) aberto fecha só o seletor, não o modal.
+    const onKey = (e: KeyboardEvent) =>
+      e.key === 'Escape' && !document.querySelector('[data-radix-popper-content-wrapper]') && onFechar()
     document.addEventListener('keydown', onKey)
     const anterior = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -34,7 +36,7 @@ export function Modal({ aberto, titulo, onFechar, children }: ModalProps) {
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-lg font-bold">{titulo}</h2>
-          <button className="btn-ghost -mr-2" onClick={onFechar} aria-label="Fechar">
+          <button type="button" className="btn-ghost -mr-2" onClick={onFechar} aria-label="Fechar">
             <X aria-hidden className="size-4" />
           </button>
         </div>

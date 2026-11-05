@@ -15,5 +15,19 @@ services:
       timeout: 3s
       retries: 10
 
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/handyplan
+      DB_USUARIO: ${DB_USUARIO:-handyplan}
+      DB_SENHA: ${DB_SENHA:-handyplan}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+    ports:
+      - "${APP_PORTA:-8080}:8080"
+
 volumes:
   handyplan-dados:

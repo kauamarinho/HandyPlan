@@ -1,11 +1,11 @@
 import { Check, LayoutGrid, Moon, Pencil, Plus, RotateCcw, Sun, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
 import { Logo } from '../Logo'
 import { FormTarefa } from '../FormTarefa'
 import { ConfirmarExclusaoTarefa } from '../ConfirmarExclusaoTarefa'
 import { Modal } from '../ui/Modal'
 import { Painel } from './Painel'
+import { MenuUsuario } from './MenuUsuario'
 import { useUiStore } from '../../stores/uiStore'
 import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
 import { WIDGETS } from '../../widgets/registro'
@@ -60,12 +60,12 @@ export function AppLayout() {
                     className="rounded-lg bg-transparent px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 ) : (
-                  <button className="px-3 py-1.5" onClick={() => useGuiasStore.getState().definirAtiva(g.id)}>
+                  <button type="button" className="px-3 py-1.5" onClick={() => useGuiasStore.getState().definirAtiva(g.id)}>
                     {g.nome}
                   </button>
                 )}
                 {guias.length > 1 && (
-                  <button
+                  <button type="button"
                     aria-label={`Excluir guia ${g.nome}`}
                     title="Excluir guia"
                     onClick={() => setExcluindo({ id: g.id, nome: g.nome })}
@@ -77,7 +77,7 @@ export function AppLayout() {
               </div>
             )
           })}
-          <button onClick={() => setNovaGuia(true)} aria-label="Nova guia" title="Nova guia" className={botao}>
+          <button type="button" onClick={() => setNovaGuia(true)} aria-label="Nova guia" title="Nova guia" className={botao}>
             <Plus aria-hidden className="size-4" />
           </button>
         </nav>
@@ -85,26 +85,26 @@ export function AppLayout() {
         <div className="flex shrink-0 items-center gap-1">
           {editando ? (
             <>
-              <button className={botao} onClick={() => setEscolherWidget(true)}>
+              <button type="button" className={botao} onClick={() => setEscolherWidget(true)}>
                 <LayoutGrid aria-hidden className="size-4" /> <span className="hidden sm:inline">Adicionar widget</span>
               </button>
-              <button
+              <button type="button"
                 className={botao}
                 onClick={() => window.confirm('Restaurar o layout padrão desta guia?') && useGuiasStore.getState().restaurarGuia(guia.id)}
               >
                 <RotateCcw aria-hidden className="size-4" /> <span className="hidden sm:inline">Restaurar padrão</span>
               </button>
-              <button className="btn-primary px-3 py-1.5" onClick={() => useGuiasStore.getState().definirEdicao(false)}>
+              <button type="button" className="btn-primary px-3 py-1.5" onClick={() => useGuiasStore.getState().definirEdicao(false)}>
                 <Check aria-hidden className="size-4" /> Concluir
               </button>
             </>
           ) : (
             <>
-              <button className="btn-primary shrink-0 px-3 py-1.5" onClick={abrirNova}>
+              <button type="button" className="btn-primary shrink-0 px-3 py-1.5" onClick={abrirNova}>
                 <Plus aria-hidden className="size-4" />
                 <span className="hidden sm:inline">Nova tarefa</span>
               </button>
-              <button
+              <button type="button"
                 className={botao}
                 onClick={() => useGuiasStore.getState().alternarTema()}
                 aria-label={tema === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'}
@@ -112,9 +112,10 @@ export function AppLayout() {
               >
                 {tema === 'escuro' ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
               </button>
-              <button className={botao} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
+              <button type="button" className={botao} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
                 <Pencil aria-hidden className="size-4" /> <span className="hidden sm:inline">Editar guia</span>
               </button>
+              <MenuUsuario />
             </>
           )}
         </div>
@@ -133,15 +134,14 @@ export function AppLayout() {
             perdido. Suas tarefas e anotações não são apagadas.
           </p>
           <div className="flex justify-end gap-2">
-            <button className="btn-secondary" onClick={() => setExcluindo(null)}>
+            <button type="button" className="btn-secondary" onClick={() => setExcluindo(null)}>
               Cancelar
             </button>
-            <button
+            <button type="button"
               className="btn-danger"
               onClick={() => {
                 if (!excluindo) return
                 useGuiasStore.getState().excluirGuia(excluindo.id)
-                toast.success(`Guia “${excluindo.nome}” excluída`)
                 setExcluindo(null)
               }}
             >
@@ -156,7 +156,7 @@ export function AppLayout() {
         <ul className="space-y-2">
           {(Object.keys(WIDGETS) as TipoWidget[]).map((tipo) => (
             <li key={tipo}>
-              <button
+              <button type="button"
                 onClick={() => adicionar(tipo)}
                 className="flex w-full items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-500 hover:bg-blue-50"
               >
@@ -202,7 +202,7 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
           <ul className="space-y-2">
             {(Object.keys(MODELOS) as ModeloId[]).map((id) => (
               <li key={id}>
-                <button
+                <button type="button"
                   onClick={() => setModelo(id)}
                   className={`w-full rounded-xl border px-4 py-3 text-left transition ${
                     modelo === id ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'
@@ -215,7 +215,7 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
             ))}
           </ul>
         </div>
-        <button className="btn-primary w-full" onClick={criar}>
+        <button type="button" className="btn-primary w-full" onClick={criar}>
           Criar guia
         </button>
       </div>

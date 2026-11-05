@@ -6,12 +6,13 @@ import { TarefasDiarias } from './TarefasDiarias'
 import { TarefasSemanais } from './TarefasSemanais'
 import { ListaTarefas } from './ListaTarefas'
 import { AtividadesMaisFeitas, DiasMaisAtivos } from './Atividades'
-import { HandyChat } from './HandyChat'
 import { Eventos } from './Eventos'
 import type { TipoWidget } from '../stores/guiasStore'
 
 // O editor de anotações é a parte mais pesada do app: só carrega quando a guia abre.
 const Notas = lazy(() => import('./Notas').then((m) => ({ default: m.Notas })))
+// O chat traz o Handy em WebGL: também só carrega quando aparece.
+const HandyChat = lazy(() => import('./HandyChat').then((m) => ({ default: m.HandyChat })))
 
 export interface DefinicaoWidget {
   titulo: string
