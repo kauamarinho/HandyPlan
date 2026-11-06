@@ -14,6 +14,8 @@ export interface Pagina {
   /** Página pai; null = raiz */
   paiId: string | null
   favorita: boolean
+  /** Quando foi para a lixeira (ms); ausente/null = página normal */
+  naLixeira?: number | null
   conteudo: JSONContent
   atualizadaEm: number
 }
@@ -128,10 +130,20 @@ interface Estado {
   definirAtiva: (id: string) => void
   /** Cria e abre uma página. Devolve o id. */
   novaPagina: (paiId?: string | null) => string
-  /** Exclui a página e todas as suas subpáginas. */
+  /** Exclui de vez a página e todas as suas subpáginas. */
   excluirPagina: (id: string) => void
+  /** Manda a página (e as subpáginas) para a lixeira; dá para restaurar depois. */
+  moverParaLixeira: (id: string) => void
+  /** Tira da lixeira; se o pai continuar lá, a página volta para a raiz. */
+  restaurar: (id: string) => void
+  /** Copia a página e as subpáginas, logo abaixo da original, e abre a cópia. */
+  duplicar: (id: string) => void
+  alternarFavorita: (id: string) => void
   atualizar: (id: string, patch: Partial<Omit<Pagina, 'id' | 'atualizadaEm'>>) => void
 }
+
+/** Página fora da lixeira. */
+export const ativa = (p: Pagina) => !p.naLixeira
 
 /** A página e seus descendentes. */
 export function comDescendentes(paginas: Pagina[], id: string): Set<string> {
@@ -166,9 +178,51 @@ export const useNotasStore = create<Estado>()(
         set((s) => {
           const fora = comDescendentes(s.paginas, id)
           let paginas = s.paginas.filter((p) => !fora.has(p.id))
-          if (paginas.length === 0) paginas = [paginaNova()]
-          return { paginas, ativaId: fora.has(s.ativaId) ? paginas[0].id : s.ativaId }
+          if (!paginas.some(ativa)) paginas = [...paginas, paginaNova()]
+          return { paginas, ativaId: fora.has(s.ativaId) ? (paginas.find(ativa) ?? paginas[0]).id : s.ativaId }
         }),
+      moverParaLixeira: (id) =>
+        set((s) => {
+          const ids = comDescendentes(s.paginas, id)
+          const agora = Date.now()
+          let paginas = s.paginas.map((p) => (ids.has(p.id) && !p.naLixeira ? { ...p, naLixeira: agora } : p))
+          // Sempre sobra pelo menos uma página fora da lixeira
+          if (!paginas.some(ativa)) paginas = [...paginas, paginaNova()]
+          return { paginas, ativaId: ids.has(s.ativaId) ? (paginas.find(ativa) ?? paginas[0]).id : s.ativaId }
+        }),
+      restaurar: (id) =>
+        set((s) => {
+          const ids = comDescendentes(s.paginas, id)
+          const alvo = s.paginas.find((p) => p.id === id)
+          const paiNaLixeira = alvo?.paiId ? s.paginas.some((p) => p.id === alvo.paiId && p.naLixeira) : false
+          return {
+            paginas: s.paginas.map((p) =>
+              ids.has(p.id) ? { ...p, naLixeira: null, paiId: p.id === id && paiNaLixeira ? null : p.paiId } : p,
+            ),
+            ativaId: id,
+          }
+        }),
+      duplicar: (id) =>
+        set((s) => {
+          const ids = comDescendentes(s.paginas, id)
+          const novos = new Map<string, string>()
+          for (const pid of ids) novos.set(pid, novoId())
+          const copias = s.paginas
+            .filter((p) => ids.has(p.id) && !p.naLixeira)
+            .map((p) => ({
+              ...structuredClone(p),
+              id: novos.get(p.id) as string,
+              paiId: p.id === id ? p.paiId : (novos.get(p.paiId ?? '') ?? p.paiId),
+              titulo: p.id === id ? `${p.titulo || 'Sem título'} (cópia)` : p.titulo,
+              favorita: false,
+              atualizadaEm: Date.now(),
+            }))
+          const i = s.paginas.findIndex((p) => p.id === id)
+          const paginas = [...s.paginas.slice(0, i + 1), ...copias, ...s.paginas.slice(i + 1)]
+          return { paginas, ativaId: novos.get(id) as string }
+        }),
+      alternarFavorita: (id) =>
+        set((s) => ({ paginas: s.paginas.map((p) => (p.id === id ? { ...p, favorita: !p.favorita } : p)) })),
       atualizar: (id, patch) =>
         set((s) => ({ paginas: s.paginas.map((p) => (p.id === id ? { ...p, ...patch, atualizadaEm: Date.now() } : p)) })),
     }),

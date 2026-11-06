@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover'
-import { Check, Crown, Glasses, Ribbon, RotateCcw, Shirt, Wind } from 'lucide-react'
+import { Check, Crown, Glasses, Ribbon, RotateCcw, Shirt, Sparkles, Wind } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
   ACESSORIOS,
@@ -17,6 +17,7 @@ import {
   type SapatoId,
 } from '../lib/aparencia'
 import { Segmentado } from './ui/Segmentado'
+import { RostoHumor } from './RostoHumor'
 
 const ICONES: Record<AcessorioId, ReactNode> = {
   gravata: <Ribbon />,
@@ -104,7 +105,7 @@ function Humor() {
               ativo ? 'border-brand-500 bg-brand-50' : 'border-slate-200'
             }`}
           >
-            <span aria-hidden className="text-2xl leading-none">{EXPRESSOES[id].emoji}</span>
+            <RostoHumor humor={id} className={`size-7 ${ativo ? 'text-brand-600' : 'text-slate-600'}`} />
             <span className="text-center text-[10px] leading-tight text-slate-600">{EXPRESSOES[id].nome}</span>
           </button>
         )
@@ -136,7 +137,7 @@ function Cenarios() {
               }`}
               style={{ background: cssDoFundo({ ...visual, fundo: id }, paleta) }}
             >
-              {FUNDOS[id].tipo === 2 && <span className="text-[10px] text-[#ffffff]/80">✦ ✧</span>}
+              {FUNDOS[id].tipo === 2 && <Sparkles className="size-4 text-[#ffffff]/80" />}
               {FUNDOS[id].tipo === 3 && (
                 <span className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.35)_18%,transparent_20%)] bg-[length:10px_10px]" />
               )}

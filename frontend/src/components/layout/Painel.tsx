@@ -109,7 +109,7 @@ export function Painel() {
               <div className={`h-full min-h-0 transition duration-300 ${editando ? 'pointer-events-none opacity-55 saturate-50' : ''}`}>
                 <LimiteErro titulo={def.titulo}>
                   <Suspense fallback={<div className="card h-full animate-pulse" />}>
-                    <def.Componente className="h-full" />
+                    <def.Componente className="h-full" widgetId={w.id} />
                   </Suspense>
                 </LimiteErro>
               </div>
@@ -170,7 +170,7 @@ function PainelCelular({ widgets }: { widgets: WidgetPos[] }) {
           <div key={w.id} style={{ height: altura }}>
             <LimiteErro titulo={def.titulo}>
               <Suspense fallback={<div className="card h-full animate-pulse" />}>
-                <def.Componente className="h-full" />
+                <def.Componente className="h-full" widgetId={w.id} />
               </Suspense>
             </LimiteErro>
           </div>

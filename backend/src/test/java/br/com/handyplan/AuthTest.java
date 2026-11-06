@@ -93,7 +93,8 @@ class AuthTest extends TesteIntegracao {
 
         MvcResult r = anonimo.perform(post("/api/auth/visitante").with(csrf()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.visitante").value(true))
+                .andExpect(jsonPath("$.usuario.visitante").value(true))
+                .andExpect(jsonPath("$.chave").isNotEmpty())
                 .andReturn();
         MockHttpSession sessao = (MockHttpSession) r.getRequest().getSession(false);
 
@@ -107,10 +108,52 @@ class AuthTest extends TesteIntegracao {
         anonimo.perform(post("/api/auth/visitante").with(csrf())).andExpect(status().isOk());
         var antigo = usuarios.findAll().stream().filter(u -> u.isVisitante()).findFirst().orElseThrow();
         // criado_em não é atualizável pelo JPA: envelhece direto no banco
-        jdbc.update("UPDATE usuarios SET criado_em = ? WHERE id = ?", OffsetDateTime.now().minusDays(2), antigo.getId());
+        jdbc.update("UPDATE usuarios SET criado_em = ?, ultimo_acesso = ? WHERE id = ?",
+                OffsetDateTime.now().minusDays(40), OffsetDateTime.now().minusDays(40), antigo.getId());
 
         anonimo.perform(post("/api/auth/visitante").with(csrf())).andExpect(status().isOk());
         assertThat(usuarios.existsById(antigo.getId())).isFalse();
+    }
+
+    @Test
+    void navegadorVoltaAoMesmoVisitanteComAChave() throws Exception {
+        MvcResult r = anonimo.perform(post("/api/auth/visitante").with(csrf())).andReturn();
+        String corpo = r.getResponse().getContentAsString();
+        String email = com.jayway.jsonpath.JsonPath.read(corpo, "$.usuario.email");
+        String chave = com.jayway.jsonpath.JsonPath.read(corpo, "$.chave");
+        Integer id = com.jayway.jsonpath.JsonPath.read(corpo, "$.usuario.id");
+
+        anonimo.perform(post("/api/auth/visitante").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"chave\":\"" + chave + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.usuario.id").value(id))
+                .andExpect(jsonPath("$.chave").doesNotExist());
+
+        // chave errada: vira um visitante novo, nunca o de outra pessoa
+        anonimo.perform(post("/api/auth/visitante").with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"chave\":\"errada\"}"))
+                .andExpect(jsonPath("$.usuario.id").value(org.hamcrest.Matchers.not(id)));
+    }
+
+    @Test
+    void criarContaComoVisitanteMantemOsDados() throws Exception {
+        MvcResult r = anonimo.perform(post("/api/auth/visitante").with(csrf())).andReturn();
+        MockHttpSession sessao = (MockHttpSession) r.getRequest().getSession(false);
+        Integer id = com.jayway.jsonpath.JsonPath.read(r.getResponse().getContentAsString(), "$.usuario.id");
+        anonimo.perform(post("/api/tarefas").with(csrf()).session(sessao).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"titulo\":\"Feita como visitante\",\"inicio\":\"2026-11-10T14:00:00-03:00\",\"duracaoMin\":30}"))
+                .andExpect(status().isCreated());
+
+        String email = emailNovo();
+        MvcResult c = anonimo.perform(post("/api/auth/cadastro").with(csrf()).session(sessao).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Bia\",\"email\":\"" + email + "\",\"senha\":\"senha-forte-1\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.visitante").value(false))
+                .andReturn();
+        MockHttpSession nova = (MockHttpSession) c.getRequest().getSession(false);
+        anonimo.perform(get("/api/tarefas").param("de", "2026-11-01").param("ate", "2026-11-30").session(nova))
+                .andExpect(jsonPath("$[0].titulo").value("Feita como visitante"));
     }
 
     @Test

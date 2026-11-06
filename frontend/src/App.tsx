@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { deveAbrir } from './lib/abertura'
 import { Carregando, Erro } from './components/ui/Estados'
-import { useSessao, vigiarSessao } from './api/useAuth'
+import { useEntrarComoVisitante, useSessao, vigiarSessao } from './api/useAuth'
 import { usarDadosDoUsuario } from './lib/armazenamentoUsuario'
 import { useGuiasStore } from './stores/guiasStore'
 import { mensagemDeErro } from './lib/erros'
@@ -12,8 +12,7 @@ import { aplicarAparencia, useAparenciaStore } from './lib/aparencia'
 // A abertura (com o Handy em WebGL) só é baixada quando vai tocar.
 const Abertura = lazy(() => import('./components/Abertura').then((m) => ({ default: m.Abertura })))
 
-// Cada tela só baixa o próprio código: quem ainda não entrou não carrega o painel, e vice-versa.
-const TelaLogin = lazy(() => import('./components/TelaLogin').then((m) => ({ default: m.TelaLogin })))
+// O painel só baixa quando a sessão estiver pronta.
 const AppLayout = lazy(() => import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })))
 
 const queryClient = new QueryClient({
@@ -41,11 +40,19 @@ export default function App() {
   )
 }
 
-/** Sem sessão mostra o login; com sessão carrega os dados locais daquele usuário e abre o painel. */
+/**
+ * Abre direto no produto: sem sessão, entra sozinho como o visitante deste navegador (sem tela de login).
+ * O login é opcional, pelo ícone do usuário. Com sessão, carrega os dados locais daquele usuário e abre o painel.
+ */
 function Portao() {
   const sessao = useSessao()
   const usuario = sessao.data
+  const visitante = useEntrarComoVisitante()
   const [pronto, setPronto] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (sessao.isSuccess && usuario === null && visitante.isIdle) visitante.mutate()
+  }, [sessao.isSuccess, usuario, visitante])
 
   useEffect(() => {
     let ativo = true
@@ -56,26 +63,31 @@ function Portao() {
     }
   }, [usuario])
 
-  // Tema escuro também na tela de login (antes do login vale o tema do sistema)
+  // Volta a poder entrar como visitante se a sessão cair de novo (ex.: depois de "Sair")
+  useEffect(() => {
+    if (usuario) visitante.reset()
+    // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a sessão muda
+  }, [usuario])
+
   const tema = useGuiasStore((s) => s.tema)
   useEffect(() => {
     document.documentElement.classList.toggle('dark', tema === 'escuro')
   }, [tema])
 
-  if (sessao.isPending) return <Carregando texto="Abrindo o HandyPlan…" />
-  if (sessao.isError)
+  const erro = sessao.error ?? visitante.error
+  if (erro)
     return (
       <div className="mx-auto max-w-md p-6">
-        <Erro mensagem={mensagemDeErro(sessao.error)} onTentar={() => sessao.refetch()} />
+        <Erro
+          mensagem={mensagemDeErro(erro)}
+          onTentar={() => {
+            visitante.reset()
+            sessao.refetch()
+          }}
+        />
       </div>
     )
-  if (!usuario)
-    return (
-      <Suspense fallback={<Carregando texto="Abrindo o HandyPlan…" />}>
-        <TelaLogin />
-      </Suspense>
-    )
-  if (pronto !== usuario.id) return <Carregando texto="Carregando seu painel…" />
+  if (!usuario || pronto !== usuario.id) return <Carregando texto="Abrindo o HandyPlan…" />
   return (
     <Suspense fallback={<Carregando texto="Carregando seu painel…" />}>
       <AppLayout />

@@ -5,6 +5,15 @@ import type { Usuario } from '../types'
 
 export const CHAVE_SESSAO = ['sessao']
 
+/**
+ * Garante o cookie XSRF-TOKEN antes de um POST de login. Depois de "Sair" o Spring apaga o token,
+ * e ele só volta na próxima resposta do servidor: sem isso, o POST seguinte levaria 403.
+ */
+async function garantirCsrf() {
+  if (/(?:^|;\s*)XSRF-TOKEN=/.test(document.cookie)) return
+  await api.get('/api/me').catch(() => undefined)
+}
+
 /** Usuário logado, ou null se não houver sessão (401). */
 export const useSessao = () =>
   useQuery({
@@ -30,7 +39,10 @@ function definirSessao(qc: QueryClient, usuario: Usuario | null) {
 export function useEntrar() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (dados: { email: string; senha: string }) => (await api.post<Usuario>('/api/auth/entrar', dados)).data,
+    mutationFn: async (dados: { email: string; senha: string }) => {
+      await garantirCsrf()
+      return (await api.post<Usuario>('/api/auth/entrar', dados)).data
+    },
     onSuccess: (u) => definirSessao(qc, u),
   })
 }
@@ -38,17 +50,52 @@ export function useEntrar() {
 export function useCadastrar() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (dados: { nome: string; email: string; senha: string }) =>
-      (await api.post<Usuario>('/api/auth/cadastro', dados)).data,
-    onSuccess: (u) => definirSessao(qc, u),
+    mutationFn: async (dados: { nome: string; email: string; senha: string }) => {
+      await garantirCsrf()
+      return (await api.post<Usuario>('/api/auth/cadastro', dados)).data
+    },
+    onSuccess: (u) => {
+      // O visitante deste navegador virou a conta: a chave antiga não vale mais
+      try {
+        localStorage.removeItem(CHAVE_VISITANTE)
+      } catch {
+        // idem
+      }
+      definirSessao(qc, u)
+    },
   })
 }
 
+/** Credenciais do visitante deste navegador: assim quem volta continua com os mesmos dados, sem login. */
+const CHAVE_VISITANTE = 'handyplan-visitante'
+
+function visitanteSalvo(): { email: string; chave: string } | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_VISITANTE) ?? 'null')
+    return v && typeof v.email === 'string' && typeof v.chave === 'string' ? v : null
+  } catch {
+    return null
+  }
+}
+
+/** Entra como o visitante deste navegador (ou cria um, na primeira visita). */
 export function useEntrarComoVisitante() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async () => (await api.post<Usuario>('/api/auth/visitante')).data,
-    onSuccess: (u) => definirSessao(qc, u),
+    mutationFn: async () => {
+      await garantirCsrf()
+      return (await api.post<{ usuario: Usuario; chave: string | null }>('/api/auth/visitante', visitanteSalvo() ?? {})).data
+    },
+    onSuccess: ({ usuario, chave }) => {
+      if (chave) {
+        try {
+          localStorage.setItem(CHAVE_VISITANTE, JSON.stringify({ email: usuario.email, chave }))
+        } catch {
+          // sem localStorage, o visitante vale só enquanto durar a sessão
+        }
+      }
+      definirSessao(qc, usuario)
+    },
   })
 }
 

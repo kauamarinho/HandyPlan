@@ -22,6 +22,8 @@ public class Usuario {
     private String senhaHash;
     @Column(nullable = false)
     private boolean visitante;
+    /** Último login (ou retomada do visitante); visitantes sem acesso há 30 dias são apagados. */
+    private OffsetDateTime ultimoAcesso;
     @Column(nullable = false, length = 60)
     private String fusoHorario = "America/Sao_Paulo";
     @Column(nullable = false, updatable = false)
@@ -30,5 +32,6 @@ public class Usuario {
     @PrePersist
     void aoCriar() {
         if (criadoEm == null) criadoEm = OffsetDateTime.now();
+        if (ultimoAcesso == null) ultimoAcesso = criadoEm;
     }
 }

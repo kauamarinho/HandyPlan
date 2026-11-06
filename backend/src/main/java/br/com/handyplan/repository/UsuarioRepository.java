@@ -14,8 +14,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     boolean existsByEmail(String email);
 
-    /** Apaga contas de visitante antigas; tarefas, locais e mensagens caem junto (ON DELETE CASCADE). */
+    /** Apaga visitantes sem acesso desde {@code limite}; tarefas, locais e mensagens caem junto (ON DELETE CASCADE). */
     @Modifying
-    @Query(value = "DELETE FROM usuarios WHERE visitante = TRUE AND criado_em < :limite", nativeQuery = true)
-    int apagarVisitantesCriadosAntesDe(@Param("limite") OffsetDateTime limite);
+    @Query(value = "DELETE FROM usuarios WHERE visitante = TRUE AND COALESCE(ultimo_acesso, criado_em) < :limite", nativeQuery = true)
+    int apagarVisitantesSemAcessoDesde(@Param("limite") OffsetDateTime limite);
 }

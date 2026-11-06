@@ -1,4 +1,4 @@
-import { Check, LayoutGrid, Moon, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
+import { Check, LayoutGrid, Moon, PanelLeft, PanelTop, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Logo } from '../Logo'
 import { FormTarefa } from '../FormTarefa'
@@ -11,6 +11,9 @@ import { SeletorPaleta } from './SeletorPaleta'
 import { useUiStore } from '../../stores/uiStore'
 import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
 import { WIDGETS } from '../../widgets/registro'
+import { ModalLogin } from '../ModalLogin'
+import { useAparenciaStore } from '../../lib/aparencia'
+import { useCelular } from '../../lib/useCelular'
 
 const botao =
   'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900'
@@ -21,6 +24,10 @@ export function AppLayout() {
   const [novaGuia, setNovaGuia] = useState(false)
   const [escolherWidget, setEscolherWidget] = useState(false)
   const guia = guias.find((g) => g.id === ativa) ?? guias[0]
+  const navegacao = useAparenciaStore((s) => s.navegacao)
+  const celular = useCelular()
+  // No celular as abas ficam sempre em cima (a barra lateral não caberia)
+  const lateral = navegacao === 'lateral' && !celular
 
   // tema: classe "dark" no <html> (as variáveis de cor mudam em index.css)
   useEffect(() => {
@@ -33,17 +40,54 @@ export function AppLayout() {
     setEscolherWidget(false)
   }
 
-  return (
-    <div className="flex h-dvh flex-col overflow-hidden">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-slate-200 bg-white px-3 py-1.5 md:h-12 md:flex-nowrap md:py-0">
-        <Logo tamanho={24} className="shrink-0 [&>span:last-child]:hidden max-md:[&>span:last-child]:inline lg:[&>span:last-child]:inline" />
+  const alternarEstrutura = (
+    <button
+      type="button"
+      className={`${botao} max-md:hidden`}
+      onClick={() => useAparenciaStore.getState().definirNavegacao(lateral ? 'topo' : 'lateral')}
+      aria-label={lateral ? 'Mostrar as guias no topo' : 'Mostrar as guias numa barra lateral'}
+      title={lateral ? 'Guias no topo' : 'Guias na lateral'}
+    >
+      {lateral ? <PanelTop aria-hidden className="size-4" /> : <PanelLeft aria-hidden className="size-4" />}
+    </button>
+  )
 
-        <nav aria-label="Guias" className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
-          <AbasGuias />
-          <button type="button" onClick={() => setNovaGuia(true)} aria-label="Nova guia" title="Nova guia" className={botao}>
-            <Plus aria-hidden className="size-4" />
-          </button>
-        </nav>
+  return (
+    <div className="flex h-dvh overflow-hidden">
+      {lateral && (
+        <aside className="flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white">
+          <div className="flex h-12 shrink-0 items-center px-3">
+            <Logo tamanho={24} />
+          </div>
+          <nav aria-label="Guias" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+            <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">Guias</p>
+            <AbasGuias vertical />
+            <button
+              type="button"
+              onClick={() => setNovaGuia(true)}
+              className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            >
+              <Plus aria-hidden className="size-4" /> Nova guia
+            </button>
+          </nav>
+        </aside>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-slate-200 bg-white px-3 py-1.5 md:h-12 md:flex-nowrap md:py-0">
+        {lateral ? (
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{guia.nome}</h1>
+        ) : (
+          <>
+            <Logo tamanho={24} className="shrink-0 [&>span:last-child]:hidden max-md:[&>span:last-child]:inline lg:[&>span:last-child]:inline" />
+            <nav aria-label="Guias" className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
+              <AbasGuias />
+              <button type="button" onClick={() => setNovaGuia(true)} aria-label="Nova guia" title="Nova guia" className={botao}>
+                <Plus aria-hidden className="size-4" />
+              </button>
+            </nav>
+          </>
+        )}
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
           {editando ? (
@@ -67,6 +111,7 @@ export function AppLayout() {
                 <Plus aria-hidden className="size-4" />
                 <span className="hidden sm:inline">Nova tarefa</span>
               </button>
+              {alternarEstrutura}
               <SeletorPaleta className={botao} />
               <button type="button"
                 className={botao}
@@ -88,14 +133,16 @@ export function AppLayout() {
       <main className="min-h-0 flex-1 p-2 sm:p-3">
         <Painel />
       </main>
+      </div>
 
       <FormTarefa />
+      <ModalLogin />
       <ConfirmarExclusaoTarefa />
       <NovaGuia aberto={novaGuia} onFechar={() => setNovaGuia(false)} />
 
       <Modal aberto={escolherWidget} titulo="Adicionar widget" onFechar={() => setEscolherWidget(false)}>
         <ul className="space-y-2">
-          {(Object.keys(WIDGETS) as TipoWidget[]).map((tipo) => (
+          {(Object.keys(WIDGETS) as TipoWidget[]).filter((tipo) => tipo !== 'texto' && tipo !== 'imagem').map((tipo) => (
             <li key={tipo}>
               <button type="button"
                 onClick={() => adicionar(tipo)}

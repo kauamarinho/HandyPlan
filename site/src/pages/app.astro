@@ -1,0 +1,18 @@
+---
+// /app leva direto ao produto (o sistema de planejamento), que roda separado do site.
+const APP = import.meta.env.PUBLIC_APP_URL ?? 'http://localhost:8080'
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content={`0; url=${APP}`} />
+    <link rel="canonical" href={APP} />
+    <title>Abrindo o HandyPlan…</title>
+    <script is:inline define:vars={{ APP }}>location.replace(APP)</script>
+  </head>
+  <body style="background:#0d0e12;color:#ececf1;font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0">
+    <p>Abrindo o HandyPlan… <a href={APP} style="color:#8fb6ff">clique aqui</a> se nada acontecer.</p>
+  </body>
+</html>

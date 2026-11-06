@@ -1,5 +1,11 @@
 server:
   port: ${PORTA:8080}
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        max-age: 7d
+        same-site: lax
   mime-mappings:
     webmanifest: application/manifest+json   # manifesto do app instalável (PWA)
 

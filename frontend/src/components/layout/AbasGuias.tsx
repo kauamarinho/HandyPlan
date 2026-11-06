@@ -7,7 +7,7 @@ import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
  * Abas das guias: segure e arraste para mudar a ordem (ou Alt + setas no teclado).
  * O X vira um "Excluir?" na própria aba; um segundo clique confirma. Esc, clicar fora ou esperar cancela.
  */
-export function AbasGuias() {
+export function AbasGuias({ vertical = false }: { vertical?: boolean }) {
   const { guias, ativa, editando } = useGuiasStore()
   const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
   const [confirmando, setConfirmando] = useState<string | null>(null)
@@ -23,10 +23,10 @@ export function AbasGuias() {
   return (
     <Reorder.Group
       as="ul"
-      axis="x"
+      axis={vertical ? 'y' : 'x'}
       values={guias}
       onReorder={(nova: Guia[]) => useGuiasStore.getState().reordenarGuias(nova.map((g) => g.id))}
-      className="flex items-center gap-1"
+      className={vertical ? 'flex flex-col gap-0.5' : 'flex items-center gap-1'}
     >
       {guias.map((g) => {
         const ativo = g.id === ativaId
@@ -48,9 +48,11 @@ export function AbasGuias() {
                 arrastou.current = false
               }, 0)
             }}
-            whileDrag={{ scale: 1.06, zIndex: 10, boxShadow: '0 10px 24px -10px rgb(15 23 42 / 0.45)' }}
+            whileDrag={{ scale: vertical ? 1.03 : 1.06, zIndex: 10, boxShadow: '0 10px 24px -10px rgb(15 23 42 / 0.45)' }}
             transition={{ type: 'spring', stiffness: 600, damping: 40 }}
-            className={`group relative flex shrink-0 touch-pan-x select-none md:touch-pan-y items-center rounded-lg text-sm font-medium transition-colors ${
+            className={`group relative flex shrink-0 select-none items-center rounded-lg text-sm font-medium transition-colors ${
+              vertical ? 'w-full touch-pan-x' : 'touch-pan-x md:touch-pan-y'
+            } ${
               renomeando ? '' : 'cursor-grab active:cursor-grabbing'
             } ${
               // Pedindo confirmação, a aba fica avermelhada (translúcido: funciona no claro e no escuro)
@@ -69,20 +71,22 @@ export function AbasGuias() {
                 onChange={(e) => useGuiasStore.getState().renomearGuia(g.id, e.target.value)}
                 onBlur={(e) => !e.target.value.trim() && useGuiasStore.getState().renomearGuia(g.id, MODELOS[g.modelo].rotulo)}
                 size={Math.max(g.nome.length, 4)}
-                className="rounded-lg bg-transparent px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500"
+                className={`rounded-lg bg-transparent px-3 py-1.5 outline-none focus:ring-2 focus:ring-blue-500 ${vertical ? 'w-full min-w-0' : ''}`}
               />
             ) : (
               <button
                 type="button"
-                className="px-3 py-1.5"
+                className={vertical ? 'min-w-0 flex-1 truncate px-3 py-2 text-left' : 'px-3 py-1.5'}
                 title="Segure e arraste para mudar a ordem"
                 aria-current={ativo ? 'page' : undefined}
-                aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+                aria-keyshortcuts={vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight'}
                 onClick={() => !arrastou.current && useGuiasStore.getState().definirAtiva(g.id)}
                 onKeyDown={(e) => {
-                  if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return
+                  const antes = vertical ? 'ArrowUp' : 'ArrowLeft'
+                  const depois = vertical ? 'ArrowDown' : 'ArrowRight'
+                  if (!e.altKey || (e.key !== antes && e.key !== depois)) return
                   e.preventDefault()
-                  useGuiasStore.getState().moverGuia(g.id, e.key === 'ArrowLeft' ? -1 : 1)
+                  useGuiasStore.getState().moverGuia(g.id, e.key === antes ? -1 : 1)
                 }}
               >
                 {g.nome}

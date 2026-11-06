@@ -188,14 +188,14 @@ export type AcessorioId = keyof typeof ACESSORIOS
 
 /** Humor do Handy: muda olhos, boca e sobrancelhas (e, chorando, as lágrimas). valor = índice no shader. */
 export const EXPRESSOES = {
-  contente: { nome: 'Contente', emoji: '🙂', valor: 0 },
-  feliz: { nome: 'Feliz', emoji: '😄', valor: 1 },
-  triste: { nome: 'Triste', emoji: '😢', valor: 2 },
-  raiva: { nome: 'Com raiva', emoji: '😠', valor: 3 },
-  chorando: { nome: 'Chorando', emoji: '😭', valor: 4 },
-  surpreso: { nome: 'Surpreso', emoji: '😮', valor: 5 },
-  apaixonado: { nome: 'Apaixonado', emoji: '😍', valor: 6 },
-  sonolento: { nome: 'Sonolento', emoji: '😴', valor: 7 },
+  contente: { nome: 'Contente', valor: 0 },
+  feliz: { nome: 'Feliz', valor: 1 },
+  triste: { nome: 'Triste', valor: 2 },
+  raiva: { nome: 'Com raiva', valor: 3 },
+  chorando: { nome: 'Chorando', valor: 4 },
+  surpreso: { nome: 'Surpreso', valor: 5 },
+  apaixonado: { nome: 'Apaixonado', valor: 6 },
+  sonolento: { nome: 'Sonolento', valor: 7 },
 } as const
 export type ExpressaoId = keyof typeof EXPRESSOES
 
@@ -242,7 +242,12 @@ export function cssDoFundo(visual: VisualHandy, paleta: PaletaId): string {
   return f.tipo === 0 ? PALETAS[paleta].escala[600] : `linear-gradient(${f.a}, ${f.b})`
 }
 
+/** Onde ficam as abas das guias: no topo (padrão) ou numa barra lateral. */
+export type Navegacao = 'topo' | 'lateral'
+
 interface Estado {
+  navegacao: Navegacao
+  definirNavegacao: (n: Navegacao) => void
   paleta: PaletaId
   /** Uma superfície para cada modo: o botão de sol/lua alterna entre elas sem perder a escolha */
   superficieClara: SuperficieId
@@ -263,6 +268,8 @@ interface Estado {
 export const useAparenciaStore = create<Estado>()(
   persist(
     (set) => ({
+      navegacao: 'topo',
+      definirNavegacao: (navegacao) => set({ navegacao }),
       paleta: 'azul',
       superficieClara: 'branco',
       superficieEscura: 'preto',
@@ -295,6 +302,7 @@ export const useAparenciaStore = create<Estado>()(
           typeof v === 'string' && v in opcoes ? (v as T) : padrao
         return {
           ...atual,
+          navegacao: s.navegacao === 'lateral' ? 'lateral' : 'topo',
           paleta: valido(s.paleta, PALETAS, atual.paleta),
           superficieClara: valido(s.superficieClara, SUPERFICIES, atual.superficieClara),
           superficieEscura: valido(s.superficieEscura, SUPERFICIES, atual.superficieEscura),

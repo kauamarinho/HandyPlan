@@ -1,0 +1,23 @@
+---
+// Carinha de um humor do Handy em SVG (mesmo desenho do app, em src/lib/rostos.ts).
+import { ROSTOS } from '../lib/rostos'
+
+interface Props {
+  humor: string
+  tamanho?: number
+}
+const { humor, tamanho = 30 } = Astro.props
+const formas = ROSTOS[humor] ?? ROSTOS.contente
+const tracoDe = (p?: string) => (p && p !== 'currentColor' ? 'none' : undefined)
+---
+
+<svg viewBox="0 0 24 24" width={tamanho} height={tamanho} fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <circle cx="12" cy="12" r="10" />
+  {formas.map((f) =>
+    f.tipo === 'circle' ? (
+      <circle cx={f.cx} cy={f.cy} r={f.r} fill={f.preenchido ?? 'none'} stroke={tracoDe(f.preenchido)} />
+    ) : (
+      <path d={f.d} fill={f.preenchido ?? 'none'} stroke={tracoDe(f.preenchido)} />
+    ),
+  )}
+</svg>

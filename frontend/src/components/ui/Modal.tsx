@@ -35,7 +35,7 @@ export function Modal({ aberto, titulo, onFechar, children }: ModalProps) {
         className="relative flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-white shadow-xl sm:max-w-xl sm:rounded-3xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-          <h2 className="text-lg font-bold">{titulo}</h2>
+          <h2 className="font-serif text-2xl font-medium tracking-tight">{titulo}</h2>
           <button type="button" className="btn-ghost -mr-2" onClick={onFechar} aria-label="Fechar">
             <X aria-hidden className="size-4" />
           </button>

@@ -6,8 +6,8 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos'
-export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem'
+export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem'
 
 /** Posição e tamanho como fração do painel (0..1), sem encaixe em grade. */
 export interface Geometria {
@@ -90,6 +90,16 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     descricao: 'Páginas de notas com blocos, estilo Notion',
     widgets: [{ tipo: 'notas', x: 0, y: 0, w: 12, h: 12 }],
   },
+  texto: {
+    rotulo: 'Texto',
+    descricao: 'Uma página de texto livre, com várias fontes, tamanhos e cores',
+    widgets: [{ tipo: 'texto', x: 0, y: 0, w: 12, h: 12 }],
+  },
+  imagem: {
+    rotulo: 'Imagem',
+    descricao: 'Uma imagem sua: foto, quadro de metas, mapa, cronograma…',
+    widgets: [{ tipo: 'imagem', x: 0, y: 0, w: 12, h: 12 }],
+  },
   catalogo: {
     rotulo: 'Catálogo',
     descricao: 'Todos os widgets lado a lado, para comparar e padronizar o visual',
@@ -115,6 +125,27 @@ const doModelo = (modelo: ModeloId): WidgetPos[] =>
 const novaGuia = (nome: string, modelo: ModeloId): Guia => ({ id: novoId(), nome, modelo, widgets: doModelo(modelo) })
 
 export const LIMITE = { minW: 0.1, minH: 0.12 }
+
+/**
+ * Primeiro espaço vazio da guia (de cima para baixo, da esquerda para a direita) onde cabe um item de w x h
+ * células; se não couber, tenta tamanhos menores até 3 x 3. Devolve a geometria em frações, ou null.
+ */
+function espacoLivre(widgets: Geometria[], w: number, h: number): Geometria | null {
+  const ocupa = (x: number, y: number, cw: number, ch: number) =>
+    widgets.some((o) => {
+      const [ox, oy, ow, oh] = [o.x * COLS, o.y * LINHAS, o.w * COLS, o.h * LINHAS]
+      const folga = 0.05 // tolera arredondamentos das frações
+      return x < ox + ow - folga && x + cw > ox + folga && y < oy + oh - folga && y + ch > oy + folga
+    })
+  for (let cw = w, ch = h; cw >= 3 && ch >= 3; cw === ch ? (cw--, ch--) : cw > ch ? cw-- : ch--) {
+    for (let y = 0; y + ch <= LINHAS; y++) {
+      for (let x = 0; x + cw <= COLS; x++) {
+        if (!ocupa(x, y, cw, ch)) return { x: x / COLS, y: y / LINHAS, w: cw / COLS, h: ch / LINHAS }
+      }
+    }
+  }
+  return null
+}
 const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
 export type Tema = 'claro' | 'escuro'
@@ -174,17 +205,19 @@ export const useGuiasStore = create<Estado>()(
         adicionarWidget: (guiaId, tipo, w, h) => {
           const guia = get().guias.find((g) => g.id === guiaId)
           if (!guia) return
-          const wf = w / COLS
-          const hf = h / LINHAS
+          const vaga = espacoLivre(guia.widgets, w, h)
           const desloc = (guia.widgets.length % 6) * 0.03
-          const novo: WidgetPos = {
-            id: novoId(),
-            tipo,
-            w: wf,
-            h: hf,
-            x: entre(0.04 + desloc, 0, 1 - wf),
-            y: entre(0.04 + desloc, 0, 1 - hf),
-          }
+          const novo: WidgetPos = vaga
+            ? { id: novoId(), tipo, ...vaga }
+            : {
+                // Painel cheio: entra por cima, em cascata, para a pessoa arrastar
+                id: novoId(),
+                tipo,
+                w: w / COLS,
+                h: h / LINHAS,
+                x: entre(0.04 + desloc, 0, 1 - w / COLS),
+                y: entre(0.04 + desloc, 0, 1 - h / LINHAS),
+              }
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: [...g.widgets, novo] } : g)) }))
         },
         restaurarGuia: (guiaId) =>

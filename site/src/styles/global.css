@@ -1,0 +1,261 @@
+/*
+ * HandyPlan — site de apresentação.
+ * Fontes no estilo do Claude: Newsreader (serifa dos títulos) e DM Sans (texto, menus e rótulos).
+ * Visual do próprio produto: cartões arredondados, azul da marca, balões de conversa.
+ */
+:root {
+  --fundo: #0c0d11;
+  --fundo-2: #12131a;
+  --cartao: #171821;
+  --cartao-2: #1d1f2a;
+  --borda: #262836;
+  --borda-forte: #33364a;
+  --texto: #eeeef3;
+  --suave: #a0a3b5;
+  --apagado: #6a6d80;
+  --azul: #3b82f6;
+  --azul-forte: #2563eb;
+  --azul-claro: #93b9ff;
+  --amarelo: #f6d872;
+  --verde: #74e3ad;
+  --rosa: #ff8fc0;
+  --pessego: #ffb892;
+  --lilas: #b0a4ff;
+  --serifa: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --raio: 20px;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgb(59 130 246 / 0.12), transparent 60%),
+    radial-gradient(900px 500px at -10% 30%, rgb(176 164 255 / 0.06), transparent 60%),
+    var(--fundo);
+  color: var(--texto);
+  font-family: var(--sans);
+  font-size: 17px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--azul);
+  color: #fff;
+}
+
+.conteudo {
+  width: min(1080px, 100% - 32px);
+  margin-inline: auto;
+}
+
+/* ---------- rótulos (sans, sem cara de terminal) ---------- */
+.rotulo {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--suave);
+}
+.rotulo.azul {
+  color: var(--azul-claro);
+}
+.numero {
+  font-family: var(--serifa);
+  font-style: italic;
+  font-size: 22px;
+  color: var(--apagado);
+}
+
+/* ---------- títulos ---------- */
+.titulo {
+  font-family: var(--serifa);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.titulo em {
+  font-style: italic;
+  color: var(--azul-claro);
+}
+.titulo-gigante {
+  font-size: clamp(54px, 9.5vw, 120px);
+}
+.titulo-secao {
+  font-size: clamp(42px, 6.5vw, 80px);
+}
+
+.paragrafo {
+  color: var(--suave);
+  max-width: 560px;
+  font-size: 18px;
+}
+.paragrafo strong {
+  color: var(--texto);
+  font-weight: 500;
+}
+
+/* ---------- botões em pílula ---------- */
+.botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--borda-forte);
+  color: var(--texto);
+  background: rgb(255 255 255 / 0.02);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.botao:hover {
+  border-color: var(--suave);
+  transform: translateY(-1px);
+}
+.botao.cheio {
+  background: var(--azul-forte);
+  border-color: var(--azul-forte);
+  color: #fff;
+  box-shadow: 0 10px 30px -12px rgb(37 99 235 / 0.8);
+}
+.botao.cheio:hover {
+  background: var(--azul);
+}
+.botao.pequeno {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.botao:focus-visible {
+  outline: 2px solid var(--azul-claro);
+  outline-offset: 3px;
+}
+
+/* ---------- cabeçalho de seção ---------- */
+.cabecalho-secao {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px solid var(--borda);
+  padding-top: 14px;
+  margin-bottom: 36px;
+}
+
+/* ---------- cartões ---------- */
+.cartao {
+  background: linear-gradient(180deg, var(--cartao-2), var(--cartao));
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: 0 20px 50px -30px rgb(0 0 0 / 0.8);
+}
+.cartao-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--suave);
+}
+.cartao-topo .bolinha {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--azul);
+}
+
+/* ---------- faixas de texto em movimento ---------- */
+.faixa {
+  overflow: hidden;
+  border-block: 1px solid var(--borda);
+  white-space: nowrap;
+  user-select: none;
+}
+.faixa-trilho {
+  display: inline-flex;
+  align-items: center;
+  gap: 44px;
+  padding-block: 10px;
+  animation: deslizar var(--duracao, 40s) linear infinite;
+}
+.faixa.contrario .faixa-trilho {
+  animation-direction: reverse;
+}
+.faixa span {
+  font-family: var(--serifa);
+  font-weight: 600;
+  font-size: clamp(52px, 8.5vw, 112px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.faixa .contorno {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--borda-forte);
+  font-style: italic;
+}
+.faixa .ponto {
+  width: 0.18em;
+  height: 0.18em;
+  border-radius: 999px;
+  background: var(--azul);
+  font-size: clamp(52px, 8.5vw, 112px);
+}
+@keyframes deslizar {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- entrada ao rolar ---------- */
+[data-revelar] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--atraso, 0s);
+}
+[data-revelar].visivel {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faixa-trilho {
+    animation: none;
+  }
+  [data-revelar] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

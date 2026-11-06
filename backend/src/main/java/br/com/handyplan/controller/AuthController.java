@@ -4,6 +4,8 @@ import br.com.handyplan.domain.Usuario;
 import br.com.handyplan.dto.CadastroRequest;
 import br.com.handyplan.dto.EntrarRequest;
 import br.com.handyplan.dto.UsuarioResponse;
+import br.com.handyplan.dto.VisitanteRequest;
+import br.com.handyplan.dto.VisitanteResponse;
 import br.com.handyplan.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,6 +33,11 @@ public class AuthController {
     @PostMapping("/cadastro")
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioResponse cadastrar(@Valid @RequestBody CadastroRequest req, HttpServletRequest http, HttpServletResponse res) {
+        // Quem está como visitante não perde nada: a conta de visitante vira a conta nova
+        var atual = SecurityContextHolder.getContext().getAuthentication();
+        if (atual != null && atual.getPrincipal() instanceof br.com.handyplan.security.UsuarioAutenticado u) {
+            return logar(auth.converterVisitante(u.getId(), req), http, res);
+        }
         return logar(auth.cadastrar(req), http, res);
     }
 
@@ -39,9 +46,11 @@ public class AuthController {
         return logar(auth.entrar(req), http, res);
     }
 
+    /** Sem corpo (ou com credenciais inválidas) cria um visitante novo; com e-mail e chave, retoma o do navegador. */
     @PostMapping("/visitante")
-    public UsuarioResponse visitante(HttpServletRequest http, HttpServletResponse res) {
-        return logar(auth.criarVisitante(), http, res);
+    public VisitanteResponse visitante(@RequestBody(required = false) VisitanteRequest req, HttpServletRequest http, HttpServletResponse res) {
+        AuthService.Visitante v = auth.entrarComoVisitante(req == null ? null : req.email(), req == null ? null : req.chave());
+        return new VisitanteResponse(logar(v.usuario(), http, res), v.chave());
     }
 
     /** Grava a autenticação na sessão, trocando o id da sessão (evita session fixation). */

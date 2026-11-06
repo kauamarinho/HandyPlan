@@ -1,53 +1,91 @@
 import * as Popover from '@radix-ui/react-popover'
-import { LogOut } from 'lucide-react'
+import { LogIn, LogOut, UserPlus, UserRound } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSair, useSessao } from '../../api/useAuth'
+import { useUiStore } from '../../stores/uiStore'
 import { Botao } from '../ui/Botao'
-import { Selo } from '../ui/Selo'
 
-/** Avatar com a inicial; abre nome, e-mail e o botão de sair. */
-export function MenuUsuario() {
+/**
+ * Ícone do usuário. Visitante (sem login): oferece Entrar ou Criar conta, que abrem a janela de login.
+ * Com conta: mostra nome, e-mail e Sair.
+ */
+export function MenuUsuario({ className = '' }: { className?: string }) {
   const { data: usuario } = useSessao()
   const sair = useSair()
+  const abrirLogin = useUiStore((s) => s.abrirLogin)
+  const [aberto, setAberto] = useState(false)
   if (!usuario) return null
+  const visitante = usuario.visitante
   const inicial = usuario.nome.trim().charAt(0).toUpperCase() || '?'
 
+  function abrir(m: 'entrar' | 'cadastro') {
+    setAberto(false)
+    abrirLogin(m)
+  }
+
   return (
-    <Popover.Root>
+    <Popover.Root open={aberto} onOpenChange={setAberto}>
       <Popover.Trigger
-        aria-label={`Conta de ${usuario.nome}`}
-        className="ml-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white ring-2 ring-transparent transition hover:ring-brand-200 focus-visible:outline-none focus-visible:ring-brand-500 data-[state=open]:ring-brand-200"
+        aria-label={visitante ? 'Entrar ou criar conta' : `Conta de ${usuario.nome}`}
+        title={visitante ? 'Entrar' : usuario.nome}
+        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ring-2 ring-transparent transition focus-visible:outline-none focus-visible:ring-brand-500 ${
+          visitante
+            ? 'bg-slate-100 text-slate-600 hover:ring-slate-200 data-[state=open]:ring-slate-200'
+            : 'bg-brand-600 text-[#ffffff] hover:ring-brand-200 data-[state=open]:ring-brand-200'
+        } ${className}`}
       >
-        {inicial}
+        {visitante ? <UserRound aria-hidden className="size-4" /> : inicial}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           align="end"
           sideOffset={8}
+          collisionPadding={12}
           className="surgir z-[60] w-64 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/10"
         >
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-600 font-semibold text-white">{inicial}</span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{usuario.nome}</p>
-              {usuario.visitante ? (
-                <Selo tom="alerta" className="mt-1">
-                  Visitante · apagado em 24 h
-                </Selo>
-              ) : (
-                <p className="truncate text-xs text-slate-500">{usuario.email}</p>
-              )}
-            </div>
-          </div>
-          <Botao
-            variante="secundario"
-            className="mt-4 w-full"
-            icone={<LogOut />}
-            carregando={sair.isPending}
-            onClick={() => sair.mutate(undefined, { onError: () => toast.message('Sessão encerrada') })}
-          >
-            Sair
-          </Botao>
+          {visitante ? (
+            <>
+              <p className="text-sm font-semibold">Você está sem login</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Tudo fica salvo neste navegador. Entre ou crie uma conta para ver o seu planejamento em qualquer aparelho.
+              </p>
+              <div className="mt-4 space-y-2">
+                <Botao className="w-full" icone={<LogIn />} onClick={() => abrir('entrar')}>
+                  Entrar
+                </Botao>
+                <Botao variante="secundario" className="w-full" icone={<UserPlus />} onClick={() => abrir('cadastro')}>
+                  Criar conta
+                </Botao>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-600 font-semibold text-[#ffffff]">{inicial}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{usuario.nome}</p>
+                  <p className="truncate text-xs text-slate-500">{usuario.email}</p>
+                </div>
+              </div>
+              <Botao
+                variante="secundario"
+                className="mt-4 w-full"
+                icone={<LogOut />}
+                carregando={sair.isPending}
+                onClick={() =>
+                  sair.mutate(undefined, {
+                    onSettled: () => {
+                      setAberto(false)
+                      toast.message('Você saiu da conta')
+                    },
+                  })
+                }
+              >
+                Sair
+              </Botao>
+            </>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type ReactNode } from 'react'
-import { Calendar, CalendarDays, CalendarClock, CalendarRange, FileText, Hand, ListChecks, ListTodo, SquareCheck, Trophy } from 'lucide-react'
+import { Calendar, CalendarDays, CalendarClock, CalendarRange, FileText, Hand, ListChecks, ListTodo, SquareCheck, Trophy, Type, Image as ImageIcon } from 'lucide-react'
 import { Calendario } from './Calendario'
 import { Semana } from './Semana'
 import { TarefasDiarias } from './TarefasDiarias'
@@ -7,6 +7,8 @@ import { TarefasSemanais } from './TarefasSemanais'
 import { ListaTarefas } from './ListaTarefas'
 import { AtividadesMaisFeitas, DiasMaisAtivos } from './Atividades'
 import { Eventos } from './Eventos'
+import { Texto } from './Texto'
+import { Imagem } from './Imagem'
 import type { TipoWidget } from '../stores/guiasStore'
 
 // O editor de anotações é a parte mais pesada do app: só carrega quando a guia abre.
@@ -21,7 +23,8 @@ export interface DefinicaoWidget {
   /** Tamanho sugerido ao adicionar (em células da grade) */
   w: number
   h: number
-  Componente: ComponentType<{ className?: string }>
+  /** widgetId: widgets com conteúdo próprio por instância (ex.: Texto) */
+  Componente: ComponentType<{ className?: string; widgetId?: string }>
 }
 
 export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
@@ -34,5 +37,7 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o agente de planejamento, em 3D', w: 6, h: 10, Componente: HandyChat },
   eventos: { titulo: 'Eventos', icone: <CalendarClock />, descricao: 'Compromissos de hoje e os próximos', w: 4, h: 6, Componente: Eventos },
   notas: { titulo: 'Anotações', icone: <FileText />, descricao: 'Páginas de notas em blocos, estilo Notion', w: 8, h: 8, Componente: Notas },
+  texto: { titulo: 'Texto', icone: <Type />, descricao: 'Texto livre com várias fontes, tamanhos e cores', w: 4, h: 4, Componente: Texto },
+  imagem: { titulo: 'Imagem', icone: <ImageIcon />, descricao: 'Uma imagem sua, salva no navegador', w: 6, h: 6, Componente: Imagem },
   tarefas: { titulo: 'Todas as tarefas', icone: <ListChecks />, descricao: 'Lista completa com filtro de status', w: 6, h: 6, Componente: ListaTarefas },
 }
