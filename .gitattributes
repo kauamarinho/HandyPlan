@@ -1,2 +1,11 @@
 /backend/mvnw text eol=lf
 *.cmd text eol=crlf
+
+# Barra de linguagens do GitHub: o código do projeto é TypeScript, Java e CSS.
+# Os arquivos abaixo continuam necessários (build, Docker, banco, entrada do Vite), mas não entram na contagem.
+/backend/mvnw linguist-vendored
+/backend/mvnw.cmd linguist-vendored
+Dockerfile linguist-detectable=false
+*.sql linguist-detectable=false
+*.html linguist-detectable=false
+/backend/src/test/resources/** linguist-vendored
