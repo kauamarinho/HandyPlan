@@ -2,7 +2,7 @@ export type EstadoHandy = 'parado' | 'pensando' | 'feliz' | 'agendou' | 'entrada
 
 interface Props {
   estado?: EstadoHandy
-  /** Marca: o Handy sobre um quadrado arredondado na cor de destaque, sem sombra (logotipo). */
+  /** Marca: só a ilustração, sem fundo nem sombra (logotipo). A altura vem de fora (style/className). */
   marca?: boolean
   className?: string
   style?: React.CSSProperties
@@ -16,11 +16,7 @@ interface Props {
  */
 export function HandyFlat({ estado = 'parado', marca = false, className = '', style, onClick }: Props) {
   if (marca)
-    return (
-      <span role="img" aria-label="Handy" style={style} className={`inline-flex items-center justify-center rounded-[28%] bg-brand-600 ${className}`}>
-        <img src="/handy-256.png" alt="" draggable={false} className="h-[78%] w-auto select-none" />
-      </span>
-    )
+    return <img src="/handy-256.png" alt="Handy" draggable={false} style={style} className={`select-none object-contain ${className}`} />
 
   const conteudo = (
     <>

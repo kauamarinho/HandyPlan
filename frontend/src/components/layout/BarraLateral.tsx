@@ -80,7 +80,7 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
           title={recolhida ? t('expandir') : undefined}
           className="flex items-center gap-2.5 rounded-md"
         >
-          <LogoIcone tamanho={32} />
+          <LogoIcone tamanho={38} />
           {!recolhida && <span className="font-serif text-[1.75rem] leading-none text-slate-900">Handy</span>}
         </button>
       </div>

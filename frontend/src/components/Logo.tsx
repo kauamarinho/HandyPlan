@@ -8,9 +8,9 @@ interface LogoProps {
   className?: string
 }
 
-/** A marca do Handy: a ilustração sobre um quadrado arredondado na cor de destaque. */
+/** A marca do Handy: a ilustração sem fundo. "tamanho" é a altura, em px. */
 export function LogoIcone({ tamanho = 32 }: { tamanho?: number }) {
-  return <HandyFlat marca className="shrink-0" style={{ width: tamanho, height: tamanho }} />
+  return <HandyFlat marca className="w-auto shrink-0" style={{ height: tamanho }} />
 }
 
 export function Logo({ tamanho = 32, somenteIcone = false, className = '' }: LogoProps) {
