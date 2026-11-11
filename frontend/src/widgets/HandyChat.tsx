@@ -1,7 +1,8 @@
-import { Check, CheckCheck, Eraser, Hand, Headphones, Mic, Square, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUp, Check, CheckCheck, Eraser, Hand, Headphones, Mic, Square, Volume2, VolumeX } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Widget, BotaoIcone } from '../components/Widget'
-import { Handy3D, type EstadoHandy } from '../components/Handy3D'
+import { HandyFlat, type EstadoHandy } from '../components/HandyFlat'
+import { cssDoFundo, useAparenciaStore } from '../lib/aparencia'
 import { PersonalizarHandy } from '../components/PersonalizarHandy'
 import { useEnviarAoAgente, useLimparAgente, useMensagensAgente } from '../api/useAgente'
 import { formatarHora, mesmoDia, somarDias } from '../lib/datas'
@@ -11,7 +12,7 @@ import { falar, pararDeFalar, suportaFalar, suportaOuvir, useOuvir, useVozStore 
 const SUGESTOES = ['Organize a minha semana', 'O que eu tenho hoje?', 'Onde tenho tempo livre esta semana?', 'Marca academia amanhã às 7h']
 
 /** Chat com o Handy, o agente de planejamento semanal, com o personagem 3D reagindo à conversa. */
-export function HandyChat({ className = '' }: { className?: string }) {
+export function HandyChat({ className = '', amplo = false }: { className?: string; /** Tela cheia (aba Handy): o palco do mascote ganha mais altura */ amplo?: boolean }) {
   const { data: mensagens = [] } = useMensagensAgente()
   const enviar = useEnviarAoAgente()
   const limpar = useLimparAgente()
@@ -80,6 +81,8 @@ export function HandyChat({ className = '' }: { className?: string }) {
   }
 
   const vazio = mensagens.length === 0 && !pendente && !erro
+  const visual = useAparenciaStore((s) => s.handy)
+  const paleta = useAparenciaStore((s) => s.paleta)
 
   return (
     <Widget
@@ -132,8 +135,10 @@ export function HandyChat({ className = '' }: { className?: string }) {
         </>
       }
     >
-      <div className="relative mb-2 min-h-32 shrink-0 basis-[42%] overflow-hidden rounded-xl">
-        <Handy3D estado={estado} onClick={() => !enviar.isPending && reagir('feliz', 1400)} className="absolute inset-0 size-full" />
+      <div className={`relative mb-3 min-h-32 shrink-0 overflow-hidden rounded-2xl ring-1 ring-inset ring-black/5 ${amplo ? 'basis-[46%]' : 'basis-[42%]'}`}>
+        <div className="absolute inset-0 flex items-end justify-center" style={{ background: cssDoFundo(visual, paleta) }}>
+          <HandyFlat estado={estado} onClick={() => !enviar.isPending && reagir('feliz', 1400)} className="h-[92%] max-h-80" />
+        </div>
         <PersonalizarHandy />
         {(voz.ouvindo || falando) && (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
@@ -164,17 +169,17 @@ export function HandyChat({ className = '' }: { className?: string }) {
         )}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-2" aria-live="polite">
+      <div className="min-h-0 flex-1 overflow-y-auto px-1" aria-live="polite">
         {vazio && (
           <>
             <Balao deUsuario={false} comCauda texto="Oi! Eu sou o Handy." hora={abertoEm} />
             <Balao deUsuario={false} comCauda={false} texto="Posso ver a sua agenda e planejar a semana com você. Por onde começamos?" hora={abertoEm} />
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-3 flex flex-wrap gap-2">
               {SUGESTOES.map((s) => (
                 <button type="button"
                   key={s}
                   onClick={() => mandar(s)}
-                  className="rounded-full border border-slate-200 px-3 py-1 text-xs text-slate-700 transition hover:border-blue-500 hover:bg-blue-50"
+                  className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
                 >
                   {s}
                 </button>
@@ -215,7 +220,7 @@ export function HandyChat({ className = '' }: { className?: string }) {
         {!vazio && <div ref={fim} />}
       </div>
 
-      <form onSubmit={aoEnviar} className="mt-2 flex items-end gap-2">
+      <form onSubmit={aoEnviar} className="mt-2 flex items-end gap-2 rounded-[22px] border border-slate-300 bg-white p-1.5 transition-colors focus-within:border-brand-500">
         {suportaOuvir && (
           <button
             type="button"
@@ -245,10 +250,10 @@ export function HandyChat({ className = '' }: { className?: string }) {
             }
           }}
           placeholder={voz.ouvindo ? voz.parcial || 'Ouvindo…' : suportaOuvir ? 'Escreva ou toque no microfone…' : 'Fale com o Handy…'}
-          className="input max-h-24 min-h-10 flex-1 resize-none py-2"
+          className="max-h-24 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400"
         />
-        <button type="submit" className="btn-primary h-10 px-4 py-0" disabled={enviar.isPending || !texto.trim()}>
-          Enviar
+        <button type="submit" aria-label="Enviar" title="Enviar" className="btn-primary size-10 shrink-0 rounded-full p-0" disabled={enviar.isPending || !texto.trim()}>
+          <ArrowUp aria-hidden className="size-5" />
         </button>
       </form>
     </Widget>
@@ -271,11 +276,11 @@ function SeparadorDia({ data }: { data: Date }) {
 
 function Balao(props: { deUsuario: boolean; comCauda: boolean; texto: string; hora: string; entregue?: boolean }) {
   const { deUsuario, comCauda, texto, hora, entregue } = props
-  const cauda = !comCauda ? '' : deUsuario ? 'balao-cauda-enviada rounded-tr-none' : 'balao-cauda-recebida rounded-tl-none'
+  const cauda = !comCauda ? '' : deUsuario ? 'rounded-br-md' : 'rounded-bl-md'
   return (
     <div className={`flex ${deUsuario ? 'justify-end' : 'justify-start'} ${comCauda ? 'mt-2' : 'mt-0.5'}`}>
       <div
-        className={`relative max-w-[85%] rounded-lg px-2.5 py-1.5 text-sm shadow-sm ${cauda} ${
+        className={`relative max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-[1.375rem] ${cauda} ${
           deUsuario ? 'bg-blue-600 text-[#ffffff]' : 'bg-slate-100'
         }`}
       >
@@ -298,7 +303,7 @@ function Balao(props: { deUsuario: boolean; comCauda: boolean; texto: string; ho
 function Digitando() {
   return (
     <div className="mt-2 flex justify-start">
-      <div role="status" aria-label="O Handy está digitando" className="balao-cauda-recebida relative rounded-lg rounded-tl-none bg-slate-100 px-3 py-2.5 shadow-sm">
+      <div role="status" aria-label="O Handy está digitando" className="relative rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-3">
         <div aria-hidden className="digitando flex gap-1">
           <span className="size-1.5 rounded-full bg-slate-500" />
           <span className="size-1.5 rounded-full bg-slate-500" />

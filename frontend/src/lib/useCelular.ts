@@ -14,3 +14,16 @@ export function useCelular(): boolean {
     () => false,
   )
 }
+
+/** Acompanha uma media query qualquer (ex.: '(min-width: 1024px)'). */
+export function useMidia(consulta: string): boolean {
+  return useSyncExternalStore(
+    (avisar) => {
+      const m = matchMedia(consulta)
+      m.addEventListener('change', avisar)
+      return () => m.removeEventListener('change', avisar)
+    },
+    () => matchMedia(consulta).matches,
+    () => false,
+  )
+}

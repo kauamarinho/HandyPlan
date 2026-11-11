@@ -22,7 +22,7 @@ export function Widget({ icone, titulo, subtitulo, acao, rodape, className = '',
     <section className={`card flex min-h-0 flex-col overflow-hidden ${className}`}>
       <header className="flex items-start justify-between gap-2 px-4 pb-2 pt-3.5">
         <div className="min-w-0">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <h2 className="flex items-center gap-2 font-serif text-[1.0625rem] leading-6">
             <span aria-hidden className="flex size-5 items-center justify-center text-slate-500 [&>svg]:size-4">
               {icone}
             </span>

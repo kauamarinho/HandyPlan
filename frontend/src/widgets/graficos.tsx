@@ -1,5 +1,5 @@
 import { ChartBar, ChartColumn, ChartLine, ChartPie, Radar } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Selecao } from '../components/ui/Selecao'
@@ -60,7 +60,7 @@ export function SeletorGrafico({ widget }: { widget: Widget }) {
   )
 }
 
-function useCores() {
+export function useCores() {
   const conjunto = useAparenciaStore((s) => s.coresWidgets)
   const paleta = useAparenciaStore((s) => s.paleta)
   const cores = coresDoConjunto(conjunto, paleta)
@@ -96,70 +96,105 @@ export function Grafico({ tipo, itens, legenda }: { tipo: TipoGrafico; itens: It
 
 const maiorDe = (itens: Item[]) => Math.max(1, ...itens.map((i) => i.valor))
 
-function Colunas({ itens }: { itens: Item[] }) {
-  const cor = useCores()
-  const maior = maiorDe(itens)
+/** Eixo com teto "redondo" e quatro faixas: as marcas vão do teto até zero. */
+export function escala(maior: number) {
+  const passo = Math.max(1, Math.ceil(maior / 4))
+  return { teto: passo * 4, marcas: [4, 3, 2, 1, 0].map((k) => k * passo) }
+}
+
+/**
+ * Plano cartesiano dos gráficos de colunas e de linha: rótulos do eixo à esquerda, grade fina
+ * (a linha do zero é a mais forte) e os nomes das categorias embaixo. As marcas entram como filhos.
+ */
+export function Plano({ itens, marcas, formatar = String, children }: { itens: Item[]; marcas: number[]; formatar?: (v: number) => string; children: ReactNode }) {
   return (
-    <>
-      <div className="flex min-h-0 flex-1 items-stretch gap-2 border-b border-slate-200 pt-5">
-        {itens.map((b, i) => (
-          <div key={b.chave} className="flex min-w-0 flex-1 flex-col justify-end">
-            <span className="mb-0.5 text-center text-xs font-semibold tabular-nums text-slate-700">{b.valor}</span>
+    <div className="flex min-h-0 flex-1 gap-2.5 pt-2">
+      <div className="flex shrink-0 flex-col justify-between pb-6 text-right text-[11px] tabular-nums text-slate-500">
+        {marcas.map((m) => (
+          <span key={m} className="flex h-0 items-center justify-end">
+            {formatar(m)}
+          </span>
+        ))}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative min-h-0 flex-1">
+          <div className="absolute inset-0 flex flex-col justify-between">
+            {marcas.map((m, i) => (
+              <span key={m} className={`h-px ${i === marcas.length - 1 ? 'bg-slate-400' : 'bg-slate-200'}`} />
+            ))}
+          </div>
+          {children}
+        </div>
+        <div className="flex h-6 gap-2 px-1 pt-1.5">
+          {itens.map((b) => (
+            <span key={b.chave} className="min-w-0 flex-1 truncate text-center text-[11px] leading-none text-slate-500">
+              {b.rotulo}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Colunas({ itens }: { itens: Item[] }) {
+  const cor = useCores()
+  const { teto, marcas } = escala(maiorDe(itens))
+  return (
+    <Plano itens={itens} marcas={marcas}>
+      <div className="absolute inset-0 flex items-end gap-2 px-1">
+        {itens.map((b) => (
+          <div key={b.chave} title={`${b.nome}: ${b.valor}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
             <div
-              className="mx-auto w-full max-w-10 rounded-t-md transition-[height] duration-500"
-              style={{ backgroundColor: cor(i), height: b.valor > 0 ? `calc(${(b.valor / maior) * 100}% - 1.25rem)` : 0, minHeight: b.valor > 0 ? 4 : 0 }}
+              className="w-full max-w-7 rounded-t-[4px] transition-[height] duration-500"
+              style={{ backgroundColor: cor(0), height: `${(b.valor / teto) * 100}%`, minHeight: b.valor > 0 ? 3 : 0 }}
             />
           </div>
         ))}
       </div>
-      <Rotulos itens={itens} />
-    </>
+    </Plano>
   )
 }
 
-function Rotulos({ itens }: { itens: Item[] }) {
-  return (
-    <div className="flex gap-2 pt-1">
-      {itens.map((b) => (
-        <span key={b.chave} className="min-w-0 flex-1 truncate text-center text-[11px] text-slate-500">
-          {b.rotulo}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function Barras({ itens }: { itens: Item[] }) {
+/** Barras deitadas: nomes à esquerda, todas saindo da mesma linha de base, com o valor na ponta. */
+export function Barras({ itens, formatar = String }: { itens: Item[]; formatar?: (v: number) => string }) {
   const cor = useCores()
   const maior = maiorDe(itens)
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-center gap-2 py-1">
-      {itens.map((b, i) => (
-        <div key={b.chave} className="flex items-center gap-2">
-          <span className="w-24 shrink-0 truncate text-right text-xs text-slate-600">{b.rotulo}</span>
-          <div className="h-4 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(b.valor / maior) * 100}%`, backgroundColor: cor(i) }} />
-          </div>
-          <span className="w-7 shrink-0 text-xs font-semibold tabular-nums text-slate-700">{b.valor}</span>
-        </div>
-      ))}
+    <div className="flex min-h-0 flex-1 flex-col justify-center py-1">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5">
+        {itens.map((b) => (
+          <Fragment key={b.chave}>
+            <span className="max-w-28 truncate text-right text-xs text-slate-600">{b.rotulo}</span>
+            <div className="flex min-w-0 items-center gap-2 border-l border-slate-400 py-[5px]">
+              <div
+                className="h-4 rounded-r-[4px] transition-[width] duration-500"
+                style={{ width: `${(b.valor / maior) * 82}%`, minWidth: b.valor > 0 ? 3 : 0, backgroundColor: cor(0) }}
+              />
+              <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-900">{formatar(b.valor)}</span>
+            </div>
+          </Fragment>
+        ))}
+      </div>
     </div>
   )
 }
 
-function Rosca({ itens }: { itens: Item[] }) {
+/** Rosca fina com o total no centro; a legenda traz o valor e a fatia de cada item. */
+export function Rosca({ itens, formatar = String }: { itens: Item[]; formatar?: (v: number) => string }) {
   const cor = useCores()
   const total = itens.reduce((a, b) => a + b.valor, 0) || 1
   let acumulado = 0
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center gap-6">
-      <div className="relative aspect-square h-full max-h-56 min-h-24">
+      <div className="relative aspect-square h-full max-h-44 min-h-24 shrink-0">
         <svg aria-hidden="true" viewBox="0 0 42 42" className="size-full -rotate-90">
-          <circle cx="21" cy="21" r="15.915" fill="none" strokeWidth="6" className="stroke-slate-100" />
+          <circle cx="21" cy="21" r="15.915" fill="none" strokeWidth="4.5" className="stroke-slate-100" />
           {itens.map((b, i) => {
             const pct = (b.valor / total) * 100
             const inicio = acumulado
             acumulado += pct
+            const arco = Math.max(pct - 0.8, 0)
             return (
               <circle
                 key={b.chave}
@@ -168,8 +203,8 @@ function Rosca({ itens }: { itens: Item[] }) {
                 r="15.915"
                 fill="none"
                 stroke={cor(i)}
-                strokeWidth="6"
-                strokeDasharray={`${Math.max(pct - 0.6, 0)} ${100 - Math.max(pct - 0.6, 0)}`}
+                strokeWidth="4.5"
+                strokeDasharray={`${arco} ${100 - arco}`}
                 strokeDashoffset={-inicio}
                 className="transition-all duration-500"
               />
@@ -177,16 +212,17 @@ function Rosca({ itens }: { itens: Item[] }) {
           })}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xl font-bold tabular-nums">{total}</span>
-          <span className="text-[10px] text-slate-500">no total</span>
+          <span className="text-xl font-semibold tabular-nums tracking-tight">{formatar(total)}</span>
+          <span className="text-[11px] text-slate-500">Total</span>
         </div>
       </div>
-      <ul className="min-w-0 space-y-1">
+      <ul className="min-w-0 max-w-64 flex-1 divide-y divide-slate-200">
         {itens.map((b, i) => (
-          <li key={b.chave} className="flex items-center gap-2 text-xs">
-            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: cor(i) }} />
-            <span className="min-w-0 truncate text-slate-600">{b.rotulo}</span>
-            <span className="ml-auto pl-2 font-semibold tabular-nums">{Math.round((b.valor / total) * 100)}%</span>
+          <li key={b.chave} className="flex items-center gap-2.5 py-1.5 text-xs">
+            <span className="size-2 shrink-0 rounded-[3px]" style={{ backgroundColor: cor(i) }} />
+            <span className="min-w-0 flex-1 truncate text-slate-700">{b.rotulo}</span>
+            <span className="font-semibold tabular-nums">{formatar(b.valor)}</span>
+            <span className="w-9 text-right tabular-nums text-slate-500">{Math.round((b.valor / total) * 100)}%</span>
           </li>
         ))}
       </ul>
@@ -194,41 +230,33 @@ function Rosca({ itens }: { itens: Item[] }) {
   )
 }
 
-function Linha({ itens }: { itens: Item[] }) {
-  const maior = maiorDe(itens)
+/**
+ * Linha fina com um ponto no último valor. "anterior" desenha uma segunda série em cinza
+ * (o período de comparação), sempre atrás da principal.
+ */
+export function Linha({ itens, anterior, formatar }: { itens: Item[]; anterior?: number[]; formatar?: (v: number) => string }) {
+  const cor = useCores()
+  const { teto, marcas } = escala(Math.max(maiorDe(itens), ...(anterior ?? [])))
   const n = itens.length
-  const ponto = (i: number, v: number) => [n === 1 ? 50 : 4 + (i / (n - 1)) * 92, 92 - (v / maior) * 78] as const
-  const pontos = itens.map((b, i) => ponto(i, b.valor))
-  const linha = pontos.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ')
-  const area = `${linha} L${pontos[n - 1][0]},100 L${pontos[0][0]},100 Z`
+  // os pontos ficam no centro de cada coluna de rótulo
+  const x = (i: number) => ((i + 0.5) / n) * 100
+  const y = (v: number) => 100 - (v / teto) * 100
+  const caminho = (valores: number[]) => valores.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(' ')
+  const ultimo = itens[n - 1]
   return (
-    <>
-      <div className="relative min-h-0 flex-1 border-b border-slate-200">
-        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-          <defs>
-            <linearGradient id="grafico-area" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--color-brand-500)" stopOpacity="0.35" />
-              <stop offset="1" stopColor="var(--color-brand-500)" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <path d={area} fill="url(#grafico-area)" />
-          <path d={linha} fill="none" stroke="var(--color-brand-600)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-        </svg>
-        {pontos.map(([x, y], i) => (
-          <span key={itens[i].chave} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
-            <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 text-[11px] font-semibold tabular-nums text-slate-700">{itens[i].valor}</span>
-            <span className="block size-2.5 rounded-full border-2 border-white bg-brand-600 shadow" />
-          </span>
-        ))}
-      </div>
-      <div className="relative h-5">
-        {pontos.map(([x], i) => (
-          <span key={itens[i].chave} className="absolute top-1 max-w-20 -translate-x-1/2 truncate text-[11px] text-slate-500" style={{ left: `${x}%` }}>
-            {itens[i].rotulo}
-          </span>
-        ))}
-      </div>
-    </>
+    <Plano itens={itens} marcas={marcas} formatar={formatar}>
+      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+        {anterior && <path d={caminho(anterior)} fill="none" className="stroke-slate-400" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
+        <path d={caminho(itens.map((i) => i.valor))} fill="none" stroke={cor(0)} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      {itens.map((b, i) => (
+        <span key={b.chave} title={`${b.nome}: ${b.valor}`} className="absolute top-0 h-full -translate-x-1/2" style={{ left: `${x(i)}%`, width: `${100 / n}%` }} />
+      ))}
+      <span
+        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
+        style={{ left: `${x(n - 1)}%`, top: `${y(ultimo.valor)}%`, backgroundColor: cor(0) }}
+      />
+    </Plano>
   )
 }
 

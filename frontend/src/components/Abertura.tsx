@@ -1,24 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
+import { HandyFlat } from './HandyFlat'
 import { CHAVE_ABERTURA as CHAVE } from '../lib/abertura'
 
 const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Duração de cada parte, em ms.
-const DURACAO_FRASE = 2100
-const DURACAO_HANDY = 2600
-const DURACAO_SAIDA = 450
-
-/** O mesmo fundo do site de apresentação: quase preto, com brilhos azul e lilás. */
-const FUNDO_SITE =
-  'radial-gradient(1200px 600px at 80% -10%, rgb(59 130 246 / 0.16), transparent 60%), radial-gradient(900px 500px at -10% 30%, rgb(176 164 255 / 0.08), transparent 60%), #0c0d11'
+const DURACAO_ANDAR = 1500
+const DURACAO_ACENO = 1900
+const DURACAO_SAIDA = 400
 
 /**
- * Abertura do app, com o fundo e as fontes do site de apresentação: primeiro o nome (Newsreader, a serifa do site);
- * depois o Handy 3D é "jogado" na tela, quica, acena e o app abre.
+ * Abertura do app, com a ilustração do Handy: um fundo de cor chapada (a cor de destaque) e o Handy
+ * entrando saltitando pela esquerda. Ao chegar ao centro ele para e acena, e o nome aparece embaixo.
  * Toca uma vez por sessão do navegador; clicar ou apertar uma tecla pula.
  */
 export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
-  const [comHandy, setComHandy] = useState(false)
+  const [chegou, setChegou] = useState(false)
   const [saindo, setSaindo] = useState(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const fim = useRef(aoTerminar)
@@ -26,10 +23,11 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
 
   function encerrar() {
     timers.current.forEach(clearTimeout)
+    // O fundo de cor da abertura sai do <body> já no começo do esmaecer: senão ele aparece entre os painéis
+    document.documentElement.classList.remove('abrindo')
     setSaindo(true)
     timers.current = [
       setTimeout(() => {
-        document.documentElement.classList.remove('abrindo')
         fim.current()
       }, DURACAO_SAIDA),
     ]
@@ -42,11 +40,8 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     } catch {
       // sem sessionStorage a abertura só toca de novo no próximo carregamento
     }
-    const r = reduzido()
-    timers.current = [
-      setTimeout(() => setComHandy(true), r ? 900 : DURACAO_FRASE),
-      setTimeout(encerrar, (r ? 900 : DURACAO_FRASE) + (r ? 1200 : DURACAO_HANDY)),
-    ]
+    const andar = reduzido() ? 0 : DURACAO_ANDAR
+    timers.current = [setTimeout(() => setChegou(true), andar), setTimeout(encerrar, andar + (reduzido() ? 1200 : DURACAO_ACENO))]
     const aoTeclar = () => encerrar()
     window.addEventListener('keydown', aoTeclar)
     return () => {
@@ -59,30 +54,15 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     <div
       role="presentation"
       onClick={encerrar}
-      style={{ background: FUNDO_SITE }}
-      className={`fixed inset-0 z-[100] overflow-hidden text-[#ffffff] transition duration-[450ms] ease-out ${saindo ? 'scale-105 opacity-0' : ''}`}
+      className={`abertura fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 overflow-hidden bg-[var(--paleta-600,#2563eb)] transition-opacity ease-out ${saindo ? 'opacity-0' : ''}`}
+      style={{ transitionDuration: `${DURACAO_SAIDA}ms` }}
     >
-      {/* brilho azul atrás do Handy, como no site */}
-      <div aria-hidden className="absolute left-1/2 top-[40%] size-[64vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#3b82f6]/25 blur-3xl" />
-
-      {comHandy && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-4 text-center">
-          <img src="/handy.png" alt="Handy, o mascote do HandyPlan" width={260} height={260} className="abertura-handy size-[min(42vmin,260px)] drop-shadow-[0_30px_40px_rgb(0_0_0/0.35)]" />
-          <div className="abertura-texto">
-            <h2 className="font-serif text-5xl font-medium tracking-tight text-[#eeeef3] sm:text-6xl">
-              Este é o <em className="text-[#93b9ff]">Handy</em>
-            </h2>
-            <p className="mt-2 font-serif text-xl italic text-[#a0a3b5] sm:text-2xl">seu agente de planejamento semanal</p>
-          </div>
-        </div>
-      )}
-
-      <div className="abertura-frase pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <h1 className="font-serif text-5xl font-medium leading-[1.05] tracking-tight text-[#eeeef3] sm:text-7xl">
-          Bem-vindo ao <em className="text-[#93b9ff]">HandyPlan</em>
-        </h1>
-        <p className="font-serif text-2xl italic text-[#a0a3b5] sm:text-3xl">planeje a semana com uma mãozinha</p>
+      <div className={chegou ? '' : 'abertura-caminho'}>
+        <HandyFlat estado={chegou ? 'entrada' : 'andando'} className="h-[min(42vmin,260px)]" />
       </div>
+      <p aria-label="Handy" className={`font-serif text-5xl leading-none text-[#ffffff] transition-all duration-500 ease-out sm:text-6xl ${chegou ? '' : 'translate-y-2 opacity-0'}`}>
+        Handy
+      </p>
     </div>
   )
 }

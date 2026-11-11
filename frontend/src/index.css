@@ -1,6 +1,25 @@
 @import 'tailwindcss';
 
-/* Tema branco e azul. Fontes do site de apresentação (estilo Claude): DM Sans no texto, Newsreader nos títulos. */
+/*
+ * Fontes servidas daqui (pacote geist, SIL Open Font License 1.1): Geist no texto, Geist Serif nos títulos.
+ * A Geist Serif só tem o peso 400: títulos serifados nunca usam negrito.
+ */
+@font-face {
+  font-family: 'Geist';
+  src: url('../node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Geist Serif';
+  src: url('../node_modules/geist/dist/fonts/geist-serif/GeistSerif-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Tema branco e azul. Estrutura em painéis flutuantes (barra lateral + painel principal). */
 @theme {
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
@@ -12,8 +31,8 @@
   --color-brand-700: #1d4ed8;
   --color-brand-800: #1e40af;
   --color-brand-900: #1e3a8a;
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Geist Serif', 'Iowan Old Style', Georgia, serif;
 }
 
 :root {
@@ -39,6 +58,10 @@
   --color-blue-700: var(--color-brand-700);
   --color-blue-800: var(--color-brand-800);
   --color-blue-900: var(--color-brand-900);
+  /* Estrutura: fundo atrás dos painéis e fundo do painel principal (os cards usam --color-white) */
+  --shell-app: #dfe5ec;
+  --shell-canvas: #f4f6f9;
+  --shell-sombra: 0 4px 8px -2px rgb(45 58 74 / 0.07), 0 16px 36px -8px rgb(45 58 74 / 0.14);
 }
 
 html,
@@ -48,7 +71,16 @@ body,
 }
 
 body {
-  @apply bg-white text-slate-900 antialiased;
+  @apply text-slate-900 antialiased;
+  background-color: var(--shell-app);
+  letter-spacing: -0.011em;
+}
+
+/* Títulos serifados: peso único, levemente apertados */
+.font-serif {
+  font-weight: 400;
+  font-synthesis-weight: none;
+  letter-spacing: -0.015em;
 }
 
 @utility btn {
@@ -59,7 +91,7 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-sm;
+    @apply rounded-[20px] border border-slate-200 bg-white shadow-sm;
   }
   .btn-primary {
     @apply btn bg-brand-600 text-white hover:bg-brand-700;
@@ -113,8 +145,10 @@ body {
   --color-indigo-200: #30347a;
   --color-indigo-900: #e0e7ff;
 }
-.dark body {
-  background-color: #0d0d0d;
+.dark {
+  --shell-app: #070707;
+  --shell-canvas: #0f0f0f;
+  --shell-sombra: 0 4px 8px -2px rgb(0 0 0 / 0.4), 0 16px 36px -8px rgb(0 0 0 / 0.5);
 }
 
 /* Superfícies escolhidas na Aparência (lib/aparencia.ts): fundo da página, dos widgets e tons neutros
@@ -126,8 +160,9 @@ body {
   --color-slate-200: var(--sup-borda);
   --color-slate-300: color-mix(in oklab, var(--sup-borda) 80%, #8a8a8a);
 }
-:root[data-sup] body {
-  background-color: var(--sup-pagina);
+:root[data-sup] {
+  --shell-app: color-mix(in oklab, var(--sup-pagina) 88%, #000);
+  --shell-canvas: var(--sup-pagina);
 }
 
 /* Botões primários: cor própria (--botao-*, pode diferir do destaque) e estilos */
@@ -188,7 +223,7 @@ body {
 
 /* Fundo azul antes de o JS montar a abertura, sem clarão branco. */
 .abrindo body {
-  background-color: #0c0d11;
+  background-color: var(--paleta-600, #2563eb);
 }
 
 @keyframes abertura-sobe {
@@ -489,80 +524,42 @@ body {
 
 /* ---------- Edição de guia: barrinhas em volta dos widgets, sem tracejado ---------- */
 .painel-editando {
-  background-image: radial-gradient(var(--color-slate-300) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background-image: radial-gradient(color-mix(in oklab, var(--color-slate-400) 45%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 .widget-moldura {
-  transition:
-    box-shadow 200ms ease,
-    transform 200ms ease;
+  transition: box-shadow 150ms ease;
 }
+/* Editando: só um contorno fino e neutro, sem brilho; o contorno ganha a cor de destaque sob o mouse e ao arrastar */
 .widget-moldura.editando {
-  box-shadow:
-    0 0 0 2px color-mix(in oklab, var(--color-brand-500) 35%, transparent),
-    0 8px 24px -12px rgb(15 23 42 / 0.25);
-  animation: entrar-edicao 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 0 0 1px var(--color-slate-400);
 }
-.widget-moldura.editando:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 0 0 2px var(--color-brand-500),
-    0 16px 32px -14px rgb(37 99 235 / 0.45);
-}
-.widget-moldura.arrastando,
-.widget-moldura.arrastando:hover {
-  transform: scale(1.01);
-  box-shadow:
-    0 0 0 2px var(--color-brand-600),
-    0 28px 48px -20px rgb(37 99 235 / 0.55);
-}
-@keyframes entrar-edicao {
-  from {
-    transform: scale(0.985);
-  }
-  to {
-    transform: none;
-  }
+.widget-moldura.editando:hover,
+.widget-moldura.arrastando {
+  box-shadow: 0 0 0 1.5px var(--color-brand-500);
 }
 .barra-edicao {
-  animation: descer 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: descer 180ms ease-out;
 }
 @keyframes descer {
   from {
     opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
+/* Alças: discretas até o mouse chegar perto */
 .alca > span {
-  opacity: 0.55;
-  transition:
-    opacity 150ms ease,
-    scale 150ms ease;
+  opacity: 0;
+  transition: opacity 150ms ease;
 }
-.widget-moldura.editando:hover .alca > span {
-  opacity: 0.9;
-}
-.alca:hover > span,
+.widget-moldura.editando:hover .alca > span,
 .widget-moldura.arrastando .alca > span {
   opacity: 1;
-}
-.alca:hover > span:not([class*='border-l-']):not([class*='border-r-']) {
-  scale: 1.25;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .surgir,
-  .barra-edicao,
-  .widget-moldura.editando {
+  .barra-edicao {
     animation: none;
-  }
-  .widget-moldura.editando:hover,
-  .widget-moldura.arrastando {
-    transform: none;
   }
 }
 
@@ -605,5 +602,242 @@ body {
   .ondas-voz > span {
     animation: none;
     transform: scaleY(0.6);
+  }
+}
+
+/* ---------- Páginas de leitura: entram subindo de leve ---------- */
+@keyframes pagina-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.pagina {
+  animation: pagina-entra 320ms cubic-bezier(0, 0, 0, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagina {
+    animation: none;
+  }
+}
+
+/* ---------- Barras de rolagem finas e discretas, sem setas ---------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-slate-500) 45%, transparent) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--color-slate-500) 75%, transparent) content-box;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- Abertura: a sombra do Handy no chão e a dica de pular ---------- */
+@keyframes abertura-sombra {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.3);
+  }
+  60%,
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+.abertura-sombra {
+  animation: abertura-sombra 900ms ease-out both;
+}
+@keyframes abertura-dica {
+  from {
+    opacity: 0;
+  }
+}
+.abertura-dica {
+  animation: abertura-dica 600ms ease-out 1500ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .abertura-sombra,
+  .abertura-dica {
+    animation: none;
+  }
+}
+
+/* ---------- Barra lateral e barra do topo: seguem o tema, o fundo escolhido e a cor de destaque ---------- */
+:root {
+  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 4%, var(--color-white));
+}
+.dark {
+  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 7%, var(--color-white));
+}
+
+/* ---------- Avisos flutuantes (sonner): pílula de fundo invertido, o tom só no ícone ---------- */
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: min(440px, calc(100vw - 32px));
+  margin-inline: auto;
+  padding: 10px 18px 10px 12px;
+  border-radius: 16px;
+  background: var(--color-slate-900);
+  color: var(--color-white);
+  box-shadow: var(--shell-sombra);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.aviso:not(:has(.aviso-icone)) {
+  padding-left: 18px;
+}
+.aviso-icone {
+  display: flex;
+  flex: none;
+}
+.aviso-titulo {
+  font-weight: 600;
+}
+.aviso-texto {
+  margin-top: 1px;
+  opacity: 0.72;
+  font-size: 0.8125rem;
+}
+
+/* ---------- Handy: animações por estado (a ilustração inteira se move; a sombra acompanha) ---------- */
+.handy-corpo {
+  transform-origin: 50% 100%;
+  animation: handy-flutua 3.2s ease-in-out infinite;
+}
+@keyframes handy-flutua {
+  50% {
+    transform: translateY(-4%);
+  }
+}
+.handy-chao {
+  animation: handy-chao 3.2s ease-in-out infinite;
+}
+@keyframes handy-chao {
+  50% {
+    transform: scaleX(0.85);
+    opacity: 0.6;
+  }
+}
+/* pensando: balança a cabeça de um lado para o outro, com três bolinhas piscando */
+.handy-pensando .handy-mao {
+  transform-origin: 50% 85%;
+  animation: handy-pensa 2.4s ease-in-out infinite;
+}
+@keyframes handy-pensa {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+.handy-pontos > span {
+  animation: handy-ponto 1.2s ease-in-out infinite;
+}
+.handy-pontos > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.handy-pontos > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes handy-ponto {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+/* feliz: um pulinho, com a sombra encolhendo enquanto ele está no ar */
+.handy-feliz .handy-corpo {
+  animation: handy-pula 0.55s cubic-bezier(0.3, 0, 0.3, 1) 2;
+}
+.handy-feliz .handy-chao {
+  animation: handy-chao-pulo 0.55s cubic-bezier(0.3, 0, 0.3, 1) 2;
+}
+@keyframes handy-pula {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translateY(-14%) scale(0.98, 1.03);
+  }
+  80% {
+    transform: scale(1.03, 0.97);
+  }
+}
+@keyframes handy-chao-pulo {
+  40% {
+    transform: scaleX(0.6);
+    opacity: 0.4;
+  }
+}
+/* agendou e entrada: acena, girando a mão pela base */
+.handy-agendou .handy-mao,
+.handy-entrada .handy-mao {
+  transform-origin: 50% 90%;
+  animation: handy-acena 0.7s ease-in-out 3;
+}
+@keyframes handy-acena {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  70% {
+    transform: rotate(10deg);
+  }
+}
+/* andando: saltita de leve, inclinado para a frente */
+.handy-andando .handy-corpo {
+  animation: handy-passo 0.38s ease-in-out infinite;
+}
+@keyframes handy-passo {
+  0%,
+  100% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: translateY(-7%) rotate(9deg);
+  }
+}
+.handy-andando .handy-chao {
+  animation: handy-chao-passo 0.38s ease-in-out infinite;
+}
+@keyframes handy-chao-passo {
+  50% {
+    transform: scaleX(0.82);
+  }
+}
+/* abertura: o Handy vem da esquerda até o centro */
+.abertura-caminho {
+  animation: abertura-caminho 1500ms cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+@keyframes abertura-caminho {
+  from {
+    transform: translateX(-60vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .handy-flat *,
+  .abertura-caminho {
+    animation: none !important;
   }
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { deveAbrir } from './lib/abertura'
+import { TONS, type Tom } from './components/ui/Alerta'
 import { Carregando, Erro } from './components/ui/Estados'
 import { useEntrarComoVisitante, useSessao, vigiarSessao } from './api/useAuth'
 import { usarDadosDoUsuario } from './lib/armazenamentoUsuario'
@@ -35,8 +36,27 @@ export default function App() {
           <Abertura aoTerminar={() => setAbrindo(false)} />
         </Suspense>
       )}
-      <Toaster position="top-center" theme={tema === 'escuro' ? 'dark' : 'light'} richColors closeButton />
+      {/* Avisos flutuantes: fundo sempre invertido (destaca de qualquer tela); o tom aparece só no ícone */}
+      <Toaster
+        position="top-center"
+        toastOptions={{ unstyled: true, classNames: { toast: 'aviso', title: 'aviso-titulo', description: 'aviso-texto', icon: 'aviso-icone' } }}
+        icons={{
+          success: <IconeAviso tom="sucesso" />,
+          info: <IconeAviso tom="info" />,
+          warning: <IconeAviso tom="aviso" />,
+          error: <IconeAviso tom="perigo" />,
+        }}
+      />
     </QueryClientProvider>
+  )
+}
+
+function IconeAviso({ tom }: { tom: Tom }) {
+  const t = TONS[tom]
+  return (
+    <span className={`flex size-[22px] items-center justify-center rounded-full text-[#ffffff] ${t.solido}`}>
+      <t.Icone aria-hidden className="size-3.5" />
+    </span>
   )
 }
 
@@ -87,7 +107,7 @@ function Portao() {
         />
       </div>
     )
-  if (!usuario || pronto !== usuario.id) return <Carregando texto="Abrindo o HandyPlan…" />
+  if (!usuario || pronto !== usuario.id) return <Carregando texto="Abrindo o Handy…" />
   return (
     <Suspense fallback={<Carregando texto="Carregando seu painel…" />}>
       <AppLayout />

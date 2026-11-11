@@ -1,14 +1,16 @@
+import { HandyFlat } from './HandyFlat'
+
 interface LogoProps {
   /** Tamanho do ícone em px */
   tamanho?: number
-  /** Esconde o texto "HandyPlan" */
+  /** Esconde o texto "Handy" */
   somenteIcone?: boolean
   className?: string
 }
 
-/** Mascote do HandyPlan: a mão 3D recortada (a mesma do site de apresentação), em /public/handy.png. */
+/** A marca do Handy: a ilustração sobre um quadrado arredondado na cor de destaque. */
 export function LogoIcone({ tamanho = 32 }: { tamanho?: number }) {
-  return <img src="/handy.png" width={tamanho} height={tamanho} alt="HandyPlan" className="drop-shadow-sm" draggable={false} />
+  return <HandyFlat marca className="shrink-0" style={{ width: tamanho, height: tamanho }} />
 }
 
 export function Logo({ tamanho = 32, somenteIcone = false, className = '' }: LogoProps) {
@@ -17,10 +19,10 @@ export function Logo({ tamanho = 32, somenteIcone = false, className = '' }: Log
       <LogoIcone tamanho={tamanho} />
       {!somenteIcone && (
         <span
-          className="font-serif font-semibold tracking-tight text-slate-900"
+          className="font-serif tracking-tight text-slate-900"
           style={{ fontSize: tamanho * 0.82 }}
         >
-          Handy<span className="text-brand-600">Plan</span>
+          Handy
         </span>
       )}
     </span>

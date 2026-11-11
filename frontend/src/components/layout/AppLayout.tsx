@@ -1,157 +1,404 @@
-import { Check, LayoutGrid, Moon, PanelLeft, PanelTop, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Logo } from '../Logo'
+import * as Popover from '@radix-ui/react-popover'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Globe, Languages, LayoutGrid, Menu, Moon, PanelLeft, PanelTop, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { toast } from 'sonner'
 import { FormTarefa } from '../FormTarefa'
 import { ConfirmarExclusaoTarefa } from '../ConfirmarExclusaoTarefa'
-import { Modal } from '../ui/Modal'
-import { Painel } from './Painel'
-import { MenuUsuario } from './MenuUsuario'
-import { AbasGuias } from './AbasGuias'
-import { SeletorPaleta } from './SeletorPaleta'
-import { useUiStore } from '../../stores/uiStore'
-import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
-import { WIDGETS } from '../../widgets/registro'
 import { ModalLogin } from '../ModalLogin'
-import { useAparenciaStore } from '../../lib/aparencia'
-import { useCelular } from '../../lib/useCelular'
+import { Confirmar, Modal } from '../ui/Modal'
+import { PaginaComponentes } from '../paginas/Componente'
+import { PaginaAparencia, PaginaCores } from '../paginas/Fundamentos'
+import { PaginaGraficos } from '../paginas/Graficos'
+import { Inicio } from '../paginas/Inicio'
+import { Novidades, PrimeirosPassos, Roadmap } from '../paginas/Paginas'
+import { AbasGuias } from './AbasGuias'
+import { AlertasDoDia } from './AlertasDoDia'
+import { BarraLateral } from './BarraLateral'
+import { BarraTopo } from './BarraTopo'
+import { Busca, type ItemBusca } from './Busca'
+import { MenuUsuario } from './MenuUsuario'
+import { FUNDAMENTOS, GRAFICOS, PAGINAS, PAINEL } from './navegacao'
+import { Painel } from './Painel'
+import { SeletorPaleta } from './SeletorPaleta'
+import { useAparenciaStore, type Idioma } from '../../lib/aparencia'
+import { TIPOS_CATALOGO, useCatalogo, useNomesWidgets } from '../../lib/catalogo'
+import { useT } from '../../lib/i18n'
+import { irPara, useRota } from '../../lib/rota'
+import { useMidia } from '../../lib/useCelular'
+import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
+import { useUiStore } from '../../stores/uiStore'
+import { WIDGETS } from '../../widgets/registro'
 
-const botao =
-  'flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100 hover:text-slate-900'
+// A conversa em tela cheia traz o Handy em WebGL: só carrega quando a aba abre.
+const HandyChat = lazy(() => import('../../widgets/HandyChat').then((m) => ({ default: m.HandyChat })))
 
+/** Controles do topo: pílulas com contorno fino */
+const controle =
+  'flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-3 text-sm font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900'
+const soIcone = `${controle} w-9 !px-0`
+
+const IDIOMAS: Record<Idioma, string> = { pt: 'Português', en: 'English' }
+
+/**
+ * Estrutura do app em painéis flutuantes: barra lateral (ou barra no topo) + painel principal.
+ * Em telas menores que 1024 px a barra lateral vira uma gaveta, aberta pelo botão de menu.
+ */
 export function AppLayout() {
+  const t = useT()
+  const rota = useRota()
   const abrirNova = useUiStore((s) => s.abrirNovaTarefa)
   const { guias, ativa, tema, editando } = useGuiasStore()
+  const guia = guias.find((g) => g.id === ativa) ?? guias[0]
+  const { navegacao, lateralRecolhida, idioma } = useAparenciaStore()
+  const catalogo = useCatalogo()
+  const nomes = useNomesWidgets()
+  const telaLarga = useMidia('(min-width: 1024px)')
+  const lateral = navegacao === 'lateral'
+  const recolhida = lateral && telaLarga && lateralRecolhida
+
   const [novaGuia, setNovaGuia] = useState(false)
   const [escolherWidget, setEscolherWidget] = useState(false)
-  const guia = guias.find((g) => g.id === ativa) ?? guias[0]
-  const navegacao = useAparenciaStore((s) => s.navegacao)
-  const celular = useCelular()
-  // No celular as abas ficam sempre em cima (a barra lateral não caberia)
-  const lateral = navegacao === 'lateral' && !celular
+  const [busca, setBusca] = useState(false)
+  const [restaurar, setRestaurar] = useState(false)
+  const [gaveta, setGaveta] = useState(false)
 
   // tema: classe "dark" no <html> (as variáveis de cor mudam em index.css)
   useEffect(() => {
     document.documentElement.classList.toggle('dark', tema === 'escuro')
   }, [tema])
 
+  useEffect(() => {
+    document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR'
+  }, [idioma])
+
+  // Ctrl K (ou ⌘K) abre e fecha a busca, de qualquer lugar
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setBusca((b) => !b)
+      }
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
+
+  // Sair do painel encerra a edição da guia; a gaveta fecha ao crescer a tela
+  useEffect(() => {
+    if (rota.nome !== 'painel') useGuiasStore.getState().definirEdicao(false)
+  }, [rota.nome])
+  useEffect(() => {
+    if (telaLarga) setGaveta(false)
+  }, [telaLarga])
+
+  const aparencia = useAparenciaStore.getState()
+  const itensBusca: ItemBusca[] = !busca
+    ? []
+    : [
+        ...PAGINAS.map((p) => ({ id: `p-${p.rota}`, grupo: t('geral'), rotulo: p.chave ? t(p.chave) : (p.rotulo ?? ''), icone: <p.Icone />, acao: () => irPara(p.rota) })),
+        ...guias.map((g) => ({
+          id: `g-${g.id}`,
+          grupo: t('guias'),
+          rotulo: g.nome,
+          icone: <LayoutGrid />,
+          acao: () => {
+            useGuiasStore.getState().definirAtiva(g.id)
+            irPara('painel')
+          },
+        })),
+        ...FUNDAMENTOS.map((l) => ({ id: `f-${l.rota}`, grupo: t('fundamentos'), rotulo: l.chave ? t(l.chave) : (l.rotulo ?? ''), icone: <l.Icone />, acao: () => irPara(l.rota) })),
+        ...catalogo.flatMap((c) =>
+          c.itens.map((i) => ({
+            id: `c-${i.tipo}`,
+            grupo: t('componentes'),
+            rotulo: i.titulo,
+            extra: `${c.nome} ${i.descricao}`,
+            icone: i.icone,
+            acao: () => irPara('componentes', i.tipo),
+          })),
+        ),
+        ...GRAFICOS.map((l) => ({
+          id: `gr-${l.param ?? 'geral'}`,
+          grupo: t('graficos'),
+          rotulo: l.chave ? t(l.chave) : (l.rotulo ?? ''),
+          extra: 'gráfico chart',
+          icone: <l.Icone />,
+          acao: () => irPara(l.rota, l.param),
+        })),
+      { id: 'a-tarefa', grupo: t('acoes'), rotulo: t('novaTarefa'), icone: <Plus />, acao: abrirNova },
+      { id: 'a-guia', grupo: t('acoes'), rotulo: t('novaGuia'), icone: <Plus />, acao: () => setNovaGuia(true) },
+      {
+        id: 'a-editar',
+        grupo: t('acoes'),
+        rotulo: t('editarGuia'),
+        icone: <Pencil />,
+        acao: () => {
+          irPara('painel')
+          useGuiasStore.getState().definirEdicao(true)
+        },
+      },
+      { id: 'a-tema', grupo: t('acoes'), rotulo: t('alternarTema'), icone: tema === 'escuro' ? <Sun /> : <Moon />, acao: () => useGuiasStore.getState().alternarTema() },
+      { id: 'a-idioma', grupo: t('acoes'), rotulo: t('trocarIdioma'), icone: <Languages />, extra: 'english português idioma language', acao: () => aparencia.definirIdioma(idioma === 'pt' ? 'en' : 'pt') },
+      {
+        id: 'a-estrutura',
+        grupo: t('acoes'),
+        rotulo: `${t('estrutura')}: ${lateral ? t('layoutTopo') : t('layoutLateral')}`,
+        icone: lateral ? <PanelTop /> : <PanelLeft />,
+        acao: () => aparencia.definirNavegacao(lateral ? 'topo' : 'lateral'),
+      },
+    ]
+
   function adicionar(tipo: TipoWidget) {
     const d = WIDGETS[tipo]
-    useGuiasStore.getState().adicionarWidget(guia.id, tipo, d.w, d.h)
+    // Sem espaço livre o widget não entra por cima dos outros: avisa e deixa a pessoa abrir espaço
+    if (!useGuiasStore.getState().adicionarWidget(guia.id, tipo, d.w, d.h)) toast.error(t('guiaCheia'), { description: t('guiaCheiaTexto') })
     setEscolherWidget(false)
   }
 
-  const alternarEstrutura = (
-    <button
-      type="button"
-      className={`${botao} max-md:hidden`}
-      onClick={() => useAparenciaStore.getState().definirNavegacao(lateral ? 'topo' : 'lateral')}
-      aria-label={lateral ? 'Mostrar as guias no topo' : 'Mostrar as guias numa barra lateral'}
-      title={lateral ? 'Guias no topo' : 'Guias na lateral'}
-    >
-      {lateral ? <PanelTop aria-hidden className="size-4" /> : <PanelLeft aria-hidden className="size-4" />}
-    </button>
-  )
+  const noPainel = rota.nome === 'painel'
+  // Com a barra lateral à vista as guias já estão nela; sem ela, ficam em abas no topo do painel
+  const abasNoTopo = noPainel && !(lateral && telaLarga)
+  // Caminho no topo do painel: Início › seção › página
+  const todas = [...PAGINAS, ...FUNDAMENTOS]
+  const daRota = todas.find((p) => p.rota === rota.nome)
+  const secao = rota.nome === 'componentes' && rota.param ? t('componentes') : rota.nome === 'graficos' && rota.param ? t('graficos') : rota.nome === 'cores' || rota.nome === 'aparencia' ? t('fundamentos') : null
+  const tituloPagina = noPainel
+    ? guia.nome
+    : rota.nome === 'componentes'
+      ? rota.param && TIPOS_CATALOGO.includes(rota.param as TipoWidget)
+        ? nomes(rota.param as TipoWidget).titulo
+        : t('componentes')
+      : rota.nome === 'graficos'
+        ? (GRAFICOS.find((g) => g.param === rota.param)?.rotulo ?? t('graficos'))
+        : daRota?.chave
+          ? t(daRota.chave)
+          : (daRota?.rotulo ?? t('inicio'))
 
   return (
-    <div className="flex h-dvh overflow-hidden">
-      {lateral && (
-        <aside className="flex w-56 shrink-0 flex-col border-r border-slate-200 bg-white">
-          <div className="flex h-12 shrink-0 items-center px-3">
-            <Logo tamanho={24} />
-          </div>
-          <nav aria-label="Guias" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-            <p className="px-3 pb-1 pt-2 text-[11px] font-medium uppercase tracking-wider text-slate-400">Guias</p>
-            <AbasGuias vertical />
-            <button
-              type="button"
-              onClick={() => setNovaGuia(true)}
-              className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-            >
-              <Plus aria-hidden className="size-4" /> Nova guia
-            </button>
-          </nav>
-        </aside>
-      )}
+    <div className={`flex h-dvh gap-2 overflow-hidden p-2 lg:gap-2.5 lg:p-2.5 ${lateral ? '' : 'lg:flex-col'}`}>
+      {/* Barra lateral: painel fixo no computador, gaveta no celular e no tablet */}
+      <div
+        className={`group/lateral relative z-50 flex shrink-0 max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:transition-[translate,visibility] max-lg:duration-300 max-lg:ease-[cubic-bezier(0.32,0.72,0,1)] ${
+          gaveta ? '' : 'max-lg:invisible max-lg:-translate-x-[calc(100%+16px)]'
+        } ${lateral ? '' : 'lg:hidden'}`}
+      >
+        <BarraLateral
+          rota={rota}
+          recolhida={recolhida}
+          aoBuscar={() => {
+            setGaveta(false)
+            setBusca(true)
+          }}
+          aoNovaGuia={() => {
+            setGaveta(false)
+            setNovaGuia(true)
+          }}
+          aoNavegar={() => setGaveta(false)}
+          aoExpandir={() => useAparenciaStore.getState().alternarLateral()}
+        />
+        {/* Aba de recolher: presa na borda da barra, aparece com o mouse sobre ela ou com o foco */}
+        <button
+          type="button"
+          onClick={() => useAparenciaStore.getState().alternarLateral()}
+          aria-label={recolhida ? t('expandir') : t('recolher')}
+          title={recolhida ? t('expandir') : t('recolher')}
+          className="absolute right-0 top-[39px] z-10 flex size-6 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-500 opacity-0 transition hover:border-slate-400 hover:text-slate-900 focus-visible:opacity-100 group-hover/lateral:opacity-100 max-lg:hidden"
+        >
+          {recolhida ? <ChevronRight aria-hidden className="size-3.5" /> : <ChevronLeft aria-hidden className="size-3.5" />}
+        </button>
+      </div>
+      {gaveta && <button type="button" aria-label={t('fecharMenu')} className="fixed inset-0 z-40 cursor-default bg-black/50 lg:hidden" onClick={() => setGaveta(false)} />}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-slate-200 bg-white px-3 py-1.5 md:h-12 md:flex-nowrap md:py-0">
-        {lateral ? (
-          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{guia.nome}</h1>
-        ) : (
-          <>
-            <Logo tamanho={24} className="shrink-0 [&>span:last-child]:hidden max-md:[&>span:last-child]:inline lg:[&>span:last-child]:inline" />
-            <nav aria-label="Guias" className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
+      {!lateral && <BarraTopo rota={rota} aoBuscar={() => setBusca(true)} className="hidden lg:flex" />}
+
+      {/* Painel principal */}
+      <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--shell-canvas)] ${PAINEL}`}>
+        <header className="flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 lg:pl-7 lg:pr-4">
+          <button type="button" onClick={() => setGaveta(true)} aria-label={t('abrirMenu')} className={`${soIcone} lg:hidden`}>
+            <Menu aria-hidden className="size-4" />
+          </button>
+
+          {abasNoTopo ? (
+            <nav aria-label={t('guias')} className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
               <AbasGuias />
-              <button type="button" onClick={() => setNovaGuia(true)} aria-label="Nova guia" title="Nova guia" className={botao}>
+              <button type="button" onClick={() => setNovaGuia(true)} aria-label={t('novaGuia')} title={t('novaGuia')} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-900/5 hover:text-slate-900">
                 <Plus aria-hidden className="size-4" />
               </button>
             </nav>
-          </>
-        )}
-
-        <div className="ml-auto flex shrink-0 items-center gap-1">
-          {editando ? (
-            <>
-              <button type="button" className={botao} onClick={() => setEscolherWidget(true)}>
-                <LayoutGrid aria-hidden className="size-4" /> <span className="hidden sm:inline">Adicionar widget</span>
-              </button>
-              <button type="button"
-                className={botao}
-                onClick={() => window.confirm('Restaurar o layout padrão desta guia?') && useGuiasStore.getState().restaurarGuia(guia.id)}
-              >
-                <RotateCcw aria-hidden className="size-4" /> <span className="hidden sm:inline">Restaurar padrão</span>
-              </button>
-              <button type="button" className="btn-primary px-3 py-1.5" onClick={() => useGuiasStore.getState().definirEdicao(false)}>
-                <Check aria-hidden className="size-4" /> Concluir
-              </button>
-            </>
           ) : (
-            <>
-              <button type="button" className="btn-primary shrink-0 px-3 py-1.5" onClick={abrirNova}>
-                <Plus aria-hidden className="size-4" />
-                <span className="hidden sm:inline">Nova tarefa</span>
-              </button>
-              {alternarEstrutura}
-              <SeletorPaleta className={botao} />
-              <button type="button"
-                className={botao}
-                onClick={() => useGuiasStore.getState().alternarTema()}
-                aria-label={tema === 'escuro' ? 'Usar tema claro' : 'Usar tema escuro'}
-                title={tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}
-              >
-                {tema === 'escuro' ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
-              </button>
-              <button type="button" className={`${botao} max-md:hidden`} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
-                <Pencil aria-hidden className="size-4" /> <span className="hidden sm:inline">Editar guia</span>
-              </button>
-              <MenuUsuario />
-            </>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+              {rota.nome === 'inicio' ? (
+                <h1 className="font-semibold text-slate-900">{t('inicio')}</h1>
+              ) : (
+                <>
+                  <button type="button" onClick={() => irPara('inicio')} className="shrink-0 text-slate-500 transition-colors hover:text-slate-900 max-sm:hidden">
+                    {t('inicio')}
+                  </button>
+                  <ChevronRight aria-hidden className="size-3.5 shrink-0 text-slate-400 max-sm:hidden" />
+                  {secao && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => irPara(rota.nome === 'componentes' ? 'componentes' : rota.nome === 'graficos' ? 'graficos' : 'cores')}
+                        className="shrink-0 text-slate-500 transition-colors hover:text-slate-900 max-md:hidden"
+                      >
+                        {secao}
+                      </button>
+                      <ChevronRight aria-hidden className="size-3.5 shrink-0 text-slate-400 max-md:hidden" />
+                    </>
+                  )}
+                  <h1 className="min-w-0 truncate font-semibold text-slate-900">{tituloPagina}</h1>
+                </>
+              )}
+            </nav>
           )}
-        </div>
-      </header>
 
-      <main className="min-h-0 flex-1 p-2 sm:p-3">
-        <Painel />
-      </main>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            {editando && noPainel ? (
+              <>
+                <button type="button" className={controle} onClick={() => setEscolherWidget(true)}>
+                  <LayoutGrid aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('adicionarWidget')}</span>
+                </button>
+                <button type="button" className={controle} onClick={() => setRestaurar(true)}>
+                  <RotateCcw aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('restaurarPadrao')}</span>
+                </button>
+                <button type="button" className="btn-primary h-9 rounded-full px-4 py-0" onClick={() => useGuiasStore.getState().definirEdicao(false)}>
+                  <Check aria-hidden className="size-4" /> {t('concluir')}
+                </button>
+              </>
+            ) : (
+              <>
+                {noPainel && (
+                  <>
+                    <button type="button" className="btn-primary h-9 shrink-0 rounded-full px-4 py-0" onClick={abrirNova}>
+                      <Plus aria-hidden className="size-4" />
+                      <span className="hidden sm:inline">{t('novaTarefa')}</span>
+                    </button>
+                    <button type="button" className={`${controle} max-md:hidden`} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
+                      <Pencil aria-hidden className="size-4" /> <span className="hidden xl:inline">{t('editarGuia')}</span>
+                    </button>
+                  </>
+                )}
+
+                {/* Estrutura: barra lateral ou barra no topo (só faz sentido no computador) */}
+                <div role="group" aria-label={t('estrutura')} className="flex h-9 shrink-0 items-center rounded-full border border-slate-200 p-0.5 max-lg:hidden">
+                  {(['lateral', 'topo'] as const).map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={navegacao === n}
+                      aria-label={n === 'lateral' ? t('layoutLateral') : t('layoutTopo')}
+                      title={n === 'lateral' ? t('layoutLateral') : t('layoutTopo')}
+                      onClick={() => useAparenciaStore.getState().definirNavegacao(n)}
+                      className={`flex h-full w-8 items-center justify-center rounded-full transition-colors ${
+                        navegacao === n ? 'bg-slate-900/10 text-slate-900' : 'text-slate-500 hover:text-slate-900'
+                      }`}
+                    >
+                      {n === 'lateral' ? <PanelLeft aria-hidden className="size-4" /> : <PanelTop aria-hidden className="size-4" />}
+                    </button>
+                  ))}
+                </div>
+
+                <Popover.Root>
+                  <Popover.Trigger type="button" aria-label={`${t('idioma')}: ${IDIOMAS[idioma]}`} title={t('idioma')} className={`${controle} gap-1 !px-2.5`}>
+                    <Globe aria-hidden className="size-4 max-sm:hidden" />
+                    <span className="text-[13px] font-semibold uppercase">{idioma}</span>
+                    <ChevronDown aria-hidden className="size-3.5 text-slate-400" />
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="surgir z-[60] w-44 rounded-2xl border border-slate-300 bg-white p-1.5 shadow-[var(--shell-sombra)]">
+                      {(Object.keys(IDIOMAS) as Idioma[]).map((i) => (
+                        <Popover.Close
+                          key={i}
+                          onClick={() => useAparenciaStore.getState().definirIdioma(i)}
+                          className="flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-slate-900"
+                        >
+                          <span className="w-6 text-xs font-semibold uppercase text-slate-500">{i}</span>
+                          <span className="flex-1">{IDIOMAS[i]}</span>
+                          {idioma === i && <Check aria-hidden className="size-4" />}
+                        </Popover.Close>
+                      ))}
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>
+
+                <SeletorPaleta className={soIcone} />
+                <button
+                  type="button"
+                  className={soIcone}
+                  onClick={() => useGuiasStore.getState().alternarTema()}
+                  aria-label={tema === 'escuro' ? t('temaClaro') : t('temaEscuro')}
+                  title={tema === 'escuro' ? t('temaClaro') : t('temaEscuro')}
+                >
+                  {tema === 'escuro' ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
+                </button>
+                <MenuUsuario className="!size-9" />
+              </>
+            )}
+          </div>
+        </header>
+
+        {noPainel ? (
+          <main className="flex min-h-0 flex-1 flex-col px-2 pb-2 sm:px-3 sm:pb-3">
+            {!editando && <AlertasDoDia />}
+            <div className="min-h-0 flex-1">
+              <Painel />
+            </div>
+          </main>
+        ) : rota.nome === 'handy' ? (
+          // A aba do Handy: só ele, em tela cheia
+          <main className="min-h-0 flex-1 px-2 pb-2 sm:px-3 sm:pb-3">
+            <div className="pagina mx-auto h-full max-w-[980px]">
+              <Suspense fallback={<div className="card h-full animate-pulse" />}>
+                <HandyChat className="h-full" amplo />
+              </Suspense>
+            </div>
+          </main>
+        ) : (
+          <main key={rota.nome === 'graficos' ? 'graficos' : `${rota.nome}/${rota.param ?? ''}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-10">
+            {rota.nome === 'inicio' && <Inicio />}
+            {rota.nome === 'primeiros-passos' && <PrimeirosPassos />}
+            {rota.nome === 'novidades' && <Novidades />}
+            {rota.nome === 'roadmap' && <Roadmap />}
+            {rota.nome === 'componentes' && <PaginaComponentes tipo={rota.param} />}
+            {rota.nome === 'graficos' && <PaginaGraficos secao={rota.param} />}
+            {rota.nome === 'cores' && <PaginaCores />}
+            {rota.nome === 'aparencia' && <PaginaAparencia />}
+          </main>
+        )}
       </div>
 
       <FormTarefa />
       <ModalLogin />
       <ConfirmarExclusaoTarefa />
       <NovaGuia aberto={novaGuia} onFechar={() => setNovaGuia(false)} />
+      {busca && <Busca itens={itensBusca} onFechar={() => setBusca(false)} />}
+      <Confirmar
+        aberto={restaurar}
+        sobre={guia.nome}
+        titulo={t('restaurarPadrao')}
+        texto={t('confirmarRestaurar')}
+        confirmar={t('restaurarPadrao')}
+        perigo
+        onConfirmar={() => useGuiasStore.getState().restaurarGuia(guia.id)}
+        onFechar={() => setRestaurar(false)}
+      />
 
-      <Modal aberto={escolherWidget} titulo="Adicionar widget" onFechar={() => setEscolherWidget(false)}>
+      <Modal aberto={escolherWidget} titulo={t('adicionarWidget')} onFechar={() => setEscolherWidget(false)}>
         <ul className="space-y-2">
-          {(Object.keys(WIDGETS) as TipoWidget[]).filter((tipo) => tipo !== 'texto' && tipo !== 'imagem').map((tipo) => (
+          {TIPOS_CATALOGO.map((tipo) => (
             <li key={tipo}>
-              <button type="button"
+              <button
+                type="button"
                 onClick={() => adicionar(tipo)}
                 className="flex w-full items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-500 hover:bg-blue-50"
               >
-                <span aria-hidden className="flex text-slate-500 [&>svg]:size-5">{WIDGETS[tipo].icone}</span>
+                <span aria-hidden className="flex text-slate-500 [&>svg]:size-5">
+                  {WIDGETS[tipo].icone}
+                </span>
                 <span>
-                  <span className="block text-sm font-semibold">{WIDGETS[tipo].titulo}</span>
-                  <span className="block text-xs text-slate-500">{WIDGETS[tipo].descricao}</span>
+                  <span className="block text-sm font-semibold">{nomes(tipo).titulo}</span>
+                  <span className="block text-xs text-slate-500">{nomes(tipo).descricao}</span>
                 </span>
               </button>
             </li>
@@ -163,6 +410,7 @@ export function AppLayout() {
 }
 
 function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
+  const t = useT()
   const [nome, setNome] = useState('')
   const [modelo, setModelo] = useState<ModeloId>('branco')
 
@@ -171,13 +419,15 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
     setNome('')
     setModelo('branco')
     onFechar()
+    irPara('painel')
   }
 
   return (
-    <Modal aberto={aberto} titulo="Nova guia" onFechar={onFechar}>
+    <Modal aberto={aberto} titulo={t('novaGuia')} onFechar={onFechar}>
       <div className="space-y-4">
         <input
           className="input"
+          // biome-ignore lint/a11y/noAutofocus: o modal abre para digitar o nome
           autoFocus
           maxLength={24}
           placeholder="Nome (ex.: Estudos, Trabalho)"
@@ -190,11 +440,10 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
           <ul className="space-y-2">
             {(Object.keys(MODELOS) as ModeloId[]).map((id) => (
               <li key={id}>
-                <button type="button"
+                <button
+                  type="button"
                   onClick={() => setModelo(id)}
-                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${
-                    modelo === id ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'
-                  }`}
+                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${modelo === id ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'}`}
                 >
                   <span className="block text-sm font-semibold">{MODELOS[id].rotulo}</span>
                   <span className="block text-xs text-slate-500">{MODELOS[id].descricao}</span>

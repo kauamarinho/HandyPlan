@@ -18,7 +18,7 @@ export interface Paleta {
 
 export const PALETAS = {
   azul: {
-    nome: 'Azul HandyPlan',
+    nome: 'Azul Handy',
     descricao: 'O azul original',
     escala: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a8a' },
   },
@@ -242,12 +242,21 @@ export function cssDoFundo(visual: VisualHandy, paleta: PaletaId): string {
   return f.tipo === 0 ? PALETAS[paleta].escala[600] : `linear-gradient(${f.a}, ${f.b})`
 }
 
-/** Onde ficam as abas das guias: no topo (padrão) ou numa barra lateral. */
+/** Estrutura do app: barra lateral (padrão) ou barra de navegação no topo. */
 export type Navegacao = 'topo' | 'lateral'
+export type Idioma = 'pt' | 'en'
 
 interface Estado {
   navegacao: Navegacao
   definirNavegacao: (n: Navegacao) => void
+  /** Barra lateral recolhida (só ícones) */
+  lateralRecolhida: boolean
+  alternarLateral: () => void
+  idioma: Idioma
+  definirIdioma: (i: Idioma) => void
+  /** Alertas das tarefas de hoje no topo do painel */
+  alertas: boolean
+  definirAlertas: (v: boolean) => void
   paleta: PaletaId
   /** Uma superfície para cada modo: o botão de sol/lua alterna entre elas sem perder a escolha */
   superficieClara: SuperficieId
@@ -268,8 +277,14 @@ interface Estado {
 export const useAparenciaStore = create<Estado>()(
   persist(
     (set) => ({
-      navegacao: 'topo',
+      navegacao: 'lateral',
       definirNavegacao: (navegacao) => set({ navegacao }),
+      lateralRecolhida: false,
+      alternarLateral: () => set((s) => ({ lateralRecolhida: !s.lateralRecolhida })),
+      idioma: 'pt',
+      definirIdioma: (idioma) => set({ idioma }),
+      alertas: true,
+      definirAlertas: (alertas) => set({ alertas }),
       paleta: 'azul',
       superficieClara: 'branco',
       superficieEscura: 'preto',
@@ -302,7 +317,10 @@ export const useAparenciaStore = create<Estado>()(
           typeof v === 'string' && v in opcoes ? (v as T) : padrao
         return {
           ...atual,
-          navegacao: s.navegacao === 'lateral' ? 'lateral' : 'topo',
+          navegacao: s.navegacao === 'topo' ? 'topo' : 'lateral',
+          lateralRecolhida: s.lateralRecolhida === true,
+          idioma: s.idioma === 'en' ? 'en' : 'pt',
+          alertas: s.alertas !== false,
           paleta: valido(s.paleta, PALETAS, atual.paleta),
           superficieClara: valido(s.superficieClara, SUPERFICIES, atual.superficieClara),
           superficieEscura: valido(s.superficieEscura, SUPERFICIES, atual.superficieEscura),

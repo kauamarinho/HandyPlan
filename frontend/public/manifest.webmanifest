@@ -1,6 +1,6 @@
 {
-  "name": "HandyPlan",
-  "short_name": "HandyPlan",
+  "name": "Handy",
+  "short_name": "Handy",
   "description": "Planejamento semanal com o Handy, seu agente de planejamento.",
   "lang": "pt-BR",
   "start_url": "/",

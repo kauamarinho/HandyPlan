@@ -6,8 +6,8 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem'
-export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo'
+export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas'
 
 /** Posição e tamanho como fração do painel (0..1), sem encaixe em grade. */
 export interface Geometria {
@@ -100,6 +100,16 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     descricao: 'Uma imagem sua: foto, quadro de metas, mapa, cronograma…',
     widgets: [{ tipo: 'imagem', x: 0, y: 0, w: 12, h: 12 }],
   },
+  financas: {
+    rotulo: 'Finanças',
+    descricao: 'Resumo do mês, lançamentos, despesas por categoria e fluxo de caixa',
+    widgets: [
+      { tipo: 'finResumo', x: 0, y: 0, w: 12, h: 4 },
+      { tipo: 'finLancamentos', x: 0, y: 4, w: 5, h: 8 },
+      { tipo: 'finCategorias', x: 5, y: 4, w: 7, h: 4 },
+      { tipo: 'finFluxo', x: 5, y: 8, w: 7, h: 4 },
+    ],
+  },
   catalogo: {
     rotulo: 'Catálogo',
     descricao: 'Todos os widgets lado a lado, para comparar e padronizar o visual',
@@ -146,7 +156,6 @@ function espacoLivre(widgets: Geometria[], w: number, h: number): Geometria | nu
   }
   return null
 }
-const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
 
 export type Tema = 'claro' | 'escuro'
 
@@ -161,7 +170,8 @@ interface Estado {
   /** Aplica a geometria e leva o widget para a frente (fim da pilha). */
   definirGeometria: (guiaId: string, id: string, g: Geometria) => void
   removerWidget: (guiaId: string, id: string) => void
-  adicionarWidget: (guiaId: string, tipo: TipoWidget, w: number, h: number) => void
+  /** Coloca o widget no primeiro espaço livre. Devolve false (sem mudar nada) quando a guia está cheia. */
+  adicionarWidget: (guiaId: string, tipo: TipoWidget, w: number, h: number) => boolean
   restaurarGuia: (guiaId: string) => void
   criarGuia: (nome: string, modelo: ModeloId) => void
   renomearGuia: (guiaId: string, nome: string) => void
@@ -204,21 +214,13 @@ export const useGuiasStore = create<Estado>()(
           })),
         adicionarWidget: (guiaId, tipo, w, h) => {
           const guia = get().guias.find((g) => g.id === guiaId)
-          if (!guia) return
+          if (!guia) return false
+          // Sem espaço livre o widget não entra: antes ele caía por cima dos outros, em cascata
           const vaga = espacoLivre(guia.widgets, w, h)
-          const desloc = (guia.widgets.length % 6) * 0.03
-          const novo: WidgetPos = vaga
-            ? { id: novoId(), tipo, ...vaga }
-            : {
-                // Painel cheio: entra por cima, em cascata, para a pessoa arrastar
-                id: novoId(),
-                tipo,
-                w: w / COLS,
-                h: h / LINHAS,
-                x: entre(0.04 + desloc, 0, 1 - w / COLS),
-                y: entre(0.04 + desloc, 0, 1 - h / LINHAS),
-              }
+          if (!vaga) return false
+          const novo: WidgetPos = { id: novoId(), tipo, ...vaga }
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: [...g.widgets, novo] } : g)) }))
+          return true
         },
         restaurarGuia: (guiaId) =>
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: doModelo(g.modelo) } : g)) })),
@@ -255,7 +257,7 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 4,
+      version: 5,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
@@ -269,6 +271,8 @@ export const useGuiasStore = create<Estado>()(
         }
         if (versao < 3 && !p.guias.some((g) => g.modelo === 'handy')) p.guias.push(novaGuia('Handy', 'handy'))
         if (versao < 4 && !p.guias.some((g) => g.modelo === 'catalogo')) p.guias.push(novaGuia('Catálogo', 'catalogo'))
+        // v5 ganhou a guia Finanças
+        if (versao < 5 && !p.guias.some((g) => g.modelo === 'financas')) p.guias.push(novaGuia('Finanças', 'financas'))
         return p
       },
     },
