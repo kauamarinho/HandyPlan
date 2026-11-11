@@ -29,7 +29,7 @@ export function Texto({ className = '', widgetId = 'texto' }: { className?: stri
       className={className}
       preencher
       acao={
-        <div className="flex items-center gap-0.5">
+        <div className="flex flex-wrap items-center gap-0.5">
           <Selecao
             rotulo="Fonte"
             valor={texto.fonte}

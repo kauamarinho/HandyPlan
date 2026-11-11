@@ -49,6 +49,25 @@ class InterpretadorComandoTest {
     }
 
     @Test
+    void intervaloDeDiasVenceTodoDia() {
+        // Quinta, 5/11: a primeira ocorrência de "segunda a sexta" é hoje mesmo
+        Comando c = i("marque meus estudos todo dia as 17h de segunda a sexta");
+        assertThat(c.tipo()).isEqualTo(Tipo.CRIAR);
+        assertThat(c.alvo()).isEqualTo("Meus estudos");
+        assertThat(c.recorrencia()).isEqualTo("SEG,TER,QUA,QUI,SEX");
+        assertThat(c.data()).isEqualTo(HOJE);
+        assertThat(c.hora()).isEqualTo(LocalTime.of(17, 0));
+
+        Comando academia = i("me adicione academia às 5 horas de segunda a sexta");
+        assertThat(academia.alvo()).isEqualTo("Academia");
+        assertThat(academia.recorrencia()).isEqualTo("SEG,TER,QUA,QUI,SEX");
+        assertThat(academia.hora()).isEqualTo(LocalTime.of(17, 0));
+
+        assertThat(i("cria aula de terça até quinta às 19h").recorrencia()).isEqualTo("TER,QUA,QUI");
+        assertThat(i("cria plantão de sexta a domingo às 20h").recorrencia()).isEqualTo("DOM,SEX,SAB");
+    }
+
+    @Test
     void recorrencia() {
         Comando c = i("cria corrida toda segunda e quarta às 6h da manhã");
         assertThat(c.tipo()).isEqualTo(Tipo.CRIAR);

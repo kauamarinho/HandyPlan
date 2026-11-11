@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { CARTAO, Pagina, Secao } from './Base'
 import { Botoes, CoresWidgets, Destaque, Fundo } from '../layout/SeletorPaleta'
 import { Segmentado } from '../ui/Segmentado'
-import { CONJUNTOS_CORES, coresDoConjunto, PALETAS, SUPERFICIES, useAparenciaStore, type ConjuntoCoresId, type PaletaId, type SuperficieId } from '../../lib/aparencia'
+import { CONJUNTOS_CORES, coresDoConjunto, PALETAS, SUPERFICIES, trocarNavegacao, useAparenciaStore, type ConjuntoCoresId, type PaletaId, type SuperficieId } from '../../lib/aparencia'
 import { CORES } from '../../lib/cores'
 import { irPara } from '../../lib/rota'
 import { useGuiasStore } from '../../stores/guiasStore'
@@ -194,7 +194,7 @@ export function PaginaAparencia() {
               rotulo="Estrutura"
               tamanho="m"
               valor={navegacao}
-              onChange={(v) => useAparenciaStore.getState().definirNavegacao(v)}
+              onChange={(v) => trocarNavegacao(v)}
               opcoes={[
                 { valor: 'lateral', rotulo: 'Barra lateral' },
                 { valor: 'topo', rotulo: 'Barra no topo' },

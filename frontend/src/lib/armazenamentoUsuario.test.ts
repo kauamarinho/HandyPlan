@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { useEventosStore } from '../stores/eventosStore'
-import { usarDadosDoUsuario } from './armazenamentoUsuario'
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { armazenamentoDoUsuario, registrarStoreDoUsuario, usarDadosDoUsuario } from './armazenamentoUsuario'
 
 const evento = { titulo: 'Prova', inicio: '2026-11-05T12:00:00.000Z', fim: '2026-11-05T13:00:00.000Z', cor: '#2563eb' }
 
@@ -32,5 +34,18 @@ describe('dados locais por usuário', () => {
     await usarDadosDoUsuario(7, { adotarAntigos: true })
     expect(useEventosStore.getState().eventos).toHaveLength(1)
     expect(localStorage.getItem('handyplan-eventos')).toBeNull()
+  })
+
+  it('um store registrado depois do login carrega os dados do usuário (e não grava por cima)', async () => {
+    // Simula um store que só é importado depois do login, na parte do app carregada sob demanda
+    localStorage.setItem('handyplan-teste-tardio:u5', JSON.stringify({ state: { itens: ['salvo'] }, version: 1 }))
+    await usarDadosDoUsuario(5)
+    const useTardio = create<{ itens: string[] }>()(
+      persist(() => ({ itens: [] as string[] }), { name: 'handyplan-teste-tardio', version: 1, storage: armazenamentoDoUsuario, skipHydration: true }),
+    )
+    registrarStoreDoUsuario(useTardio)
+    await Promise.resolve()
+    expect(useTardio.getState().itens).toEqual(['salvo'])
+    expect(JSON.parse(localStorage.getItem('handyplan-teste-tardio:u5') ?? '{}').state.itens).toEqual(['salvo'])
   })
 })

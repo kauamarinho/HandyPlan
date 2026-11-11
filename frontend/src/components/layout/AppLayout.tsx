@@ -20,7 +20,7 @@ import { MenuUsuario } from './MenuUsuario'
 import { FUNDAMENTOS, GRAFICOS, PAGINAS, PAINEL } from './navegacao'
 import { Painel } from './Painel'
 import { SeletorPaleta } from './SeletorPaleta'
-import { useAparenciaStore, type Idioma } from '../../lib/aparencia'
+import { trocarNavegacao, useAparenciaStore, type Idioma } from '../../lib/aparencia'
 import { TIPOS_CATALOGO, useCatalogo, useNomesWidgets } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
 import { irPara, useRota } from '../../lib/rota'
@@ -144,14 +144,15 @@ export function AppLayout() {
         grupo: t('acoes'),
         rotulo: `${t('estrutura')}: ${lateral ? t('layoutTopo') : t('layoutLateral')}`,
         icone: lateral ? <PanelTop /> : <PanelLeft />,
-        acao: () => aparencia.definirNavegacao(lateral ? 'topo' : 'lateral'),
+        acao: () => trocarNavegacao(lateral ? 'topo' : 'lateral'),
       },
     ]
 
   function adicionar(tipo: TipoWidget) {
     const d = WIDGETS[tipo]
-    // Sem espaço livre o widget não entra por cima dos outros: avisa e deixa a pessoa abrir espaço
-    if (!useGuiasStore.getState().adicionarWidget(guia.id, tipo, d.w, d.h)) toast.error(t('guiaCheia'), { description: t('guiaCheiaTexto') })
+    // Com a guia cheia, ela ganha mais uma tela abaixo (o painel rola até o widget novo)
+    const r = useGuiasStore.getState().adicionarWidget(guia.id, tipo, d.w, d.h)
+    if (r?.abaixo) toast.message(t('guiaCresceu'), { description: t('guiaCresceuTexto') })
     setEscolherWidget(false)
   }
 
@@ -212,7 +213,7 @@ export function AppLayout() {
       {!lateral && <BarraTopo rota={rota} aoBuscar={() => setBusca(true)} className="hidden lg:flex" />}
 
       {/* Painel principal */}
-      <div className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--shell-canvas)] ${PAINEL}`}>
+      <div className={`[view-transition-name:painel-principal] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--shell-canvas)] ${PAINEL}`}>
         <header className="flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 lg:pl-7 lg:pr-4">
           <button type="button" onClick={() => setGaveta(true)} aria-label={t('abrirMenu')} className={`${soIcone} lg:hidden`}>
             <Menu aria-hidden className="size-4" />
@@ -289,7 +290,7 @@ export function AppLayout() {
                       aria-pressed={navegacao === n}
                       aria-label={n === 'lateral' ? t('layoutLateral') : t('layoutTopo')}
                       title={n === 'lateral' ? t('layoutLateral') : t('layoutTopo')}
-                      onClick={() => useAparenciaStore.getState().definirNavegacao(n)}
+                      onClick={() => trocarNavegacao(n)}
                       className={`flex h-full w-8 items-center justify-center rounded-full transition-colors ${
                         navegacao === n ? 'bg-slate-900/10 text-slate-900' : 'text-slate-500 hover:text-slate-900'
                       }`}

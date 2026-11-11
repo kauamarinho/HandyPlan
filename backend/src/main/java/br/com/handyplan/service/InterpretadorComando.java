@@ -80,6 +80,8 @@ public final class InterpretadorComando {
     private static final Pattern REC_TODO_DIA = p("\\b(?:todo dia|todos os dias|diariamente)\\b");
     private static final Pattern REC_UTEIS = p("\\b(?:(?:todos os |nos )?dias uteis|de segunda a sexta(?:-feira)?)\\b");
     private static final Pattern REC_FDS = p("\\b(?:todo|todos os|nos|aos) fins? de semana\\b");
+    /** "de segunda a sexta", "de terça até quinta": um intervalo de dias da semana */
+    private static final Pattern REC_INTERVALO = p("\\b(?:de|da|do)\\s+(" + DIA + ")\\s+(?:a|ate)\\s+(?:a\\s+|o\\s+)?(" + DIA + ")\\b");
     private static final Pattern REC_DIAS = p("\\b(?:tod[ao]s?|cada)\\s+(?:as?\\s+|os?\\s+)?((?:" + DIA + ")(?:\\s*(?:,|e)\\s*(?:as?\\s+|os?\\s+)?(?:" + DIA + "))*)");
     private static final Pattern DIA_NOME = p("(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)");
 
@@ -132,7 +134,14 @@ public final class InterpretadorComando {
         // Recorrência antes da data: "toda segunda" não é "esta segunda"
         Set<DayOfWeek> rec = new LinkedHashSet<>();
         Matcher m;
-        if ((m = REC_TODO_DIA.matcher(n)).find()) {
+        // Um intervalo explícito ("de segunda a sexta") vale mais que "todo dia" na mesma frase:
+        // em "todo dia às 17h de segunda a sexta", o "todo dia" só reforça o intervalo
+        if ((m = REC_INTERVALO.matcher(n)).find()) {
+            rec.addAll(intervalo(m.group(1), m.group(2)));
+            marcar(usado, m);
+            Matcher redundante = REC_TODO_DIA.matcher(n);
+            if (redundante.find()) marcar(usado, redundante);
+        } else if ((m = REC_TODO_DIA.matcher(n)).find()) {
             rec.addAll(List.of(DayOfWeek.values()));
             marcar(usado, m);
         } else if ((m = REC_UTEIS.matcher(n)).find()) {
@@ -164,6 +173,23 @@ public final class InterpretadorComando {
             default -> null;
         };
         return new Comando(tipo, alvo, data, hora, duracao, recorrencia, periodo[0], periodo[1]);
+    }
+
+    /** Os dias de "inicio" até "fim", na ordem da semana (de segunda a domingo, dando a volta se precisar). */
+    private static List<DayOfWeek> intervalo(String inicio, String fim) {
+        DayOfWeek a = diaDe(inicio), b = diaDe(fim);
+        List<DayOfWeek> dias = new ArrayList<>();
+        for (DayOfWeek d = a; ; d = d.plus(1)) {
+            dias.add(d);
+            if (d == b) break;
+        }
+        return dias;
+    }
+
+    private static DayOfWeek diaDe(String trecho) {
+        Matcher d = DIA_NOME.matcher(trecho);
+        d.find();
+        return DIAS.get(d.group());
     }
 
     // ---- normalização ----

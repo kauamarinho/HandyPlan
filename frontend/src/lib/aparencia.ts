@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
@@ -340,4 +341,18 @@ export const useAparenciaStore = create<Estado>()(
 export function linear(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => (c / 255) ** 2.2) as [number, number, number]
+}
+
+/**
+ * Troca entre barra lateral e barra no topo com animação: a barra "se transforma" na outra e o painel
+ * principal acompanha, com a mesma curva e duração do recolher da barra lateral (View Transitions).
+ * Navegadores sem suporte, ou com movimento reduzido, trocam na hora.
+ */
+export function trocarNavegacao(n: Navegacao) {
+  const { navegacao, definirNavegacao } = useAparenciaStore.getState()
+  if (n === navegacao) return
+  const mudar = () => flushSync(() => definirNavegacao(n))
+  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduzido || !document.startViewTransition) return mudar()
+  document.startViewTransition(mudar)
 }

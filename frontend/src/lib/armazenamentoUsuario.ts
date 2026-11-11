@@ -45,8 +45,19 @@ interface StorePersistente {
 
 const stores: StorePersistente[] = []
 
+let adotarAntigos = false
+
+/**
+ * Registra um store com dados do usuário. Os stores são registrados quando o módulo deles é importado, e
+ * boa parte só é importada depois do login (na parte do app carregada sob demanda). Por isso, se já há um
+ * usuário ativo, o store carrega os dados dele na hora; senão ficaria vazio e gravaria por cima do que estava salvo.
+ */
 export function registrarStoreDoUsuario(store: StorePersistente) {
   stores.push(store)
+  if (usuario === null) return
+  const nome = store.persist.getOptions().name
+  if (adotarAntigos && nome) adotarDadosAntigos(nome)
+  void store.persist.rehydrate()
 }
 
 /**
@@ -70,9 +81,11 @@ export async function usarDadosDoUsuario(id: number | null, opcoes: { adotarAnti
   // Zera a memória sem usuário ativo: o persist grava a cada setState, e gravar o estado vazio
   // já na chave do próximo usuário apagaria os dados dele antes de lê-los.
   usuario = null
+  adotarAntigos = false
   for (const s of stores) s.setState(s.getInitialState() as never, true)
   if (id === null) return
   usuario = id
+  adotarAntigos = opcoes.adotarAntigos === true
   for (const s of stores) {
     const nome = s.persist.getOptions().name
     if (opcoes.adotarAntigos && nome) adotarDadosAntigos(nome)

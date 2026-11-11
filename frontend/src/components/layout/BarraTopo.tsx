@@ -23,7 +23,7 @@ export function BarraTopo({ rota, aoBuscar, className = '' }: { rota: Rota; aoBu
   const catalogo = useCatalogo()
 
   return (
-    <div className={`h-16 shrink-0 items-center gap-2 bg-[var(--shell-lateral)] px-3 ${PAINEL} ${className}`}>
+    <div className={`[view-transition-name:barra-navegacao] h-16 shrink-0 items-center gap-2 bg-[var(--shell-lateral)] px-3 ${PAINEL} ${className}`}>
       <button type="button" onClick={() => irPara('inicio')} aria-label={t('inicio')} className="ml-2 mr-4 flex shrink-0 items-center gap-2.5 rounded-md">
         <LogoIcone tamanho={38} />
         <span className="font-serif text-[1.75rem] leading-none text-slate-900">Handy</span>

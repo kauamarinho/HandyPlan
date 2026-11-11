@@ -9,7 +9,10 @@ const LINHAS = 12
 export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo'
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas'
 
-/** Posição e tamanho como fração do painel (0..1), sem encaixe em grade. */
+/**
+ * Posição e tamanho como fração do painel, sem encaixe em grade. x e w vão de 0 a 1 (a largura).
+ * y e h são medidos em "telas": 1 = a altura visível do painel. Numa guia com mais de uma tela, y passa de 1.
+ */
 export interface Geometria {
   x: number
   y: number
@@ -28,6 +31,12 @@ export interface Guia {
   modelo: ModeloId
   /** A ordem é a pilha: o último fica por cima. */
   widgets: WidgetPos[]
+}
+
+/** Quantas telas os widgets da guia ocupam (no mínimo 1). A altura nunca é guardada: vem dos widgets. */
+export function telasDe(guia: Pick<Guia, 'widgets'>): number {
+  const ocupado = guia.widgets.reduce((m, w) => Math.max(m, w.y + w.h), 0)
+  return Math.max(1, Math.ceil(ocupado - 0.02))
 }
 
 interface Celulas {
@@ -138,20 +147,18 @@ export const LIMITE = { minW: 0.1, minH: 0.12 }
 
 /**
  * Primeiro espaço vazio da guia (de cima para baixo, da esquerda para a direita) onde cabe um item de w x h
- * células; se não couber, tenta tamanhos menores até 3 x 3. Devolve a geometria em frações, ou null.
+ * células, procurando nas telas que a guia já tem. Devolve a geometria em frações, ou null.
  */
-function espacoLivre(widgets: Geometria[], w: number, h: number): Geometria | null {
+function espacoLivre(widgets: Geometria[], w: number, h: number, telas: number): Geometria | null {
   const ocupa = (x: number, y: number, cw: number, ch: number) =>
     widgets.some((o) => {
       const [ox, oy, ow, oh] = [o.x * COLS, o.y * LINHAS, o.w * COLS, o.h * LINHAS]
       const folga = 0.05 // tolera arredondamentos das frações
       return x < ox + ow - folga && x + cw > ox + folga && y < oy + oh - folga && y + ch > oy + folga
     })
-  for (let cw = w, ch = h; cw >= 3 && ch >= 3; cw === ch ? (cw--, ch--) : cw > ch ? cw-- : ch--) {
-    for (let y = 0; y + ch <= LINHAS; y++) {
-      for (let x = 0; x + cw <= COLS; x++) {
-        if (!ocupa(x, y, cw, ch)) return { x: x / COLS, y: y / LINHAS, w: cw / COLS, h: ch / LINHAS }
-      }
+  for (let y = 0; y + h <= LINHAS * telas; y++) {
+    for (let x = 0; x + w <= COLS; x++) {
+      if (!ocupa(x, y, w, h)) return { x: x / COLS, y: y / LINHAS, w: w / COLS, h: h / LINHAS }
     }
   }
   return null
@@ -170,8 +177,11 @@ interface Estado {
   /** Aplica a geometria e leva o widget para a frente (fim da pilha). */
   definirGeometria: (guiaId: string, id: string, g: Geometria) => void
   removerWidget: (guiaId: string, id: string) => void
-  /** Coloca o widget no primeiro espaço livre. Devolve false (sem mudar nada) quando a guia está cheia. */
-  adicionarWidget: (guiaId: string, tipo: TipoWidget, w: number, h: number) => boolean
+  /**
+   * Coloca o widget no primeiro espaço livre, no tamanho sugerido. Se a guia estiver cheia, ela ganha mais uma tela
+   * abaixo e o widget vai para lá. Devolve o id do widget novo e se foi preciso aumentar a guia.
+   */
+  adicionarWidget: (guiaId: string, tipo: TipoWidget, w: number, h: number) => { id: string; abaixo: boolean } | null
   restaurarGuia: (guiaId: string) => void
   criarGuia: (nome: string, modelo: ModeloId) => void
   renomearGuia: (guiaId: string, nome: string) => void
@@ -214,13 +224,15 @@ export const useGuiasStore = create<Estado>()(
           })),
         adicionarWidget: (guiaId, tipo, w, h) => {
           const guia = get().guias.find((g) => g.id === guiaId)
-          if (!guia) return false
-          // Sem espaço livre o widget não entra: antes ele caía por cima dos outros, em cascata
-          const vaga = espacoLivre(guia.widgets, w, h)
-          if (!vaga) return false
+          if (!guia) return null
+          // Nunca por cima dos outros: sem espaço nas telas que existem, a guia cresce uma tela para baixo
+          const telas = telasDe(guia)
+          let vaga = espacoLivre(guia.widgets, w, h, telas)
+          const abaixo = !vaga
+          if (!vaga) vaga = espacoLivre(guia.widgets, w, h, telas + 1) ?? { x: 0, y: telas, w: w / COLS, h: h / LINHAS }
           const novo: WidgetPos = { id: novoId(), tipo, ...vaga }
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: [...g.widgets, novo] } : g)) }))
-          return true
+          return { id: novo.id, abaixo }
         },
         restaurarGuia: (guiaId) =>
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: doModelo(g.modelo) } : g)) })),

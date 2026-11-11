@@ -1,0 +1,35 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { telasDe, useGuiasStore, type Geometria } from './guiasStore'
+
+const sobrepoe = (a: Geometria, b: Geometria) => a.x < b.x + b.w - 1e-6 && a.x + a.w > b.x + 1e-6 && a.y < b.y + b.h - 1e-6 && a.y + a.h > b.y + 1e-6
+
+describe('guia com mais de uma tela', () => {
+  beforeEach(() => {
+    useGuiasStore.setState(useGuiasStore.getInitialState(), true)
+    useGuiasStore.getState().criarGuia('Teste', 'branco')
+  })
+  const guia = () => useGuiasStore.getState().guias.find((g) => g.nome === 'Teste')!
+
+  it('cheia, a guia ganha uma tela abaixo e o widget novo não cobre nenhum outro', () => {
+    const { adicionarWidget } = useGuiasStore.getState()
+    // 4 widgets de 6×6 enchem a primeira tela (grade 12×12)
+    for (let i = 0; i < 4; i++) expect(adicionarWidget(guia().id, 'lista', 6, 6)?.abaixo).toBe(false)
+    expect(telasDe(guia())).toBe(1)
+
+    const r = adicionarWidget(guia().id, 'calendario', 6, 7)
+    expect(r?.abaixo).toBe(true)
+    expect(telasDe(guia())).toBe(2)
+    const novo = guia().widgets.find((w) => w.id === r?.id)!
+    expect(novo.y).toBeGreaterThanOrEqual(1)
+    for (const outro of guia().widgets) if (outro.id !== novo.id) expect(sobrepoe(novo, outro)).toBe(false)
+  })
+
+  it('a altura acompanha os widgets: arrastar um para baixo cria a tela, tirá-lo de lá a remove', () => {
+    const { adicionarWidget, definirGeometria } = useGuiasStore.getState()
+    const r = adicionarWidget(guia().id, 'lista', 6, 6)!
+    definirGeometria(guia().id, r.id, { x: 0, y: 1.4, w: 0.5, h: 0.5 })
+    expect(telasDe(guia())).toBe(2)
+    definirGeometria(guia().id, r.id, { x: 0, y: 0, w: 0.5, h: 0.5 })
+    expect(telasDe(guia())).toBe(1)
+  })
+})

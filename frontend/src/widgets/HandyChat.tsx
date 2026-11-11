@@ -1,4 +1,4 @@
-import { ArrowUp, Check, CheckCheck, Eraser, Hand, Headphones, Mic, Square, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUp, Check, CheckCheck, Eraser, Hand, Mic, Square } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Widget, BotaoIcone } from '../components/Widget'
 import { HandyFlat, type EstadoHandy } from '../components/HandyFlat'
@@ -7,7 +7,7 @@ import { PersonalizarHandy } from '../components/PersonalizarHandy'
 import { useEnviarAoAgente, useLimparAgente, useMensagensAgente } from '../api/useAgente'
 import { formatarHora, mesmoDia, somarDias } from '../lib/datas'
 import { mensagemDeErro } from '../lib/erros'
-import { falar, pararDeFalar, suportaFalar, suportaOuvir, useOuvir, useVozStore } from '../lib/voz'
+import { suportaOuvir, useOuvir } from '../lib/voz'
 
 const SUGESTOES = ['Organize a minha semana', 'O que eu tenho hoje?', 'Onde tenho tempo livre esta semana?', 'Marca academia amanhã às 7h']
 
@@ -23,14 +23,9 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
   const [reacao, setReacao] = useState<EstadoHandy | null>(null)
   const fim = useRef<HTMLDivElement>(null)
   const tempo = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const { falarRespostas, maosLivres, alternar } = useVozStore()
-  const [falando, setFalando] = useState(false)
-  const voz = useOuvir((t) => mandar(t, true))
+  const voz = useOuvir((t) => mandar(t))
 
   const estado: EstadoHandy = enviar.isPending ? 'pensando' : (reacao ?? 'parado')
-
-  // Para de falar ao sair da tela
-  useEffect(() => () => pararDeFalar(), [])
 
   function reagir(r: EstadoHandy, ms: number) {
     clearTimeout(tempo.current)
@@ -43,11 +38,10 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
     fim.current?.scrollIntoView({ block: 'end' })
   }, [mensagens.length, pendente, erro])
 
-  function mandar(conteudo: string, porVoz = false) {
+  /** O Handy só responde por escrito: a voz é só de entrada (o microfone transcreve o que a pessoa fala). */
+  function mandar(conteudo: string) {
     const c = conteudo.trim()
     if (!c || enviar.isPending) return
-    pararDeFalar()
-    setFalando(false)
     setTexto('')
     setErro(null)
     setPendente({ texto: c, hora: new Date().toISOString() })
@@ -56,16 +50,6 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
         setPendente(null)
         if (r.agendaAlterada) reagir('agendou', 4500)
         else reagir('feliz', 1400)
-        // Lê a resposta; na conversa sem as mãos, volta a ouvir quando termina
-        if (falarRespostas && suportaFalar) {
-          setFalando(true)
-          falar(r.mensagem.conteudo, () => {
-            setFalando(false)
-            if (porVoz && useVozStore.getState().maosLivres) voz.ouvir()
-          })
-        } else if (porVoz && maosLivres) {
-          voz.ouvir()
-        }
       },
       onError: (e) => {
         setPendente(null)
@@ -92,47 +76,17 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
       className={className}
       preencher
       acao={
-        <>
-          {suportaFalar && (
-            <BotaoIcone
-              rotulo={falarRespostas ? 'Não ler as respostas em voz alta' : 'Ler as respostas em voz alta'}
-              onClick={() => {
-                if (falarRespostas) {
-                  pararDeFalar()
-                  setFalando(false)
-                }
-                alternar('falarRespostas')
-              }}
-            >
-              {falarRespostas ? <Volume2 aria-hidden className="size-4" /> : <VolumeX aria-hidden className="size-4" />}
-            </BotaoIcone>
-          )}
-          {suportaOuvir && (
-            <button
-              type="button"
-              aria-pressed={maosLivres}
-              title={maosLivres ? 'Conversa sem as mãos: ligada' : 'Conversa sem as mãos: depois de responder, o Handy volta a ouvir'}
-              aria-label="Conversa sem as mãos"
-              onClick={() => alternar('maosLivres')}
-              className={`flex size-7 items-center justify-center rounded-lg text-sm transition ${
-                maosLivres ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-              }`}
-            >
-              <Headphones aria-hidden className="size-4" />
-            </button>
-          )}
-          {mensagens.length > 0 && (
-            <BotaoIcone
-              rotulo="Limpar conversa"
-              onClick={() => {
-                limpar.mutate()
-                setErro(null)
-              }}
-            >
-              <Eraser aria-hidden className="size-4" />
-            </BotaoIcone>
-          )}
-        </>
+        mensagens.length > 0 && (
+          <BotaoIcone
+            rotulo="Limpar conversa"
+            onClick={() => {
+              limpar.mutate()
+              setErro(null)
+            }}
+          >
+            <Eraser aria-hidden className="size-4" />
+          </BotaoIcone>
+        )
       }
     >
       <div className={`relative mb-3 min-h-32 shrink-0 overflow-hidden rounded-2xl ring-1 ring-inset ring-black/5 ${amplo ? 'basis-[46%]' : 'basis-[42%]'}`}>
@@ -140,26 +94,24 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
           <HandyFlat estado={estado} onClick={() => !enviar.isPending && reagir('feliz', 1400)} className="h-[92%] max-h-80" />
         </div>
         <PersonalizarHandy />
-        {(voz.ouvindo || falando) && (
+        {voz.ouvindo && (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
             <div className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-black/45 py-1.5 pl-3 pr-1.5 text-xs text-[#ffffff] shadow-lg backdrop-blur-md">
-              <span aria-hidden className={`ondas-voz ${voz.ouvindo ? 'ouvindo' : ''}`}>
+              <span aria-hidden className="ondas-voz ouvindo">
                 <span />
                 <span />
                 <span />
                 <span />
               </span>
               <span className="min-w-0 truncate" aria-live="polite">
-                {voz.ouvindo ? voz.parcial || 'Ouvindo… pode falar' : 'Handy falando'}
+                {voz.parcial || 'Ouvindo… pode falar'}
               </span>
               <button
                 type="button"
                 onClick={() => {
-                  if (voz.ouvindo) voz.parar()
-                  pararDeFalar()
-                  setFalando(false)
+                  voz.parar()
                 }}
-                aria-label={voz.ouvindo ? 'Parar de ouvir' : 'Parar a fala'}
+                aria-label="Parar de ouvir"
                 className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/20 transition hover:bg-white/35"
               >
                 <Square aria-hidden className="size-3 fill-current" />

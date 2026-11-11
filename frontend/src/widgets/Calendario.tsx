@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Erro } from '../components/ui/Estados'
 import { Segmentado } from '../components/ui/Segmentado'
 import { useTarefasPeriodo } from '../api/useTarefas'
@@ -12,8 +12,29 @@ import type { Tarefa } from '../types'
 type Visao = 'mes' | 'semana' | 'dia'
 
 const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
-/** Linhas de compromisso por dia na visão de mês; o que passar disso vira "+N outros". */
-const MAX_NO_MES = 2
+/** Altura de uma linha de compromisso e do número do dia, em px (para calcular quantas cabem). */
+const ALTURA_LINHA = 19
+const ALTURA_NUMERO = 30
+
+/**
+ * Como os compromissos aparecem em cada dia, conforme o tamanho da célula:
+ * "completo" (hora e título), "titulo" (só o título) ou "pontos" (uma bolinha colorida por compromisso).
+ */
+type Densidade = 'completo' | 'titulo' | 'pontos'
+
+/** Mede uma caixa e acompanha os redimensionamentos. */
+function useTamanho<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [tamanho, setTamanho] = useState({ largura: 0, altura: 0 })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const obs = new ResizeObserver(([e]) => setTamanho({ largura: e.contentRect.width, altura: e.contentRect.height }))
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return [ref, tamanho] as const
+}
 
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -36,6 +57,14 @@ export function Calendario({ className = '' }: { className?: string }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: a data entra pelo valor numérico
   const dias = useMemo(() => Array.from({ length: quantos }, (_, i) => somarDias(primeiro, i)), [primeiro.getTime(), quantos])
   const { data, isError, refetch } = useTarefasPeriodo(paraISODia(dias[0]), paraISODia(dias[dias.length - 1]))
+
+  // O conteúdo de cada dia acompanha o tamanho do componente: diminuir o calendário troca o texto por bolinhas
+  const [grade, tamanhoGrade] = useTamanho<HTMLDivElement>()
+  const linhas = visao === 'mes' ? 6 : 1
+  const celula = { largura: tamanhoGrade.largura / 7, altura: (tamanhoGrade.altura - 30) / linhas }
+  const densidade: Densidade = celula.largura >= 110 ? 'completo' : celula.largura >= 64 && celula.altura >= ALTURA_NUMERO + ALTURA_LINHA ? 'titulo' : 'pontos'
+  // Quantas linhas de compromisso cabem abaixo do número (na semana a coluna rola, então cabem todas)
+  const cabem = visao === 'semana' ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor((celula.altura - ALTURA_NUMERO) / ALTURA_LINHA))
 
   function mover(n: number) {
     if (visao === 'mes') setFoco(new Date(foco.getFullYear(), foco.getMonth() + n, 1))
@@ -83,9 +112,9 @@ export function Calendario({ className = '' }: { className?: string }) {
     </button>
   )
 
-  const numeroDoDia = (dia: Date, fora = false) => (
+  const numeroDoDia = (dia: Date, fora = false, pequeno = false) => (
     <span
-      className={`inline-flex size-[26px] shrink-0 items-center justify-center rounded-full text-[13px] tabular-nums ${
+      className={`inline-flex ${pequeno ? 'size-5 text-[11px]' : 'size-[26px] text-[13px]'} shrink-0 items-center justify-center rounded-full tabular-nums ${
         mesmoDia(dia, hoje) ? 'bg-brand-600 font-semibold text-[#ffffff]' : fora ? 'text-slate-400' : 'font-medium text-slate-800'
       }`}
     >
@@ -129,18 +158,21 @@ export function Calendario({ className = '' }: { className?: string }) {
       ) : visao === 'dia' ? (
         <Dia {...doDia(foco)} linhaTarefa={linhaTarefa} faixaEvento={faixaEvento} />
       ) : (
-        <div className={`grid min-h-0 flex-1 grid-cols-7 border-t border-slate-200 ${visao === 'mes' ? 'grid-rows-[auto_repeat(6,minmax(0,1fr))]' : 'grid-rows-[auto_minmax(0,1fr)]'}`}>
+        <div ref={grade} className={`grid min-h-0 flex-1 grid-cols-7 border-t border-slate-200 ${visao === 'mes' ? 'grid-rows-[auto_repeat(6,minmax(0,1fr))]' : 'grid-rows-[auto_minmax(0,1fr)]'}`}>
           {SEMANA.map((d, i) => (
             <div key={d} className={`border-b border-slate-200 px-2 py-1.5 text-[12px] text-slate-500 ${i ? 'border-l' : ''}`}>
-              {d}
+              {celula.largura < 40 ? d.charAt(0) : d}
             </div>
           ))}
           {dias.map((dia, i) => {
             const fora = visao === 'mes' && dia.getMonth() !== foco.getMonth()
             const { tarefas, eventos: evs } = doDia(dia)
             const todos = [...evs.map((e) => ({ e })), ...tarefas.map((t) => ({ t }))] as ({ e: Evento; t?: undefined } | { t: Tarefa; e?: undefined })[]
-            const visiveis = visao === 'mes' ? todos.slice(0, MAX_NO_MES) : todos
+            // Se não couberem todos, a última linha vira o "+N outros"
+            const visiveis = todos.length <= cabem ? todos : todos.slice(0, Math.max(0, cabem - 1))
             const sobra = todos.length - visiveis.length
+            // Se o dia só teria espaço para o "+N", as bolinhas dizem mais: uma por compromisso
+            const emPontos = densidade === 'pontos' || (sobra > 0 && visiveis.length === 0)
             return (
               <div
                 key={paraISODia(dia)}
@@ -158,30 +190,46 @@ export function Calendario({ className = '' }: { className?: string }) {
                   }}
                   className="mb-0.5 w-fit rounded-full transition-opacity hover:opacity-70"
                 >
-                  {numeroDoDia(dia, fora)}
+                  {numeroDoDia(dia, fora, densidade === 'pontos')}
                 </button>
-                {/* Em componentes estreitos a hora some e fica só o título, para caber */}
-                {visiveis.map((x) =>
-                  x.e ? (
-                    faixaEvento(x.e, false)
-                  ) : (
-                    <span key={chaveOcorrencia(x.t)} className="contents">
-                      <span className="hidden @[560px]:block">{linhaTarefa(x.t, true)}</span>
-                      <span className="@[560px]:hidden">{linhaTarefa(x.t, false)}</span>
-                    </span>
-                  ),
-                )}
-                {sobra > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFoco(dia)
-                      setVisao('dia')
-                    }}
-                    className="truncate px-1 text-left text-[12px] leading-[18px] text-slate-500 hover:text-slate-900"
-                  >
-                    +{sobra} {sobra === 1 ? 'outro' : 'outros'}
-                  </button>
+                {emPontos ? (
+                  // Pequeno demais para texto: uma bolinha por compromisso, na cor dele
+                  todos.length > 0 && (
+                    <button
+                      type="button"
+                      aria-label={`${todos.length} ${todos.length === 1 ? 'compromisso' : 'compromissos'}: ver o dia`}
+                      title={todos.map((x) => (x.e ? x.e.titulo : `${formatarHora(x.t.inicio)} · ${x.t.titulo}`)).join(' · ')}
+                      onClick={() => {
+                        setFoco(dia)
+                        setVisao('dia')
+                      }}
+                      className="flex min-h-0 flex-wrap content-start gap-[3px] px-0.5"
+                    >
+                      {todos.slice(0, 6).map((x) => (
+                        <span
+                          key={x.e ? x.e.id : chaveOcorrencia(x.t)}
+                          className={`size-1.5 shrink-0 rounded-full ${x.t?.status === 'CONCLUIDA' ? 'opacity-40' : ''}`}
+                          style={{ backgroundColor: x.e ? corDoConjunto(x.e.cor) : corDe(x.t) }}
+                        />
+                      ))}
+                    </button>
+                  )
+                ) : (
+                  <>
+                    {visiveis.map((x) => (x.e ? faixaEvento(x.e, densidade === 'completo') : linhaTarefa(x.t, densidade === 'completo')))}
+                    {sobra > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFoco(dia)
+                          setVisao('dia')
+                        }}
+                        className="truncate px-1 text-left text-[12px] leading-[18px] text-slate-500 hover:text-slate-900"
+                      >
+                        +{sobra} {densidade === 'completo' ? (sobra === 1 ? 'outro' : 'outros') : ''}
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             )

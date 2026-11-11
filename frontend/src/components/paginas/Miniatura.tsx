@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { HandyFlat } from '../HandyFlat'
 import { LimiteErro } from '../ui/LimiteErro'
 import { cssDoFundo, useAparenciaStore } from '../../lib/aparencia'
-import type { Guia, TipoWidget } from '../../stores/guiasStore'
+import { telasDe, type Guia, type TipoWidget } from '../../stores/guiasStore'
 import { WIDGETS } from '../../widgets/registro'
 
 /**
@@ -39,6 +39,8 @@ export function Miniatura({ tipo, className = '' }: { tipo: TipoWidget; classNam
 
 /** Planta de uma guia: cada componente no lugar e no tamanho em que está, com o próprio ícone. */
 export function PlantaGuia({ guia, className = '' }: { guia: Guia; className?: string }) {
+  // Guias com mais de uma tela aparecem inteiras, achatadas na mesma caixa
+  const telas = telasDe(guia)
   if (guia.widgets.length === 0)
     return (
       <span aria-hidden className={`flex items-center justify-center text-xs text-slate-500 ${className}`}>
@@ -52,7 +54,7 @@ export function PlantaGuia({ guia, className = '' }: { guia: Guia; className?: s
           <span
             key={w.id}
             className="absolute flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 [&>svg]:size-4"
-            style={{ left: `calc(${w.x * 100}% + 2px)`, top: `calc(${w.y * 100}% + 2px)`, width: `calc(${w.w * 100}% - 4px)`, height: `calc(${w.h * 100}% - 4px)` }}
+            style={{ left: `calc(${w.x * 100}% + 2px)`, top: `calc(${(w.y / telas) * 100}% + 2px)`, width: `calc(${w.w * 100}% - 4px)`, height: `calc(${(w.h / telas) * 100}% - 4px)` }}
           >
             {WIDGETS[w.tipo].icone}
           </span>

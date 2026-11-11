@@ -138,7 +138,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     resumo: 'O agente de planejamento. Você conversa por texto ou voz, e ele consulta a sua agenda, cria tarefas e sugere como organizar a semana.',
     comoFunciona: [
       { titulo: 'Peça em linguagem comum', texto: 'Escreva como falaria com alguém: “marca academia amanhã às 7h”. Ele entende e cria a tarefa.' },
-      { titulo: 'Fale, se preferir', texto: 'O microfone ouve o seu pedido. O alto-falante faz o Handy ler as respostas, e os fones ligam a conversa sem as mãos.' },
+      { titulo: 'Fale, se preferir', texto: 'O microfone ouve o seu pedido e o escreve para você. O Handy responde sempre por escrito, sem voz.' },
       { titulo: 'Personalize', texto: 'O botão da camiseta troca o fundo, a cor, o humor, os acessórios e os calçados do Handy.' },
     ],
     faca: 'Use para criar várias tarefas de uma vez ou para pedir uma visão da semana.',

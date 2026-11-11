@@ -555,6 +555,13 @@ body {
 .widget-moldura.arrastando .alca > span {
   opacity: 1;
 }
+/* As barras ganham um contorno da cor do componente: destacam em qualquer fundo, sem brilho */
+.alca > span[class*='bg-'] {
+  box-shadow: 0 0 0 2px var(--color-white);
+}
+.alca:hover > span {
+  filter: brightness(1.12);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .surgir,
@@ -840,4 +847,54 @@ body {
   .abertura-caminho {
     animation: none !important;
   }
+}
+
+/* ---------- Troca de estrutura (barra lateral ⇄ barra no topo): a barra se transforma na outra ---------- */
+/* Mesma curva e duração do recolher da barra lateral */
+::view-transition-group(barra-navegacao),
+::view-transition-group(painel-principal) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-image-pair(barra-navegacao),
+::view-transition-image-pair(painel-principal) {
+  overflow: hidden;
+  border-radius: 20px;
+}
+/* Sem esticar o conteúdo: cada retrato fica preso ao canto e o painel recorta enquanto muda de forma */
+::view-transition-old(barra-navegacao),
+::view-transition-new(barra-navegacao),
+::view-transition-new(painel-principal) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+/* A barra antiga some rápido e a nova aparece logo em seguida, sem as duas se sobreporem */
+::view-transition-old(barra-navegacao) {
+  animation: vt-some 120ms ease both;
+}
+::view-transition-new(barra-navegacao) {
+  animation: vt-aparece 200ms ease 80ms both;
+}
+/* O painel principal só muda de forma: mostra o conteúdo novo desde o início, sem fantasma */
+::view-transition-old(painel-principal) {
+  display: none;
+}
+::view-transition-new(painel-principal) {
+  animation: none;
+}
+@keyframes vt-some {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-aparece {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
 }

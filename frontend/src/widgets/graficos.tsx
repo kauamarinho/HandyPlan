@@ -216,9 +216,10 @@ export function Rosca({ itens, formatar = String }: { itens: Item[]; formatar?: 
           <span className="text-[11px] text-slate-500">Total</span>
         </div>
       </div>
-      <ul className="min-w-0 max-w-64 flex-1 divide-y divide-slate-200">
+      {/* A legenda nunca passa da altura do gráfico: em componentes baixos ela rola, em vez de ser cortada no topo */}
+      <ul className="max-h-full min-w-0 max-w-64 flex-1 divide-y divide-slate-200 overflow-y-auto">
         {itens.map((b, i) => (
-          <li key={b.chave} className="flex items-center gap-2.5 py-1.5 text-xs">
+          <li key={b.chave} className="flex items-center gap-2.5 py-1 text-xs">
             <span className="size-2 shrink-0 rounded-[3px]" style={{ backgroundColor: cor(i) }} />
             <span className="min-w-0 flex-1 truncate text-slate-700">{b.rotulo}</span>
             <span className="font-semibold tabular-nums">{formatar(b.valor)}</span>

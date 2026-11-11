@@ -28,23 +28,16 @@ export function useCatalogo() {
 
 /**
  * Coloca o componente na guia aberta, no primeiro espaço livre, e mostra o painel.
- * Guia cheia: nada é adicionado (um componente nunca cai por cima dos outros) e um aviso explica o que fazer.
+ * Um componente nunca cai por cima dos outros: com a guia cheia, ela ganha mais uma tela abaixo e o painel rola até ele.
  */
-export function adicionarComponente(tipo: TipoWidget, titulo: string, idioma: 'pt' | 'en' = 'pt'): boolean {
+export function adicionarComponente(tipo: TipoWidget, titulo: string, idioma: 'pt' | 'en' = 'pt') {
   const { guias, ativa, adicionarWidget } = useGuiasStore.getState()
   const guia = guias.find((g) => g.id === ativa) ?? guias[0]
   const d = WIDGETS[tipo]
-  const coube = adicionarWidget(guia.id, tipo, d.w, d.h)
-  if (!coube) {
-    toast.error(idioma === 'en' ? `Tab “${guia.nome}” is full` : `A guia “${guia.nome}” está cheia`, {
-      description:
-        idioma === 'en'
-          ? 'Remove or shrink a component in “Edit tab”, or create a new tab.'
-          : 'Remova ou diminua um componente em “Editar guia”, ou crie uma guia nova.',
-    })
-    return false
-  }
+  const r = adicionarWidget(guia.id, tipo, d.w, d.h)
+  if (!r) return
   irPara('painel')
-  toast.success(idioma === 'en' ? `${titulo} added to tab “${guia.nome}”` : `${titulo} adicionado à guia “${guia.nome}”`)
-  return true
+  toast.success(idioma === 'en' ? `${titulo} added to tab “${guia.nome}”` : `${titulo} adicionado à guia “${guia.nome}”`, {
+    description: r.abaixo ? (idioma === 'en' ? 'The tab was full, so it grew downwards. Scroll to see it.' : 'A guia estava cheia e ganhou mais espaço abaixo. Role para ver.') : undefined,
+  })
 }
