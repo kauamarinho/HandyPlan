@@ -253,6 +253,9 @@ interface Estado {
   /** Barra lateral recolhida (só ícones) */
   lateralRecolhida: boolean
   alternarLateral: () => void
+  /** Barra lateral escondida por inteiro: só a mãozinha flutua sobre o painel, e clicar nela traz o menu de volta */
+  lateralOculta: boolean
+  alternarLateralOculta: () => void
   idioma: Idioma
   definirIdioma: (i: Idioma) => void
   /** Alertas das tarefas de hoje no topo do painel */
@@ -282,6 +285,8 @@ export const useAparenciaStore = create<Estado>()(
       definirNavegacao: (navegacao) => set({ navegacao }),
       lateralRecolhida: false,
       alternarLateral: () => set((s) => ({ lateralRecolhida: !s.lateralRecolhida })),
+      lateralOculta: false,
+      alternarLateralOculta: () => set((s) => ({ lateralOculta: !s.lateralOculta })),
       idioma: 'pt',
       definirIdioma: (idioma) => set({ idioma }),
       alertas: true,
@@ -320,6 +325,7 @@ export const useAparenciaStore = create<Estado>()(
           ...atual,
           navegacao: s.navegacao === 'topo' ? 'topo' : 'lateral',
           lateralRecolhida: s.lateralRecolhida === true,
+          lateralOculta: s.lateralOculta === true,
           idioma: s.idioma === 'en' ? 'en' : 'pt',
           alertas: s.alertas !== false,
           paleta: valido(s.paleta, PALETAS, atual.paleta),

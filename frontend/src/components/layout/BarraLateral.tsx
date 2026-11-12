@@ -17,19 +17,21 @@ interface Props {
   /** Depois de navegar (no celular, fecha a gaveta) */
   aoNavegar: () => void
   aoExpandir: () => void
+  /** Esconde a barra por inteiro (a mãozinha fica flutuando sobre o painel) */
+  aoOcultar: () => void
   className?: string
 }
 
 const item = 'flex w-full items-center rounded-xl border border-transparent text-left transition-colors whitespace-nowrap'
-const inativo = 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'
-const ativo = 'border-brand-500/25 bg-brand-500/10 text-slate-900'
+const inativo = 'text-slate-600 hover:bg-brand-500/10 hover:text-slate-900'
+const ativo = 'border-brand-500/40 bg-brand-500/[0.17] font-semibold text-slate-900'
 
 /**
  * Barra lateral: marca, busca, páginas, as guias da pessoa e as seções de explicação
  * (fundamentos, componentes e gráficos). Clicar num componente abre a página que o explica;
  * é de lá que ele vai para uma guia. Recolhida, mostra só os ícones.
  */
-export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar, aoExpandir, className = '' }: Props) {
+export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar, aoExpandir, aoOcultar, className = '' }: Props) {
   const t = useT()
   const catalogo = useCatalogo()
   const { guias, ativa } = useGuiasStore()
@@ -75,9 +77,10 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
       <div className="flex h-[76px] shrink-0 items-center px-[22px]">
         <button
           type="button"
-          onClick={() => (recolhida ? aoExpandir() : ir('inicio'))}
-          aria-label={recolhida ? t('expandir') : t('inicio')}
-          title={recolhida ? t('expandir') : undefined}
+          // Recolhida, a mãozinha expande a barra; aberta, ela esconde o menu e deixa só o ícone flutuando
+          onClick={() => (recolhida ? aoExpandir() : aoOcultar())}
+          aria-label={recolhida ? t('expandir') : t('ocultarMenu')}
+          title={recolhida ? t('expandir') : t('ocultarMenu')}
           className="flex items-center gap-2.5 rounded-md"
         >
           <LogoIcone tamanho={38} />

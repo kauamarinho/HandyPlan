@@ -4,6 +4,7 @@ import { useTarefasHoje } from '../../api/useTarefas'
 import { useAparenciaStore } from '../../lib/aparencia'
 import { fimDaTarefa, formatarHora } from '../../lib/datas'
 import { useAgora } from '../../lib/useAgora'
+import { useRota } from '../../lib/rota'
 import { useUiStore } from '../../stores/uiStore'
 import type { Tarefa } from '../../types'
 
@@ -37,6 +38,7 @@ export function AlertasDoDia() {
   const agora = useAgora(30000)
   const editar = useUiStore((s) => s.editarTarefa)
   const [fechados, setFechados] = useState<string[]>([])
+  const naConversa = useRota().nome === 'handy' // lá o campo de mensagem fica embaixo: o alerta sobe para não cobri-lo
   if (!ligado || !data) return null
 
   const tarefas = data.filter((t) => t.status !== 'CANCELADA')
@@ -80,10 +82,12 @@ export function AlertasDoDia() {
 
   const link = 'rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-900/[0.07] hover:text-slate-900'
   return (
-    <div className="mb-2 flex shrink-0 flex-col gap-2 px-1.5 sm:mb-3">
+    // Sobreposição: flutua no canto de baixo, por cima de qualquer página, sem tirar espaço do painel
+    <div className={`pointer-events-none fixed right-4 z-40 flex w-[min(400px,calc(100vw-2rem))] flex-col gap-2.5 max-sm:right-3 ${naConversa ? 'bottom-24' : 'bottom-4 max-sm:bottom-3'}`}>
       {visiveis.map((a, i) => (
+        // O invólucro é opaco: o tom do alerta é translúcido e deixaria o conteúdo da página aparecer por baixo
+        <div key={a.chave} className="alerta-flutuante pointer-events-auto rounded-2xl bg-[var(--color-white)]">
         <Alerta
-          key={a.chave}
           tom={a.tom}
           titulo={a.titulo}
           onFechar={() => setFechados((f) => [...f, a.chave])}
@@ -104,6 +108,7 @@ export function AlertasDoDia() {
         >
           {a.texto}
         </Alerta>
+        </div>
       ))}
     </div>
   )

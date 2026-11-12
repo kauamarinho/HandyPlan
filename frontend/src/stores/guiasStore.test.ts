@@ -32,4 +32,17 @@ describe('guia com mais de uma tela', () => {
     definirGeometria(guia().id, r.id, { x: 0, y: 0, w: 0.5, h: 0.5 })
     expect(telasDe(guia())).toBe(1)
   })
+
+  it('o Handy fica sozinho e as guias padrão enxutas são Planejamento, Anotações, Handy, Finanças e Gráficos', () => {
+    const nomes = useGuiasStore.getInitialState().guias.map((g) => g.nome)
+    expect(nomes).toEqual(['Planejamento', 'Anotações', 'Handy', 'Finanças', 'Gráficos'])
+    const handy = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'handy')!
+    expect(handy.widgets.map((w) => w.tipo)).toEqual(['handy'])
+    const graficos = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'graficos')!
+    expect(graficos.widgets.map((w) => w.tipo).sort()).toEqual(['atividades', 'diasAtivos'])
+    // Finanças traz o gasto de hoje e da semana, abaixo da primeira tela
+    const fin = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'financas')!
+    expect(fin.widgets.map((w) => w.tipo)).toEqual(expect.arrayContaining(['finDia', 'finSemana']))
+    expect(telasDe(fin)).toBe(2)
+  })
 })

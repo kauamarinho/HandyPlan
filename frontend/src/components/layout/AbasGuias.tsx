@@ -71,7 +71,7 @@ export function AbasGuias({
               pedindo
                 ? 'bg-red-500/15 text-red-500 ring-1 ring-red-500/40'
                 : ativo
-                  ? 'border-brand-500/25 bg-brand-500/10 text-slate-900'
+                  ? 'border-brand-500/40 bg-brand-500/[0.17] font-semibold text-slate-900'
                   : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'
             }`}
           >

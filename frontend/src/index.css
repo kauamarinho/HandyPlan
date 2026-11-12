@@ -678,7 +678,7 @@ body {
 
 /* ---------- Barra lateral e barra do topo: seguem o tema, o fundo escolhido e a cor de destaque ---------- */
 :root {
-  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 4%, var(--color-white));
+  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 11%, var(--color-white));
 }
 .dark {
   --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 7%, var(--color-white));
@@ -897,4 +897,37 @@ body {
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 320ms;
+}
+
+/* Alertas do dia flutuantes: sombra de camada e entrada suave */
+.alerta-flutuante {
+  box-shadow: var(--shell-sombra);
+  animation: alerta-entra 260ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes alerta-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alerta-flutuante {
+    animation: none;
+  }
+}
+
+/* A mãozinha que fica sobre o painel quando o menu está escondido: aparece suave, sem fundo */
+.mao-flutuante {
+  animation: mao-entra 300ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes mao-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mao-flutuante {
+    animation: none;
+  }
 }

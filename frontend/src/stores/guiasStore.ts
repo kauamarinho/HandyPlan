@@ -6,8 +6,8 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo'
-export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'finSemana'
+export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos'
 
 /**
  * Posição e tamanho como fração do painel, sem encaixe em grade. x e w vão de 0 a 1 (a largura).
@@ -87,11 +87,15 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
   },
   handy: {
     rotulo: 'Handy',
-    descricao: 'Dashboard de atividades e chat com o agente de planejamento',
+    descricao: 'O chat com o agente de planejamento, sozinho na guia',
+    widgets: [{ tipo: 'handy', x: 0, y: 0, w: 12, h: 12 }],
+  },
+  graficos: {
+    rotulo: 'Gráficos',
+    descricao: 'As atividades mais feitas e os dias mais cheios da sua agenda',
     widgets: [
-      { tipo: 'atividades', x: 0, y: 0, w: 6, h: 6 },
-      { tipo: 'diasAtivos', x: 0, y: 6, w: 6, h: 6 },
-      { tipo: 'handy', x: 6, y: 0, w: 6, h: 12 },
+      { tipo: 'atividades', x: 0, y: 0, w: 12, h: 6 },
+      { tipo: 'diasAtivos', x: 0, y: 6, w: 12, h: 6 },
     ],
   },
   anotacoes: {
@@ -111,12 +115,15 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
   },
   financas: {
     rotulo: 'Finanças',
-    descricao: 'Resumo do mês, lançamentos, despesas por categoria e fluxo de caixa',
+    descricao: 'Resumo do mês, lançamentos, despesas por categoria, fluxo de caixa e o gasto de hoje e da semana',
     widgets: [
       { tipo: 'finResumo', x: 0, y: 0, w: 12, h: 4 },
       { tipo: 'finLancamentos', x: 0, y: 4, w: 5, h: 8 },
       { tipo: 'finCategorias', x: 5, y: 4, w: 7, h: 4 },
       { tipo: 'finFluxo', x: 5, y: 8, w: 7, h: 4 },
+      // abaixo da primeira tela: o painel rola
+      { tipo: 'finDia', x: 0, y: 12, w: 5, h: 6 },
+      { tipo: 'finSemana', x: 5, y: 12, w: 7, h: 6 },
     ],
   },
   catalogo: {
@@ -195,7 +202,8 @@ interface Estado {
 const temaDoSistema = (): Tema =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
 
-const guiasIniciais = () => [novaGuia('Início', 'inicio'), novaGuia('Planejamento', 'planejamento'), novaGuia('Anotações', 'anotacoes'), novaGuia('Handy', 'handy'), novaGuia('Catálogo', 'catalogo')]
+// Guias de quem abre o app pela primeira vez. Os outros modelos (Início, Listas, Catálogo…) continuam em "Nova guia".
+const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Anotações', 'anotacoes'), novaGuia('Handy', 'handy'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos')]
 
 export const useGuiasStore = create<Estado>()(
   persist(
@@ -269,7 +277,7 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 5,
+      version: 6,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
@@ -285,6 +293,22 @@ export const useGuiasStore = create<Estado>()(
         if (versao < 4 && !p.guias.some((g) => g.modelo === 'catalogo')) p.guias.push(novaGuia('Catálogo', 'catalogo'))
         // v5 ganhou a guia Finanças
         if (versao < 5 && !p.guias.some((g) => g.modelo === 'financas')) p.guias.push(novaGuia('Finanças', 'financas'))
+        if (versao < 6) {
+          // v6: as guias padrão passam a ser Planejamento, Anotações, Handy (sozinho), Finanças e Gráficos.
+          // Saem só as que ainda têm o nome do modelo original (Início, Listas, Catálogo): guias criadas e renomeadas ficam.
+          const saem: ModeloId[] = ['inicio', 'listas', 'catalogo']
+          p.guias = p.guias.filter((g) => !(saem.includes(g.modelo) && g.nome === MODELOS[g.modelo].rotulo))
+          // O Handy fica sozinho; o que era dashboard de atividades vai para a guia Gráficos
+          p.guias = p.guias.map((g) => (g.modelo === 'handy' ? { ...g, widgets: doModelo('handy') } : g))
+          if (!p.guias.some((g) => g.modelo === 'graficos')) p.guias.push(novaGuia('Gráficos', 'graficos'))
+          // Finanças ganha o gasto de hoje e da semana, numa tela abaixo do que já estava lá
+          p.guias = p.guias.map((g) => {
+            if (g.modelo !== 'financas' || g.widgets.some((w) => w.tipo === 'finDia' || w.tipo === 'finSemana')) return g
+            const y = telasDe(g)
+            return { ...g, widgets: [...g.widgets, { id: novoId(), tipo: 'finDia' as const, x: 0, y, w: 5 / COLS, h: 6 / LINHAS }, { id: novoId(), tipo: 'finSemana' as const, x: 5 / COLS, y, w: 7 / COLS, h: 6 / LINHAS }] }
+          })
+          if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0]?.id ?? p.ativa
+        }
         return p
       },
     },

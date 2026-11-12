@@ -46,6 +46,8 @@ const TEXTOS = {
   idioma: { pt: 'Idioma', en: 'Language' },
   trocarIdioma: { pt: 'Mudar para inglês', en: 'Switch to Portuguese' },
   recolher: { pt: 'Recolher a barra lateral', en: 'Collapse sidebar' },
+  ocultarMenu: { pt: 'Esconder o menu (mais espaço para os widgets)', en: 'Hide the menu (more room for widgets)' },
+  mostrarMenu: { pt: 'Mostrar o menu', en: 'Show the menu' },
   expandir: { pt: 'Expandir a barra lateral', en: 'Expand sidebar' },
   abrirMenu: { pt: 'Abrir o menu', en: 'Open menu' },
   fecharMenu: { pt: 'Fechar o menu', en: 'Close menu' },
@@ -82,6 +84,8 @@ export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string 
   finResumo: { titulo: 'Financial summary', descricao: 'Balance, income and expenses of the month' },
   finLancamentos: { titulo: 'Transactions', descricao: 'Record income and expenses' },
   finCategorias: { titulo: 'Expenses by category', descricao: 'Where the month’s money went' },
+  finDia: { titulo: 'Today’s expenses', descricao: 'How much was spent today, and on what' },
+  finSemana: { titulo: 'This week’s expenses', descricao: 'What was spent on each day of the week' },
   finFluxo: { titulo: 'Cash flow', descricao: 'Income and expenses over the last 6 months' },
 }
 

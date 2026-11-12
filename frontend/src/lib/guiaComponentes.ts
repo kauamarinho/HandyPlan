@@ -18,11 +18,12 @@ export interface GuiaComponente {
 
 export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
   calendario: {
-    resumo: 'O mês inteiro de relance, com as tarefas e os eventos escritos em cada dia. Dá para trocar para a semana ou para um dia só.',
+    resumo: 'O seu tempo em seis visões: o mês com as tarefas escritas em cada dia, a semana, um dia só, o trimestre, o ano inteiro em miniaturas ou uma lista dos próximos dias.',
     comoFunciona: [
       { titulo: 'Leia o mês', texto: 'Cada dia traz os compromissos escritos: as tarefas com um ponto na cor delas, a hora e o título; os eventos numa faixa colorida. O que não couber vira “+N outros”.' },
-      { titulo: 'Mude a visão', texto: 'Mês, Semana e Dia ficam no canto. As setas avançam e voltam, e “Hoje” traz de volta para a data atual.' },
-      { titulo: 'Abra um dia ou uma tarefa', texto: 'Clicar no número do dia mostra tudo o que está marcado nele. Clicar numa tarefa abre a edição.' },
+      { titulo: 'Escolha a visão', texto: 'O botão com o ícone, no canto, abre as seis visões: Dia, Semana, Mês, Trimestre, Ano e Lista. Cada calendário da guia lembra a sua, então dá para ter um de cada.' },
+      { titulo: 'Abra um dia ou uma tarefa', texto: 'Clicar no número do dia (ou num dia do ano e do trimestre) mostra tudo o que está marcado nele. Clicar numa tarefa abre a edição.' },
+      { titulo: 'Use a lista para ver o que vem', texto: 'A visão Lista mostra uma faixa com os dias que têm compromisso e, abaixo, cada dia com o nome e as tarefas dele, rolando de dia em dia.' },
     ],
     faca: 'Use como visão geral, no canto de uma guia de planejamento.',
     evite: 'Em tamanho pequeno os títulos ficam cortados e a hora some: dê espaço a ele.',
@@ -264,6 +265,32 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     dica: 'A página Gráficos explica como ler uma rosca.',
     pedidos: [],
     combina: ['finLancamentos', 'finResumo', 'finFluxo'],
+  },
+  finDia: {
+    resumo: 'Quanto foi gasto hoje e no que, comparado com ontem. Para saber, de relance, como está o dia.',
+    comoFunciona: [
+      { titulo: 'O total do dia', texto: 'É a soma das despesas com a data de hoje, lançadas em Lançamentos.' },
+      { titulo: 'Compare com ontem', texto: 'A seta mostra a diferença: verde se você gastou menos que ontem, vermelha se gastou mais.' },
+      { titulo: 'Veja onde foi', texto: 'Abaixo do total, cada despesa de hoje com a categoria e o valor.' },
+    ],
+    faca: 'Deixe ao lado do Resumo financeiro e confira no fim do dia.',
+    evite: 'Ele só olha para hoje; para o mês inteiro, use o Resumo ou as Despesas por categoria.',
+    dica: 'Lançar a despesa na hora faz o total do dia ser o de verdade.',
+    pedidos: [],
+    combina: ['finLancamentos', 'finSemana', 'finResumo'],
+  },
+  finSemana: {
+    resumo: 'O que foi gasto na semana, dia a dia, comparado com a semana passada. Mostra os dias em que o dinheiro mais sai.',
+    comoFunciona: [
+      { titulo: 'Sete colunas', texto: 'De segunda a domingo: quanto mais alta a coluna, mais foi gasto naquele dia.' },
+      { titulo: 'O total e a comparação', texto: 'No alto, o total da semana e a diferença para a anterior: verde se gastou menos, vermelha se gastou mais.' },
+      { titulo: 'O dia mais caro', texto: 'Ao lado do total aparece o dia em que mais se gastou.' },
+    ],
+    faca: 'Use para achar o padrão da semana: o fim de semana pesa mais?',
+    evite: 'Uma semana só diz pouco; olhe junto com o Fluxo de caixa, que mostra os meses.',
+    dica: 'O eixo ajusta a escala sozinho: uma despesa grande não esconde as pequenas.',
+    pedidos: [],
+    combina: ['finDia', 'finFluxo', 'finLancamentos'],
   },
   finFluxo: {
     resumo: 'Receitas e despesas dos últimos seis meses, lado a lado. Mostra se você está gastando mais ou menos do que ganha ao longo do tempo.',

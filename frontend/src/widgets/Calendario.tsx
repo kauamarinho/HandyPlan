@@ -1,15 +1,27 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import * as Popover from '@radix-ui/react-popover'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Columns3, Grid3x3, LayoutGrid, List, RectangleVertical, Rows3, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Erro } from '../components/ui/Estados'
-import { Segmentado } from '../components/ui/Segmentado'
 import { useTarefasPeriodo } from '../api/useTarefas'
 import { useCorDaTarefa, useMapaDeCores } from '../lib/cores'
 import { chaveOcorrencia, formatarHora, inicioDaSemana, inicioDoDia, mesmoDia, paraISODia, somarDias, tarefasDoDia } from '../lib/datas'
+import { useCalendarioStore, VISOES, type Visao } from '../stores/calendarioStore'
 import { useEventosStore, type Evento } from '../stores/eventosStore'
 import { useUiStore } from '../stores/uiStore'
 import type { Tarefa } from '../types'
+import { VisaoLista, VisaoMeses } from './CalendarioVisoes'
 
-type Visao = 'mes' | 'semana' | 'dia'
+/** As visões que o usuário escolhe no ícone do cabeçalho: cada widget de calendário guarda a sua. */
+const OPCOES: Record<Visao, { rotulo: string; Icone: LucideIcon }> = {
+  dia: { rotulo: 'Dia', Icone: RectangleVertical },
+  semana: { rotulo: 'Semana', Icone: Columns3 },
+  mes: { rotulo: 'Mês', Icone: Grid3x3 },
+  trimestre: { rotulo: 'Trimestre', Icone: Rows3 },
+  ano: { rotulo: 'Ano', Icone: LayoutGrid },
+  lista: { rotulo: 'Lista', Icone: List },
+}
+/** Quantos dias a lista mostra a partir do dia em foco */
+const DIAS_DA_LISTA = 60
 
 const SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 /** Altura de uma linha de compromisso e do número do dia, em px (para calcular quantas cabem). */
@@ -42,9 +54,10 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
  * Calendário com os compromissos escritos em cada dia: as tarefas aparecem com um ponto na cor delas,
  * a hora e o título; os eventos, numa faixa colorida. Três visões: mês, semana e dia.
  */
-export function Calendario({ className = '' }: { className?: string }) {
+export function Calendario({ className = '', widgetId = 'calendario' }: { className?: string; widgetId?: string }) {
   const hoje = inicioDoDia(new Date())
-  const [visao, setVisao] = useState<Visao>('mes')
+  const visao = useCalendarioStore((s) => s.porWidget[widgetId]) ?? 'mes'
+  const setVisao = (v: Visao) => useCalendarioStore.getState().definir(widgetId, v)
   const [foco, setFoco] = useState(hoje)
   const editar = useUiStore((s) => s.editarTarefa)
   const eventos = useEventosStore((s) => s.eventos)
@@ -56,7 +69,17 @@ export function Calendario({ className = '' }: { className?: string }) {
   const quantos = visao === 'mes' ? 42 : visao === 'semana' ? 7 : 1
   // biome-ignore lint/correctness/useExhaustiveDependencies: a data entra pelo valor numérico
   const dias = useMemo(() => Array.from({ length: quantos }, (_, i) => somarDias(primeiro, i)), [primeiro.getTime(), quantos])
-  const { data, isError, refetch } = useTarefasPeriodo(paraISODia(dias[0]), paraISODia(dias[dias.length - 1]))
+  // O período buscado depende da visão: a grade, o trimestre, o ano inteiro ou os próximos dias da lista
+  const trimestreInicial = Math.floor(foco.getMonth() / 3) * 3
+  const [de, ate] =
+    visao === 'ano'
+      ? [new Date(foco.getFullYear(), 0, 1), new Date(foco.getFullYear(), 11, 31)]
+      : visao === 'trimestre'
+        ? [new Date(foco.getFullYear(), trimestreInicial, 1), new Date(foco.getFullYear(), trimestreInicial + 3, 0)]
+        : visao === 'lista'
+          ? [foco, somarDias(foco, DIAS_DA_LISTA - 1)]
+          : [dias[0], dias[dias.length - 1]]
+  const { data, isError, refetch } = useTarefasPeriodo(paraISODia(de), paraISODia(ate))
 
   // O conteúdo de cada dia acompanha o tamanho do componente: diminuir o calendário troca o texto por bolinhas
   const [grade, tamanhoGrade] = useTamanho<HTMLDivElement>()
@@ -68,13 +91,22 @@ export function Calendario({ className = '' }: { className?: string }) {
 
   function mover(n: number) {
     if (visao === 'mes') setFoco(new Date(foco.getFullYear(), foco.getMonth() + n, 1))
+    else if (visao === 'trimestre') setFoco(new Date(foco.getFullYear(), foco.getMonth() + 3 * n, 1))
+    else if (visao === 'ano') setFoco(new Date(foco.getFullYear() + n, foco.getMonth(), 1))
+    else if (visao === 'lista') setFoco(somarDias(foco, 30 * n))
     else setFoco(somarDias(foco, n * (visao === 'semana' ? 7 : 1)))
   }
 
   const titulo =
     visao === 'mes'
       ? maiuscula(foco.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }))
-      : visao === 'semana'
+      : visao === 'ano'
+        ? String(foco.getFullYear())
+        : visao === 'trimestre'
+          ? `${trimestreInicial / 3 + 1}º trimestre de ${foco.getFullYear()}`
+          : visao === 'lista'
+            ? `${foco.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')} – ${ate.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')}`
+            : visao === 'semana'
         ? `${dias[0].toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')} – ${dias[6].toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace('.', '')}`
         : maiuscula(foco.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }))
 
@@ -138,23 +170,44 @@ export function Calendario({ className = '' }: { className?: string }) {
             <ChevronRight aria-hidden className="size-4" />
           </button>
         </div>
-        <Segmentado
-          rotulo="Visão do calendário"
-          valor={visao}
-          onChange={setVisao}
-          opcoes={[
-            { valor: 'mes', rotulo: 'Mês' },
-            { valor: 'semana', rotulo: 'Semana' },
-            { valor: 'dia', rotulo: 'Dia' },
-          ]}
-          className="shrink-0 [&>div]:rounded-full [&_button]:rounded-full [&_button]:px-2.5 [&_button]:py-1 [&_span]:rounded-full"
-        />
+        <MenuVisoes visao={visao} aoEscolher={setVisao} />
       </header>
 
       {isError ? (
         <div className="p-4">
           <Erro onTentar={() => refetch()} />
         </div>
+      ) : visao === 'ano' || visao === 'trimestre' ? (
+        <VisaoMeses
+          ano={foco.getFullYear()}
+          mesInicial={visao === 'ano' ? 0 : trimestreInicial}
+          quantos={visao === 'ano' ? 12 : 3}
+          tarefas={data ?? []}
+          eventos={eventos}
+          hoje={hoje}
+          corDe={corDe}
+          corDoConjunto={corDoConjunto}
+          irParaDia={(d) => {
+            setFoco(d)
+            setVisao('dia')
+          }}
+          editar={editar}
+        />
+      ) : visao === 'lista' ? (
+        <VisaoLista
+          de={foco}
+          dias={DIAS_DA_LISTA}
+          tarefas={data ?? []}
+          eventos={eventos}
+          hoje={hoje}
+          corDe={corDe}
+          corDoConjunto={corDoConjunto}
+          irParaDia={(d) => {
+            setFoco(d)
+            setVisao('dia')
+          }}
+          editar={editar}
+        />
       ) : visao === 'dia' ? (
         <Dia {...doDia(foco)} linhaTarefa={linhaTarefa} faixaEvento={faixaEvento} />
       ) : (
@@ -259,5 +312,43 @@ function Dia({
       {eventos.map((e) => faixaEvento(e, true))}
       {tarefas.map((t) => linhaTarefa(t, true))}
     </div>
+  )
+}
+
+/** O ícone do cabeçalho: mostra a visão atual e abre a lista de todas as visões. */
+function MenuVisoes({ visao, aoEscolher }: { visao: Visao; aoEscolher: (v: Visao) => void }) {
+  const atual = OPCOES[visao]
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        type="button"
+        aria-label={`Visão do calendário: ${atual.rotulo}`}
+        title="Mudar a visão do calendário"
+        className="flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-slate-300 px-2.5 text-[13px] font-medium text-slate-800 transition-colors hover:border-slate-400 data-[state=open]:border-slate-400 data-[state=open]:bg-slate-900/5"
+      >
+        <atual.Icone aria-hidden className="size-4" />
+        <span className="@max-[360px]:hidden">{atual.rotulo}</span>
+        <ChevronDown aria-hidden className="size-3.5 text-slate-500" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="surgir z-[60] w-52 rounded-2xl border border-slate-300 bg-white p-1.5 shadow-[var(--shell-sombra)]">
+          {VISOES.map((v) => {
+            const { rotulo, Icone } = OPCOES[v]
+            return (
+              <Popover.Close
+                key={v}
+                onClick={() => aoEscolher(v)}
+                aria-current={v === visao ? 'true' : undefined}
+                className="flex h-10 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-slate-900"
+              >
+                <Icone aria-hidden className="size-[18px] shrink-0 text-slate-600" />
+                <span className="flex-1">{rotulo}</span>
+                {v === visao && <Check aria-hidden className="size-4 text-brand-600" />}
+              </Popover.Close>
+            )
+          })}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   )
 }

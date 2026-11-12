@@ -15,7 +15,9 @@ import { AbasGuias } from './AbasGuias'
 import { AlertasDoDia } from './AlertasDoDia'
 import { BarraLateral } from './BarraLateral'
 import { BarraTopo } from './BarraTopo'
+import { LogoIcone } from '../Logo'
 import { Busca, type ItemBusca } from './Busca'
+import { EscolherWidget } from './EscolherWidget'
 import { MenuUsuario } from './MenuUsuario'
 import { FUNDAMENTOS, GRAFICOS, PAGINAS, PAINEL } from './navegacao'
 import { Painel } from './Painel'
@@ -49,12 +51,13 @@ export function AppLayout() {
   const abrirNova = useUiStore((s) => s.abrirNovaTarefa)
   const { guias, ativa, tema, editando } = useGuiasStore()
   const guia = guias.find((g) => g.id === ativa) ?? guias[0]
-  const { navegacao, lateralRecolhida, idioma } = useAparenciaStore()
+  const { navegacao, lateralRecolhida, lateralOculta, idioma } = useAparenciaStore()
   const catalogo = useCatalogo()
   const nomes = useNomesWidgets()
   const telaLarga = useMidia('(min-width: 1024px)')
   const lateral = navegacao === 'lateral'
-  const recolhida = lateral && telaLarga && lateralRecolhida
+  const oculta = lateral && telaLarga && lateralOculta
+  const recolhida = lateral && telaLarga && lateralRecolhida && !oculta
 
   const [novaGuia, setNovaGuia] = useState(false)
   const [escolherWidget, setEscolherWidget] = useState(false)
@@ -179,9 +182,11 @@ export function AppLayout() {
     <div className={`flex h-dvh gap-2 overflow-hidden p-2 lg:gap-2.5 lg:p-2.5 ${lateral ? '' : 'lg:flex-col'}`}>
       {/* Barra lateral: painel fixo no computador, gaveta no celular e no tablet */}
       <div
-        className={`group/lateral relative z-50 flex shrink-0 max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:transition-[translate,visibility] max-lg:duration-300 max-lg:ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        // Oculta (só no computador): a largura vai a zero e o painel principal ocupa o espaço todo
+        inert={oculta}
+        className={`group/lateral relative z-50 flex shrink-0 max-lg:fixed max-lg:inset-y-2 max-lg:left-2 max-lg:transition-[translate,visibility] max-lg:duration-300 max-lg:ease-[cubic-bezier(0.32,0.72,0,1)] lg:transition-[width,margin,opacity] lg:duration-300 lg:ease-[cubic-bezier(0.32,0.72,0,1)] ${
           gaveta ? '' : 'max-lg:invisible max-lg:-translate-x-[calc(100%+16px)]'
-        } ${lateral ? '' : 'lg:hidden'}`}
+        } ${lateral ? '' : 'lg:hidden'} ${oculta ? 'lg:pointer-events-none lg:-mr-2.5 lg:w-0 lg:overflow-hidden lg:opacity-0' : ''}`}
       >
         <BarraLateral
           rota={rota}
@@ -196,6 +201,7 @@ export function AppLayout() {
           }}
           aoNavegar={() => setGaveta(false)}
           aoExpandir={() => useAparenciaStore.getState().alternarLateral()}
+          aoOcultar={() => useAparenciaStore.getState().alternarLateralOculta()}
         />
         {/* Aba de recolher: presa na borda da barra, aparece com o mouse sobre ela ou com o foco */}
         <button
@@ -213,8 +219,20 @@ export function AppLayout() {
       {!lateral && <BarraTopo rota={rota} aoBuscar={() => setBusca(true)} className="hidden lg:flex" />}
 
       {/* Painel principal */}
-      <div className={`[view-transition-name:painel-principal] flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--shell-canvas)] ${PAINEL}`}>
-        <header className="flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 lg:pl-7 lg:pr-4">
+      <div className={`[view-transition-name:painel-principal] relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--shell-canvas)] ${PAINEL}`}>
+        {/* Com o menu escondido, a mãozinha fica flutuando sobre o painel, sem fundo: clicar nela traz o menu de volta */}
+        {oculta && (
+          <button
+            type="button"
+            onClick={() => useAparenciaStore.getState().alternarLateralOculta()}
+            aria-label={t('mostrarMenu')}
+            title={t('mostrarMenu')}
+            className="mao-flutuante absolute left-4 top-3 z-30 flex h-[42px] items-center justify-center rounded-xl px-1.5 transition-transform hover:scale-110 active:scale-95"
+          >
+            <LogoIcone tamanho={38} />
+          </button>
+        )}
+        <header className={`flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 lg:pr-4 ${oculta ? 'lg:pl-[72px]' : 'lg:pl-7'}`}>
           <button type="button" onClick={() => setGaveta(true)} aria-label={t('abrirMenu')} className={`${soIcone} lg:hidden`}>
             <Menu aria-hidden className="size-4" />
           </button>
@@ -341,7 +359,6 @@ export function AppLayout() {
 
         {noPainel ? (
           <main className="flex min-h-0 flex-1 flex-col px-2 pb-2 sm:px-3 sm:pb-3">
-            {!editando && <AlertasDoDia />}
             <div className="min-h-0 flex-1">
               <Painel />
             </div>
@@ -369,6 +386,7 @@ export function AppLayout() {
         )}
       </div>
 
+      <AlertasDoDia />
       <FormTarefa />
       <ModalLogin />
       <ConfirmarExclusaoTarefa />
@@ -386,25 +404,7 @@ export function AppLayout() {
       />
 
       <Modal aberto={escolherWidget} titulo={t('adicionarWidget')} onFechar={() => setEscolherWidget(false)}>
-        <ul className="space-y-2">
-          {TIPOS_CATALOGO.map((tipo) => (
-            <li key={tipo}>
-              <button
-                type="button"
-                onClick={() => adicionar(tipo)}
-                className="flex w-full items-center gap-3 rounded-xl border border-slate-200 px-4 py-3 text-left transition hover:border-blue-500 hover:bg-blue-50"
-              >
-                <span aria-hidden className="flex text-slate-500 [&>svg]:size-5">
-                  {WIDGETS[tipo].icone}
-                </span>
-                <span>
-                  <span className="block text-sm font-semibold">{nomes(tipo).titulo}</span>
-                  <span className="block text-xs text-slate-500">{nomes(tipo).descricao}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <EscolherWidget aoEscolher={adicionar} />
       </Modal>
     </div>
   )

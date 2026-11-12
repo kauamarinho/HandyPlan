@@ -1,11 +1,11 @@
-import { ArrowDownRight, ArrowUpRight, ChartLine, ChartPie, Plus, Receipt, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CalendarDays, ChartColumn, ChartLine, ChartPie, Plus, Receipt, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react'
 import { useState } from 'react'
 import { Widget } from '../components/Widget'
 import { Vazio } from '../components/ui/Estados'
 import { Segmentado } from '../components/ui/Segmentado'
-import { paraISODia } from '../lib/datas'
+import { inicioDaSemana, paraISODia, somarDias } from '../lib/datas'
 import { CATEGORIAS_FINANCAS, chaveMes, nomeMes, reais, reaisCurto, useFinancasStore, useMes, type TipoLancamento } from '../stores/financasStore'
-import { Linha, Rosca, useCores, type Item } from './graficos'
+import { Colunas, Linha, Rosca, useCores, type Item } from './graficos'
 
 /*
  * Componentes de finanças pessoais. Todos leem os mesmos lançamentos (stores/financasStore):
@@ -217,6 +217,110 @@ export function FinFluxo({ className = '' }: Props) {
           </p>
           <Linha itens={receitas} anterior={despesas} formatar={reaisCurto} />
         </>
+      )}
+    </Widget>
+  )
+}
+
+// ---------- Despesas de hoje ----------
+
+const despesasDe = (lancamentos: { tipo: string; data: string; valor: number }[], de: string, ate = de) =>
+  lancamentos.filter((l) => l.tipo === 'despesa' && l.data >= de && l.data <= ate)
+const somar = (itens: { valor: number }[]) => itens.reduce((t, l) => t + l.valor, 0)
+
+/** Quanto foi gasto hoje, comparado com ontem, e o que foi gasto. */
+export function FinDespesaDia({ className = '' }: Props) {
+  const lancamentos = useFinancasStore((s) => s.lancamentos)
+  const hoje = new Date()
+  const iso = paraISODia(hoje)
+  const doDia = lancamentos.filter((l) => l.tipo === 'despesa' && l.data === iso)
+  const total = somar(doDia)
+  const ontem = somar(despesasDe(lancamentos, paraISODia(somarDias(hoje, -1))))
+  const dif = total - ontem
+  return (
+    <Widget
+      icone={<CalendarDays />}
+      titulo="Despesas de hoje"
+      subtitulo={hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+      className={className}
+      preencher
+    >
+      <div className="shrink-0">
+        <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(total)}</p>
+        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+          {dif !== 0 && (
+            <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+              {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
+              {reaisCurto(Math.abs(dif))}
+            </span>
+          )}
+          {dif === 0 ? 'igual a ontem' : 'vs. ontem'}
+        </p>
+      </div>
+      {doDia.length === 0 ? (
+        <Vazio icone={<CalendarDays className="text-slate-400" />} titulo="Nada gasto hoje" texto="Registre em “Lançamentos” e a despesa aparece aqui." />
+      ) : (
+        <ul className="-mr-2 mt-3 min-h-0 flex-1 divide-y divide-slate-200 overflow-y-auto pr-2">
+          {doDia.map((l) => (
+            <li key={(l as { id: string }).id} className="flex items-center gap-3 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-slate-900">{(l as { descricao: string }).descricao}</span>
+                <span className="block truncate text-xs text-slate-500">{(l as { categoria: string }).categoria}</span>
+              </span>
+              <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{reais(l.valor)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Widget>
+  )
+}
+
+// ---------- Despesas da semana ----------
+
+/** O total gasto na semana, comparado com a anterior, e quanto foi gasto em cada dia. */
+export function FinDespesaSemana({ className = '' }: Props) {
+  const lancamentos = useFinancasStore((s) => s.lancamentos)
+  const inicio = inicioDaSemana(new Date())
+  const dias = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i))
+  const nomes = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+  const itens: Item[] = dias.map((d, i) => ({
+    chave: paraISODia(d),
+    rotulo: nomes[i],
+    nome: `Despesas de ${d.toLocaleDateString('pt-BR', { weekday: 'long' })}`,
+    valor: Math.round(somar(despesasDe(lancamentos, paraISODia(d)))),
+  }))
+  const total = itens.reduce((t, i) => t + i.valor, 0)
+  const anterior = somar(despesasDe(lancamentos, paraISODia(somarDias(inicio, -7)), paraISODia(somarDias(inicio, -1))))
+  const dif = total - anterior
+  const maior = itens.reduce((m, i) => (i.valor > m.valor ? i : m), itens[0])
+  return (
+    <Widget
+      icone={<ChartColumn />}
+      titulo="Despesas da semana"
+      subtitulo={`${dias[0].toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')} – ${dias[6].toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')}`}
+      className={className}
+      preencher
+    >
+      <div className="mb-2 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-1">
+        <div>
+          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(total)}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+            {dif !== 0 && (
+              <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
+                {reaisCurto(Math.abs(dif))}
+              </span>
+            )}
+            {dif === 0 ? 'igual à semana passada' : 'vs. semana passada'}
+          </p>
+        </div>
+        {total > 0 && <p className="pb-1 text-xs text-slate-500">Mais gasto: <span className="font-semibold text-slate-800">{maior.nome.replace('Despesas de ', '')}</span></p>}
+      </div>
+      {total === 0 ? (
+        <Vazio icone={<ChartColumn className="text-slate-400" />} titulo="Nada gasto nesta semana" texto="Com despesas lançadas, o gasto de cada dia aparece aqui." />
+      ) : (
+        <Colunas itens={itens} formatar={reaisCurto} />
       )}
     </Widget>
   )

@@ -137,14 +137,14 @@ export function Plano({ itens, marcas, formatar = String, children }: { itens: I
   )
 }
 
-export function Colunas({ itens }: { itens: Item[] }) {
+export function Colunas({ itens, formatar = String }: { itens: Item[]; formatar?: (v: number) => string }) {
   const cor = useCores()
   const { teto, marcas } = escala(maiorDe(itens))
   return (
-    <Plano itens={itens} marcas={marcas}>
+    <Plano itens={itens} marcas={marcas} formatar={formatar}>
       <div className="absolute inset-0 flex items-end gap-2 px-1">
         {itens.map((b) => (
-          <div key={b.chave} title={`${b.nome}: ${b.valor}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
+          <div key={b.chave} title={`${b.nome}: ${formatar(b.valor)}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
             <div
               className="w-full max-w-7 rounded-t-[4px] transition-[height] duration-500"
               style={{ backgroundColor: cor(0), height: `${(b.valor / teto) * 100}%`, minHeight: b.valor > 0 ? 3 : 0 }}

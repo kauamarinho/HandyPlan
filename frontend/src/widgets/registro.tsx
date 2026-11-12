@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type ReactNode } from 'react'
-import { Calendar, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FileText, FolderTree, Hand, List, ListChecks, ListTodo, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
+import { Calendar, CalendarDays, CalendarClock, CalendarRange, ChartColumn, ChartLine, ChartPie, ClipboardList, FileText, FolderTree, Hand, List, ListChecks, ListTodo, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
 import { Calendario } from './Calendario'
 import { Semana } from './Semana'
 import { TarefasDiarias } from './TarefasDiarias'
@@ -11,7 +11,7 @@ import { Texto } from './Texto'
 import { Imagem } from './Imagem'
 import { Arquivos, Lista, Topicos } from './Blocos'
 import { Formulario } from './Formulario'
-import { FinCategorias, FinFluxo, FinLancamentos, FinResumo } from './Financas'
+import { FinCategorias, FinDespesaDia, FinDespesaSemana, FinFluxo, FinLancamentos, FinResumo } from './Financas'
 import type { TipoWidget } from '../stores/guiasStore'
 
 // O editor de anotações é a parte mais pesada do app: só carrega quando a guia abre.
@@ -63,6 +63,8 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   finResumo: { titulo: 'Resumo financeiro', icone: <Wallet />, descricao: 'Saldo, receitas e despesas do mês', categoria: 'financas', w: 12, h: 4, Componente: FinResumo },
   finLancamentos: { titulo: 'Lançamentos', icone: <Receipt />, descricao: 'Registre receitas e despesas', categoria: 'financas', w: 5, h: 8, Componente: FinLancamentos },
   finCategorias: { titulo: 'Despesas por categoria', icone: <ChartPie />, descricao: 'Para onde o dinheiro do mês foi', categoria: 'financas', w: 6, h: 5, Componente: FinCategorias },
+  finDia: { titulo: 'Despesas de hoje', icone: <CalendarDays />, descricao: 'Quanto foi gasto hoje e no que', categoria: 'financas', w: 4, h: 5, Componente: FinDespesaDia },
+  finSemana: { titulo: 'Despesas da semana', icone: <ChartColumn />, descricao: 'O gasto de cada dia da semana', categoria: 'financas', w: 6, h: 5, Componente: FinDespesaSemana },
   finFluxo: { titulo: 'Fluxo de caixa', icone: <ChartLine />, descricao: 'Receitas e despesas dos últimos 6 meses', categoria: 'financas', w: 6, h: 5, Componente: FinFluxo },
   tarefas: { titulo: 'Todas as tarefas', icone: <ListChecks />, descricao: 'Lista completa com filtro de status', categoria: 'tarefas', w: 6, h: 6, Componente: ListaTarefas },
 }
