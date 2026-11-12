@@ -18,11 +18,12 @@ import { BarraTopo } from './BarraTopo'
 import { LogoIcone } from '../Logo'
 import { Busca, type ItemBusca } from './Busca'
 import { EscolherWidget } from './EscolherWidget'
+import { MenuPlugins } from './MenuPlugins'
 import { MenuUsuario } from './MenuUsuario'
 import { FUNDAMENTOS, GRAFICOS, PAGINAS, PAINEL } from './navegacao'
 import { Painel } from './Painel'
 import { SeletorPaleta } from './SeletorPaleta'
-import { trocarNavegacao, useAparenciaStore, type Idioma } from '../../lib/aparencia'
+import { avancarMao, trocarNavegacao, useAparenciaStore, type Idioma } from '../../lib/aparencia'
 import { TIPOS_CATALOGO, useCatalogo, useNomesWidgets } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
 import { irPara, useRota } from '../../lib/rota'
@@ -221,7 +222,7 @@ export function AppLayout() {
           }}
           aoNavegar={() => setGaveta(false)}
           aoExpandir={() => useAparenciaStore.getState().alternarLateral()}
-          aoOcultar={() => useAparenciaStore.getState().alternarLateralOculta()}
+          aoOcultar={avancarMao}
         />
         {/* Aba de recolher: presa na borda da barra, aparece com o mouse sobre ela ou com o foco */}
         <button
@@ -244,7 +245,7 @@ export function AppLayout() {
         {(oculta || emFoco) && (
           <button
             type="button"
-            onClick={() => (foco ? setFoco(false) : useAparenciaStore.getState().alternarLateralOculta())}
+            onClick={() => (foco ? setFoco(false) : avancarMao())}
             aria-label={t('mostrarMenu')}
             title={t('mostrarMenu')}
             className="mao-flutuante absolute left-4 top-3 z-30 flex h-[42px] items-center justify-center rounded-xl px-1.5 transition-transform hover:scale-110 active:scale-95"
@@ -371,6 +372,7 @@ export function AppLayout() {
                 >
                   {tema === 'escuro' ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
                 </button>
+                <MenuPlugins className={soIcone} />
                 <MenuUsuario className="!size-9" />
               </>
             )}

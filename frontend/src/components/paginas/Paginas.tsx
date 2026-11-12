@@ -113,7 +113,7 @@ export function Roadmap() {
   return (
     <Pagina
       titulo={t('roadmap')}
-      resumo={en ? 'What comes next. With the new layout in place, the work now is rounding it out.' : 'O que vem a seguir. Com a nova estrutura no lugar, o trabalho agora é completar o que ela começou.'}
+      resumo={en ? 'What is still coming for you: your account, then plugins to use Handy from Google Calendar, Telegram and e-mail.' : 'O que ainda vem para você: primeiro a sua conta, depois os plugins para usar o Handy pelo Google Agenda, pelo Telegram e pelo e-mail.'}
       numeros={[
         { valor: VERSOES[0].versao, rotulo: en ? 'current version' : 'versão atual' },
         { valor: TIPOS_CATALOGO.length, rotulo: en ? 'components today' : 'componentes hoje' },

@@ -947,3 +947,24 @@ body {
     animation: none;
   }
 }
+
+/* Revelar ao rolar (scroll reveal): os blocos das páginas de explicação sobem e aparecem ao entrar na tela.
+   A classe "revelar" só é posta pelo JS (useRevelarAoRolar): sem JS, nada fica escondido. */
+.revelar {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 600ms cubic-bezier(0.16, 1, 0.3, 1) var(--atraso-revelar, 0ms),
+    transform 800ms cubic-bezier(0.16, 1, 0.3, 1) var(--atraso-revelar, 0ms);
+}
+.revelar.revelado {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .revelar {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

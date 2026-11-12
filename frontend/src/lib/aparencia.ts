@@ -256,6 +256,8 @@ interface Estado {
   /** Barra lateral escondida por inteiro: só a mãozinha flutua sobre o painel, e clicar nela traz o menu de volta */
   lateralOculta: boolean
   alternarLateralOculta: () => void
+  /** Com o menu escondido, para onde a mãozinha leva no próximo clique (ver avancarMao) */
+  depoisDaMao: Navegacao
   idioma: Idioma
   definirIdioma: (i: Idioma) => void
   /** Alertas das tarefas de hoje no topo do painel */
@@ -287,6 +289,7 @@ export const useAparenciaStore = create<Estado>()(
       alternarLateral: () => set((s) => ({ lateralRecolhida: !s.lateralRecolhida })),
       lateralOculta: false,
       alternarLateralOculta: () => set((s) => ({ lateralOculta: !s.lateralOculta })),
+      depoisDaMao: 'topo',
       idioma: 'pt',
       definirIdioma: (idioma) => set({ idioma }),
       alertas: true,
@@ -326,6 +329,7 @@ export const useAparenciaStore = create<Estado>()(
           navegacao: s.navegacao === 'topo' ? 'topo' : 'lateral',
           lateralRecolhida: s.lateralRecolhida === true,
           lateralOculta: s.lateralOculta === true,
+          depoisDaMao: s.depoisDaMao === 'lateral' ? 'lateral' : 'topo',
           idioma: s.idioma === 'en' ? 'en' : 'pt',
           alertas: s.alertas !== false,
           paleta: valido(s.paleta, PALETAS, atual.paleta),
@@ -355,10 +359,28 @@ export function linear(hex: string): [number, number, number] {
  * Navegadores sem suporte, ou com movimento reduzido, trocam na hora.
  */
 export function trocarNavegacao(n: Navegacao) {
-  const { navegacao, definirNavegacao } = useAparenciaStore.getState()
+  const { navegacao } = useAparenciaStore.getState()
   if (n === navegacao) return
-  const mudar = () => flushSync(() => definirNavegacao(n))
-  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches
+  transicionar({ navegacao: n, lateralOculta: false })
+}
+
+/** Aplica a mudança de estrutura dentro de uma View Transition (ou na hora, sem suporte ou com movimento reduzido). */
+function transicionar(mudanca: Partial<Pick<Estado, 'navegacao' | 'lateralOculta' | 'depoisDaMao'>>) {
+  const mudar = () => flushSync(() => useAparenciaStore.setState(mudanca))
+  const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (reduzido || !document.startViewTransition) return mudar()
   document.startViewTransition(mudar)
+}
+
+/**
+ * O clique na mãozinha anda num ciclo de três estados, e volta pelo mesmo caminho:
+ * barra lateral → sem barra → barra no topo → sem barra → barra lateral → …
+ * "Sem barra" lembra de onde veio (depoisDaMao) para seguir em frente.
+ */
+export function avancarMao() {
+  const { navegacao, lateralOculta, depoisDaMao } = useAparenciaStore.getState()
+  if (navegacao === 'topo') return transicionar({ navegacao: 'lateral', lateralOculta: true, depoisDaMao: 'lateral' })
+  if (!lateralOculta) return useAparenciaStore.setState({ lateralOculta: true, depoisDaMao: 'topo' })
+  if (depoisDaMao === 'topo') return transicionar({ navegacao: 'topo', lateralOculta: false })
+  useAparenciaStore.setState({ lateralOculta: false })
 }

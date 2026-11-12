@@ -6,7 +6,7 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'finSemana' | 'tarefasSituacao' | 'finMes' | 'despesasFixas' | 'timer' | 'contato'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo'
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos'
 
 /**
@@ -61,7 +61,7 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
       { tipo: 'calendario', x: 0, y: 0, w: 4, h: 6 },
       { tipo: 'programacao', x: 4, y: 0, w: 8, h: 6 },
       { tipo: 'tarefasDiarias', x: 0, y: 6, w: 4, h: 6 },
-      { tipo: 'tarefasSemanais', x: 4, y: 6, w: 8, h: 6 },
+      { tipo: 'tarefasDiarias', x: 4, y: 6, w: 8, h: 6, opcoes: { periodo: 'semana' } },
     ],
   },
   planejamento: {
@@ -86,7 +86,7 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     descricao: 'Tarefas do dia, da semana e a lista completa',
     widgets: [
       { tipo: 'tarefasDiarias', x: 0, y: 0, w: 4, h: 12 },
-      { tipo: 'tarefasSemanais', x: 4, y: 0, w: 8, h: 6 },
+      { tipo: 'tarefasDiarias', x: 4, y: 0, w: 8, h: 6, opcoes: { periodo: 'semana' } },
       { tipo: 'tarefas', x: 4, y: 6, w: 8, h: 6 },
     ],
   },
@@ -134,7 +134,7 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
       { tipo: 'finFluxo', x: 5, y: 8, w: 7, h: 4 },
       // abaixo da primeira tela: o painel rola
       { tipo: 'finDia', x: 0, y: 12, w: 5, h: 6 },
-      { tipo: 'finSemana', x: 5, y: 12, w: 7, h: 6 },
+      { tipo: 'finDia', x: 5, y: 12, w: 7, h: 6, opcoes: { periodo: 'semana' } },
     ],
   },
   catalogo: {
@@ -142,9 +142,21 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     descricao: 'Todos os widgets lado a lado, para comparar e padronizar o visual',
     // grade 4x3 (3 colunas de 4 células, 4 linhas de 3 células): os 10 widgets disponíveis
     widgets: (
-      ['calendario', 'programacao', 'tarefasDiarias', 'tarefasSemanais', 'atividades', 'diasAtivos', 'handy', 'eventos', 'notas', 'tarefas'] as TipoWidget[]
+      ['calendario', 'programacao', 'tarefasDiarias', 'tarefasSituacao', 'atividades', 'diasAtivos', 'handy', 'eventos', 'notas', 'tarefas'] as TipoWidget[]
     ).map((tipo, i) => ({ tipo, x: (i % 3) * 4, y: Math.floor(i / 3) * 3, w: 4, h: 3 })),
   },
+}
+
+/** Widgets antigos de um período só -> o widget unificado e o período que mostravam (migração v8). */
+const ANTIGOS: Record<string, { tipo: TipoWidget; periodo: string }> = {
+  tarefasSemanais: { tipo: 'tarefasDiarias', periodo: 'semana' },
+  finSemana: { tipo: 'finDia', periodo: 'semana' },
+  finMes: { tipo: 'finDia', periodo: 'mes' },
+}
+
+export function unificarPeriodo(w: WidgetPos): WidgetPos {
+  const novo = ANTIGOS[w.tipo]
+  return novo ? { ...w, tipo: novo.tipo, opcoes: { ...w.opcoes, periodo: novo.periodo } } : w
 }
 
 export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
@@ -292,7 +304,7 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 7,
+      version: 8,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
@@ -318,9 +330,9 @@ export const useGuiasStore = create<Estado>()(
           if (!p.guias.some((g) => g.modelo === 'graficos')) p.guias.push(novaGuia('Gráficos', 'graficos'))
           // Finanças ganha o gasto de hoje e da semana, numa tela abaixo do que já estava lá
           p.guias = p.guias.map((g) => {
-            if (g.modelo !== 'financas' || g.widgets.some((w) => w.tipo === 'finDia' || w.tipo === 'finSemana')) return g
+            if (g.modelo !== 'financas' || g.widgets.some((w) => w.tipo === 'finDia' || (w.tipo as string) === 'finSemana')) return g
             const y = telasDe(g)
-            return { ...g, widgets: [...g.widgets, { id: novoId(), tipo: 'finDia' as const, x: 0, y, w: 5 / COLS, h: 6 / LINHAS }, { id: novoId(), tipo: 'finSemana' as const, x: 5 / COLS, y, w: 7 / COLS, h: 6 / LINHAS }] }
+            return { ...g, widgets: [...g.widgets, { id: novoId(), tipo: 'finDia' as const, x: 0, y, w: 5 / COLS, h: 6 / LINHAS }, { id: novoId(), tipo: 'finDia' as const, x: 5 / COLS, y, w: 7 / COLS, h: 6 / LINHAS, opcoes: { periodo: 'semana' } }] }
           })
           if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0]?.id ?? p.ativa
         }
@@ -336,6 +348,11 @@ export const useGuiasStore = create<Estado>()(
           })
           if (p.guias.length === 0) p.guias = guiasIniciais()
           if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0].id
+        }
+        if (versao < 8) {
+          // v8: dia, semana e mês viram uma escolha dentro do mesmo widget. Os antigos viram o unificado já no período
+          // que mostravam (mesmo id, então a escolha de gráfico de cada um continua valendo).
+          p.guias = p.guias.map((g) => ({ ...g, widgets: g.widgets.map(unificarPeriodo) }))
         }
         return p
       },

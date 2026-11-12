@@ -1,6 +1,7 @@
 import { Check, Copy } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useIdioma } from '../../lib/i18n'
+import { useRevelarAoRolar } from '../../lib/useRevelarAoRolar'
 
 /** Data por extenso no idioma escolhido, a partir de AAAA-MM-DD. */
 export function useData(): (iso: string) => string {
@@ -26,8 +27,10 @@ interface PaginaProps {
 /** Página de leitura: cabeçalho (título serifado, resumo e números), atalhos das seções e o conteúdo numa coluna central. */
 export function Pagina({ sobre = 'Handy', titulo, resumo, numeros = [], acoes, secoes, largura = 'media', children }: PaginaProps) {
   const [atual, setAtual] = useState(secoes?.[0]?.id)
+  const raiz = useRef<HTMLDivElement>(null)
+  useRevelarAoRolar(raiz)
   return (
-    <div className={`pagina mx-auto pb-24 pt-6 ${largura === 'larga' ? 'max-w-[1080px]' : 'max-w-[860px]'}`}>
+    <div ref={raiz} className={`pagina mx-auto pb-24 pt-6 ${largura === 'larga' ? 'max-w-[1080px]' : 'max-w-[860px]'}`}>
       <header className={`flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pb-8 ${secoes ? '' : 'border-b border-slate-200'}`}>
         <div className="min-w-0 max-w-[52ch]">
           <p className="text-[13px] font-medium text-slate-500">{sobre}</p>
@@ -74,10 +77,10 @@ export function Pagina({ sobre = 'Handy', titulo, resumo, numeros = [], acoes, s
 
 export function Secao({ id, titulo, resumo, children }: { id?: string; titulo: string; resumo?: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-16 pt-16">
+    <section id={id} data-secao className="scroll-mt-16 pt-16">
       <h2 className="font-serif text-[2rem] leading-[2.375rem] text-slate-900">{titulo}</h2>
       {resumo && <p className="mt-2 max-w-[62ch] text-slate-600">{resumo}</p>}
-      <div className="mt-7">{children}</div>
+      <div data-conteudo className="mt-7">{children}</div>
     </section>
   )
 }

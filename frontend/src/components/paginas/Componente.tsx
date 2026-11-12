@@ -80,12 +80,22 @@ export function CartaoComponente({ tipo, titulo, descricao }: { tipo: TipoWidget
   )
 }
 
+/**
+ * Prévias fora do tamanho sugerido. Programação Semanal: com 7 colunas, o tamanho sugerido deixa cada dia estreito
+ * demais (o horário quebra em duas linhas). Resumo financeiro: é uma faixa baixa, a altura mínima da prévia sobrava.
+ */
+const PREVIA: Partial<Record<TipoWidget, { w?: number; h?: number; altura?: number }>> = {
+  programacao: { w: 12, h: 9 },
+  finResumo: { altura: 200 },
+}
+
 function Componente({ tipo }: { tipo: TipoWidget }) {
   const t = useT()
   const idioma = useIdioma()
   const en = idioma === 'en'
   const nomes = useNomesWidgets()
   const def = WIDGETS[tipo]
+  const previa = { ...def, ...PREVIA[tipo] }
   const { titulo, descricao } = nomes(tipo)
   const guia = GUIA_COMPONENTES[tipo]
   const guiaAtiva = useGuiasStore((s) => (s.guias.find((g) => g.id === s.ativa) ?? s.guias[0]).nome)
@@ -135,7 +145,7 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
       >
         {/* A moldura abraça o componente, no tamanho sugerido dele (largura e altura em relação ao painel) */}
         <div className={`mx-auto w-fit max-w-full bg-slate-900/[0.04] p-3 sm:p-4 ${CARTAO}`}>
-          <div className="max-w-full" style={{ width: Math.max(def.h <= 2 ? 320 : 360, (def.w / 12) * 1040), height: Math.max(def.h <= 2 ? 96 : 260, (def.h / 12) * 660) }}>
+          <div className="max-w-full" style={{ width: Math.max(def.h <= 2 ? 320 : 360, (previa.w / 12) * 1040), height: previa.altura ?? Math.max(def.h <= 2 ? 96 : 260, (previa.h / 12) * 660) }}>
             <LimiteErro titulo={titulo}>
               <Suspense fallback={<div className="card h-full animate-pulse" />}>
                 <def.Componente className="h-full" widgetId={`previa-${tipo}`} />
@@ -151,7 +161,8 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
             {VISOES_CALENDARIO.map((v) => (
               <li key={v.id} className="flex min-w-0 flex-col">
                 <h3 className="text-[1.0625rem] font-semibold text-slate-900">{v.nome}</h3>
-                <p className="mb-3 mt-1 text-sm leading-[1.375rem] text-slate-600">{v.texto}</p>
+                {/* flex-1: textos de tamanhos diferentes não desalinham os calendários lado a lado */}
+                <p className="mb-3 mt-1 flex-1 text-sm leading-[1.375rem] text-slate-600">{v.texto}</p>
                 <div className="h-[460px]">
                   <LimiteErro titulo={v.nome}>
                     <Suspense fallback={<div className="card h-full animate-pulse" />}>

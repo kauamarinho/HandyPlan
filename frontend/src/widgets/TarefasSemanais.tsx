@@ -1,6 +1,6 @@
 import { BotaoRemoverTarefa } from '../components/BotaoRemoverTarefa'
 import { Check, ListTodo, Plus } from 'lucide-react'
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { Widget } from '../components/Widget'
 import { Carregando, Erro } from '../components/ui/Estados'
 import { useTarefasPeriodo } from '../api/useTarefas'
@@ -18,8 +18,8 @@ import {
 } from '../lib/datas'
 import { useUiStore } from '../stores/uiStore'
 
-/** Semana corrente em colunas por dia, com cartões que se marcam como feitos. */
-export function TarefasSemanais({ className = '' }: { className?: string }) {
+/** Semana corrente em colunas por dia, com cartões que se marcam como feitos. É a visão "Semana" das Tarefas. */
+export function TarefasSemanais({ className = '', seletor }: { className?: string; seletor?: ReactNode }) {
   const semana = useMemo(() => inicioDaSemana(new Date()), [])
   const fim = somarDias(semana, 6)
   const { data, isLoading, isError, refetch } = useTarefasPeriodo(paraISODia(semana), paraISODia(fim))
@@ -36,7 +36,7 @@ export function TarefasSemanais({ className = '' }: { className?: string }) {
   const totalSemana = dias.reduce((n, d) => n + d.tarefas.length, 0)
 
   return (
-    <Widget icone={<ListTodo />} titulo="Tarefas Semanais" subtitulo={`Semana: ${feitasSemana} de ${totalSemana}`} className={className}>
+    <Widget icone={<ListTodo />} titulo="Tarefas Semanais" subtitulo={`Semana: ${feitasSemana} de ${totalSemana}`} className={className} acao={seletor}>
       {isLoading && <Carregando texto="Carregando…" />}
       {isError && <Erro onTentar={() => refetch()} />}
       {!isLoading && !isError && (

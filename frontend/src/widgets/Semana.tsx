@@ -1,10 +1,11 @@
 import { BotaoRemoverTarefa } from '../components/BotaoRemoverTarefa'
 import { CalendarRange, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Widget, BotaoIcone } from '../components/Widget'
 import { Carregando, Erro } from '../components/ui/Estados'
 import { useTarefasPeriodo } from '../api/useTarefas'
 import { useAgora } from '../lib/useAgora'
+import { useTransicaoPeriodo } from '../lib/useTransicaoPeriodo'
 import {
   DIAS,
   chaveOcorrencia,
@@ -18,13 +19,17 @@ import {
   somarDias,
   tarefasDoDia,
 } from '../lib/datas'
+import { useFocoDaGuia } from '../stores/calendarioStore'
 import { useUiStore } from '../stores/uiStore'
 import { useCorDaTarefa } from '../lib/cores'
 import type { Tarefa } from '../types'
 
 /** Programação semanal (segunda a domingo): blocos de horário por dia. */
-export function Semana({ className = '' }: { className?: string }) {
-  const [semana, setSemana] = useState(() => inicioDaSemana(new Date()))
+export function Semana({ className = '', widgetId = 'programacao' }: { className?: string; widgetId?: string }) {
+  // A semana segue a data em foco da guia: navegar aqui ou num calendário da mesma guia move os dois
+  const [foco, setSemana] = useFocoDaGuia(widgetId)
+  const semana = useMemo(() => inicioDaSemana(foco), [foco])
+  const transicao = useTransicaoPeriodo<HTMLDivElement>(semana.getTime())
   const fim = somarDias(semana, 6)
   const { data, isLoading, isError, refetch } = useTarefasPeriodo(paraISODia(semana), paraISODia(fim))
   const editar = useUiStore((s) => s.editarTarefa)
@@ -80,7 +85,7 @@ export function Semana({ className = '' }: { className?: string }) {
       {isLoading && <Carregando texto="Carregando a semana…" />}
       {isError && <Erro onTentar={() => refetch()} />}
       {!isLoading && !isError && (
-        <div className="grid gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 md:grid-cols-7">
+        <div ref={transicao} className="grid gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 md:grid-cols-7">
           {dias.map(({ dia, tarefas }) => {
             const ehHoje = mesmoDia(dia, hoje)
             return (

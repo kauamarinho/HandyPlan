@@ -72,6 +72,67 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '0.3.3',
+    data: '2026-11-12',
+    titulo: { pt: 'Dia, semana e mês num widget só', en: 'Day, week and month in one widget' },
+    resumo: {
+      pt: 'Atividades, despesas e tarefas escolhem o período no próprio widget, e o calendário anda junto com a programação.',
+      en: 'Activities, expenses and tasks pick the period in the widget itself, and the calendar moves together with the schedule.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Widget Código, num grupo novo de Programação: uma área no estilo de uma IDE para colar, escrever e guardar código', en: 'Code widget, in a new Programming group: an IDE-style area to paste, write and keep code' } },
+      { tipo: 'novo', texto: { pt: 'Ícone de plugins ao lado do perfil: Google Agenda, Telegram e e-mail para ativar e configurar (as conexões chegam na 0.5)', en: 'Plugins icon next to your profile: Google Calendar, Telegram and e-mail to turn on and set up (connections arrive in 0.5)' } },
+      { tipo: 'novo', texto: { pt: 'Atividades, Despesas, Tarefas e Concluídas e pendentes com Dia, Semana e Mês no mesmo widget, pelo ícone no topo', en: 'Activities, Expenses, Tasks and Done and pending with Day, Week and Month in the same widget, from the icon at the top' } },
+      { tipo: 'novo', texto: { pt: 'Semanas e meses com mais atividades: as últimas 8 semanas e os últimos 12 meses', en: 'Busiest weeks and months: the last 8 weeks and the last 12 months' } },
+      { tipo: 'novo', texto: { pt: 'Tarefas do mês, num checklist separado por dia', en: 'Tasks of the month, in a checklist split by day' } },
+      { tipo: 'novo', texto: { pt: 'Calendário e Programação Semanal da mesma guia andam juntos ao trocar de data', en: 'Calendar and Weekly schedule in the same tab move together when you change the date' } },
+      { tipo: 'melhoria', texto: { pt: 'Trocar de semana ou de mês desliza suave, sem a tela piscar carregando', en: 'Switching week or month slides smoothly, without the screen flashing while loading' } },
+      { tipo: 'melhoria', texto: { pt: 'Abertura nova: o nome Handy sai de trás do mascote', en: 'New opening: the Handy name slides out from behind the mascot' } },
+      { tipo: 'melhoria', texto: { pt: 'Páginas de explicação com os blocos aparecendo conforme você rola', en: 'Explanation pages with blocks appearing as you scroll' } },
+      { tipo: 'melhoria', texto: { pt: 'Componentes do Início separados nos mesmos grupos do “Adicionar widget”', en: 'Home components split into the same groups as “Add widget”' } },
+      { tipo: 'melhoria', texto: { pt: 'A mãozinha anda num ciclo: barra lateral, sem barra, barra no topo, e volta pelo mesmo caminho', en: 'The hand cycles: sidebar, no bar, top bar, and back the same way' } },
+      { tipo: 'melhoria', texto: { pt: 'Roadmap novo: sua conta (entrar com o Google, finanças salvas na conta) e plugins de comunicação', en: 'New roadmap: your account (sign in with Google, finances saved to your account) and communication plugins' } },
+      { tipo: 'melhoria', texto: { pt: 'Prévias da Programação Semanal, do Resumo financeiro e da galeria de calendários no tamanho certo', en: 'Weekly schedule, Financial summary and calendar gallery previews at the right size' } },
+      { tipo: 'melhoria', texto: { pt: 'Proteção contra excesso de tentativas de login e de mensagens ao Handy', en: 'Protection against too many sign-in attempts and messages to Handy' } },
+    ],
+  },
+  {
+    versao: '0.3.2',
+    data: '2026-11-12',
+    titulo: { pt: 'Novos widgets e guias fixadas', en: 'New widgets and pinned tabs' },
+    resumo: {
+      pt: 'Timer, Contato e Despesas fixas, uma guia de Gráficos com todos os tipos e guias que não se apagam por engano.',
+      en: 'Timer, Contact and Fixed expenses, a Charts tab with every type and tabs that can’t be deleted by accident.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Widgets Timer da próxima tarefa, Contato, Despesas fixas e Gasto no mês', en: 'Next-task Timer, Contact, Fixed expenses and Monthly spending widgets' } },
+      { tipo: 'novo', texto: { pt: 'Concluídas e pendentes, e a guia Gráficos com colunas, barras, rosca, linha e radar', en: 'Done and pending, and the Charts tab with columns, bars, donut, line and radar' } },
+      { tipo: 'novo', texto: { pt: 'Guias fixadas: não podem ser excluídas por engano', en: 'Pinned tabs: they can’t be deleted by accident' } },
+      { tipo: 'novo', texto: { pt: 'Clicar no nome da página amplia o painel para o site todo', en: 'Clicking the page name expands the panel to the whole site' } },
+      { tipo: 'melhoria', texto: { pt: 'Finanças com números que sobem e gráficos que crescem ao abrir', en: 'Finance with numbers that count up and charts that grow when opened' } },
+      { tipo: 'melhoria', texto: { pt: 'O Handy responde em frases curtas, uma de cada vez', en: 'Handy answers in short sentences, one at a time' } },
+    ],
+  },
+  {
+    versao: '0.3.1',
+    data: '2026-11-11',
+    titulo: { pt: 'Painel que rola e calendário com seis visões', en: 'Scrolling board and a six-view calendar' },
+    resumo: {
+      pt: 'A guia cresce para baixo quando enche, o calendário ganha seis visões e o menu lateral se esconde.',
+      en: 'The tab grows downwards when full, the calendar gets six views and the side menu hides away.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Calendário com Dia, Semana, Mês, Trimestre, Ano e Lista, escolhidos em cada widget', en: 'Calendar with Day, Week, Month, Quarter, Year and List, chosen per widget' } },
+      { tipo: 'novo', texto: { pt: 'Despesas de hoje e da semana na guia Finanças', en: 'Today’s and this week’s expenses in the Finance tab' } },
+      { tipo: 'novo', texto: { pt: '“Adicionar widget” em grupos que abrem e fecham', en: '“Add widget” in groups that open and close' } },
+      { tipo: 'melhoria', texto: { pt: 'Painel sempre rola: uma guia cheia ganha espaço abaixo em vez de recusar', en: 'The board always scrolls: a full tab gains room below instead of refusing' } },
+      { tipo: 'melhoria', texto: { pt: 'O menu lateral se esconde ao clicar na mãozinha', en: 'The side menu hides when you click the hand' } },
+      { tipo: 'melhoria', texto: { pt: 'Alertas do dia num canto, por cima do painel', en: 'Daily alerts in a corner, over the board' } },
+      { tipo: 'melhoria', texto: { pt: 'Seus dados locais voltam certinhos ao recarregar a página', en: 'Your local data comes back correctly when you reload the page' } },
+      { tipo: 'melhoria', texto: { pt: 'Calendário e cabeçalhos se ajustam ao tamanho do widget', en: 'Calendar and headers adjust to the widget size' } },
+    ],
+  },
+  {
     versao: '0.3.0',
     data: '2026-11-11',
     titulo: { pt: 'Nova estrutura', en: 'New layout' },
@@ -149,14 +210,68 @@ export interface Etapa {
   itens: { nome: Bi; texto: Bi }[]
 }
 
-/** Rascunho inicial: edite à vontade para refletir os planos reais do projeto. */
+/** O que ainda falta para o usuário, na ordem em que deve chegar. */
 export const ETAPAS: Etapa[] = [
   {
     versao: '0.4',
     estado: 'proximo',
-    titulo: { pt: 'Idiomas e catálogo', en: 'Languages and catalog' },
-    resumo: { pt: 'Terminar o que a nova estrutura começou.', en: 'Finish what the new layout started.' },
+    titulo: { pt: 'Sua conta', en: 'Your account' },
+    resumo: {
+      pt: 'Entrar com uma conta e ter tudo salvo nela, não só neste navegador.',
+      en: 'Sign in with an account and keep everything in it, not just in this browser.',
+    },
     itens: [
+      {
+        nome: { pt: 'Entrar com o Google', en: 'Sign in with Google' },
+        texto: { pt: 'Além de e-mail e senha (que já existem), entrar com a conta Google em um clique, a mesma que liga o Google Agenda.', en: 'Besides e-mail and password (already there), sign in with your Google account in one click, the same one that connects Google Calendar.' },
+      },
+      {
+        nome: { pt: 'Finanças na conta', en: 'Finances in your account' },
+        texto: { pt: 'Lançamentos, despesas fixas e categorias guardados na conta: abrir no celular e no computador e ver os mesmos números.', en: 'Transactions, fixed expenses and categories stored in your account: same numbers on your phone and your computer.' },
+      },
+      {
+        nome: { pt: 'Guias e anotações na conta', en: 'Tabs and notes in your account' },
+        texto: { pt: 'As guias, os widgets, as anotações e o código também passam a ficar na conta.', en: 'Tabs, widgets, notes and code move to your account too.' },
+      },
+    ],
+  },
+  {
+    versao: '0.5',
+    estado: 'planejado',
+    titulo: { pt: 'Plugins de comunicação', en: 'Communication plugins' },
+    resumo: {
+      pt: 'Conversar com o Handy e receber a agenda por onde você já está. Cada plugin se ativa, desativa e configura no ícone ao lado do perfil.',
+      en: 'Talk to Handy and get your schedule where you already are. Each plugin is turned on, off and set up from the icon next to your profile.',
+    },
+    itens: [
+      {
+        nome: { pt: 'Google Agenda', en: 'Google Calendar' },
+        texto: { pt: 'Entrar com a conta Google e levar as tarefas para o Google Agenda, e os eventos de lá para o Handy.', en: 'Sign in with Google and send tasks to Google Calendar, and its events to Handy.' },
+      },
+      {
+        nome: { pt: 'Telegram', en: 'Telegram' },
+        texto: { pt: 'Mandar uma mensagem ao Handy no Telegram, como “dentista quinta às 15h”, e a tarefa entra na agenda e no Google Agenda.', en: 'Message Handy on Telegram, like “dentist Thursday at 3pm”, and the task lands in your schedule and in Google Calendar.' },
+      },
+      {
+        nome: { pt: 'E-mail', en: 'E-mail' },
+        texto: { pt: 'Receber o resumo do dia e os lembretes por e-mail.', en: 'Get the day’s summary and reminders by e-mail.' },
+      },
+    ],
+  },
+  {
+    versao: '0.6',
+    estado: 'planejado',
+    titulo: { pt: 'Mais do dia a dia', en: 'More for every day' },
+    resumo: { pt: 'Terminar o que a nova estrutura começou e levar as finanças adiante.', en: 'Finish what the new layout started and take finance further.' },
+    itens: [
+      {
+        nome: { pt: 'Lembretes fora do app', en: 'Reminders outside the app' },
+        texto: { pt: 'Notificações do navegador para as tarefas do dia, mesmo com o Handy em segundo plano.', en: 'Browser notifications for the day’s tasks, even with Handy in the background.' },
+      },
+      {
+        nome: { pt: 'Orçamento por categoria', en: 'Budget by category' },
+        texto: { pt: 'Definir um teto por categoria e ver quanto falta para estourar.', en: 'Set a cap per category and see how close you are.' },
+      },
       {
         nome: { pt: 'Componentes em inglês', en: 'Components in English' },
         texto: { pt: 'Hoje só a navegação muda de idioma; os componentes e as páginas de explicação seguem em português.', en: 'Today only the navigation switches language; components and explanation pages are still in Portuguese.' },
@@ -164,22 +279,6 @@ export const ETAPAS: Etapa[] = [
       {
         nome: { pt: 'Arrastar da barra lateral', en: 'Drag from the sidebar' },
         texto: { pt: 'Soltar o componente direto no lugar desejado da guia, além do clique.', en: 'Drop a component right where you want it in the tab, besides clicking.' },
-      },
-    ],
-  },
-  {
-    versao: '0.5',
-    estado: 'planejado',
-    titulo: { pt: 'Finanças e formulários', en: 'Finance and forms' },
-    resumo: { pt: 'Levar adiante o que acabou de chegar.', en: 'Take what just arrived further.' },
-    itens: [
-      {
-        nome: { pt: 'Orçamento por categoria', en: 'Budget by category' },
-        texto: { pt: 'Definir um teto por categoria e ver quanto falta para estourar.', en: 'Set a cap per category and see how close you are.' },
-      },
-      {
-        nome: { pt: 'Lembretes fora do app', en: 'Reminders outside the app' },
-        texto: { pt: 'Notificações do navegador para as tarefas do dia, mesmo com o Handy em segundo plano.', en: 'Browser notifications for the day’s tasks, even with Handy in the background.' },
       },
     ],
   },

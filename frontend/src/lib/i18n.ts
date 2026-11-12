@@ -60,6 +60,7 @@ export const CATEGORIAS_EN: Record<CategoriaWidget, string> = {
   tarefas: 'Tasks',
   analise: 'Insights',
   conteudo: 'Content',
+  programacao: 'Code',
   financas: 'Finance',
   ia: 'Handy',
 }
@@ -67,16 +68,15 @@ export const CATEGORIAS_EN: Record<CategoriaWidget, string> = {
 export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string }> = {
   calendario: { titulo: 'Calendar', descricao: 'Month, week or day, with appointments written out' },
   programacao: { titulo: 'Weekly schedule', descricao: 'Time blocks for the week' },
-  tarefasDiarias: { titulo: 'Daily tasks', descricao: "Checklist of today's tasks" },
-  tarefasSemanais: { titulo: 'Weekly tasks', descricao: 'Tasks of the week, by day' },
+  tarefasDiarias: { titulo: 'Tasks', descricao: 'For the day, the week or the month, to check off' },
   atividades: { titulo: 'Top activities', descricao: 'Ranking of your scheduled activities' },
-  diasAtivos: { titulo: 'Busiest days', descricao: 'Activities per weekday' },
+  diasAtivos: { titulo: 'Activities by period', descricao: 'Activities per weekday, per week or per month' },
   handy: { titulo: 'Handy', descricao: 'Chat with the planning agent, in 3D' },
   eventos: { titulo: 'Events', descricao: "Today's appointments and what's next" },
   notas: { titulo: 'Notes', descricao: 'Block-based note pages, Notion style' },
   texto: { titulo: 'Text', descricao: 'Free text with fonts, sizes and colors' },
   imagem: { titulo: 'Image', descricao: 'An image of yours, saved in the browser' },
-  tarefasSituacao: { titulo: 'Done and pending', descricao: 'How much of this week is already done' },
+  tarefasSituacao: { titulo: 'Done and pending', descricao: 'How much of the day, the week or the month is done' },
   tarefas: { titulo: 'All tasks', descricao: 'Full list with status filter' },
   arquivos: { titulo: 'Files', descricao: 'Upload and keep files, with download' },
   topicos: { titulo: 'Outline', descricao: 'A subject organized in levels that open and close' },
@@ -85,13 +85,12 @@ export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string 
   finResumo: { titulo: 'Financial summary', descricao: 'Balance, income and expenses of the month' },
   finLancamentos: { titulo: 'Transactions', descricao: 'Record income and expenses' },
   finCategorias: { titulo: 'Expenses by category', descricao: 'Where the month’s money went' },
-  finDia: { titulo: 'Today’s expenses', descricao: 'How much was spent today, and on what' },
-  finSemana: { titulo: 'This week’s expenses', descricao: 'What was spent on each day of the week' },
-  finMes: { titulo: 'Spending this month', descricao: 'How much was spent so far, day by day, and the projection' },
+  finDia: { titulo: 'Expenses', descricao: 'How much was spent in the day, the week or the month' },
   despesasFixas: { titulo: 'Fixed expenses', descricao: 'Monthly bills and days until each is due' },
   timer: { titulo: 'Timer', descricao: 'Countdown to your next task, with a filling bar' },
   contato: { titulo: 'Contact', descricao: 'Photo, name, nickname and phone of one person' },
   finFluxo: { titulo: 'Cash flow', descricao: 'Income and expenses over the last 6 months' },
+  codigo: { titulo: 'Code', descricao: 'An IDE-style area to paste, write and keep code' },
 }
 
 export function useIdioma(): Idioma {

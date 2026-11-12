@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { api } from './client'
 import { paraISODia, somarDias } from '../lib/datas'
@@ -16,6 +16,8 @@ export const useTarefasPeriodo = (de: string, ate: string) =>
   useQuery({
     queryKey: [...RAIZ, 'periodo', de, ate],
     queryFn: async () => (await api.get<Tarefa[]>('/api/tarefas', { params: { de, ate } })).data,
+    // Ao trocar de semana/mês o período anterior fica na tela até o novo chegar (sem piscar "carregando")
+    placeholderData: keepPreviousData,
   })
 
 // A API exige um período (máx. 366 dias): últimos 30 dias até os próximos 180.

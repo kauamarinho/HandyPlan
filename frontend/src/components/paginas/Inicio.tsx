@@ -129,15 +129,22 @@ export function Inicio() {
             ? 'Each picture is the real component, with your data. Open one to see how it works and add it to a tab.'
             : 'Cada retrato é o componente de verdade, com os seus dados. Abra um para ver como funciona e colocar numa guia.'}
         </p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {catalogo
-            .flatMap((g) => g.itens)
-            .map((c) => (
-              <li key={c.tipo} className="flex">
-                <CartaoComponente tipo={c.tipo} titulo={c.titulo} descricao={c.descricao} />
-              </li>
-            ))}
-        </ul>
+        {/* Os mesmos grupos, na mesma ordem, do "Adicionar widget" */}
+        {catalogo.map((g) => (
+          <div key={g.id} className="mt-10">
+            <h3 className="flex items-baseline gap-2 border-b border-slate-200 pb-2 text-[1.0625rem] font-semibold text-slate-900">
+              {g.nome}
+              <span className="text-sm font-normal tabular-nums text-slate-500">{g.itens.length}</span>
+            </h3>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {g.itens.map((c) => (
+                <li key={c.tipo} className="flex">
+                  <CartaoComponente tipo={c.tipo} titulo={c.titulo} descricao={c.descricao} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
 
       <footer className="mt-16 flex flex-wrap justify-between gap-2 border-t border-slate-200 pt-6 text-xs text-slate-500">

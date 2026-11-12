@@ -17,6 +17,19 @@ export interface GuiaComponente {
 }
 
 export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
+  codigo: {
+    resumo: 'Uma área de código no estilo de uma IDE, como o IntelliJ: para colar um trecho que você está estudando, escrever e deixar guardado.',
+    comoFunciona: [
+      { titulo: 'Escolha a linguagem', texto: 'Java, TypeScript/JavaScript, Python, SQL, terminal (Shell), JSON ou texto puro. As cores seguem a linguagem.' },
+      { titulo: 'Escreva como numa IDE', texto: 'Números de linha, Tab que indenta, Enter que mantém a indentação e a posição do cursor na barra de baixo.' },
+      { titulo: 'Fica salvo', texto: 'Tudo é guardado sozinho, um arquivo por widget. O nome do arquivo se edita na aba do topo.' },
+    ],
+    faca: 'Use um widget por assunto: um para o exercício de Java, outro para as consultas SQL que você está aprendendo.',
+    evite: 'Ele não executa o código; para rodar, copie para a sua IDE ou terminal.',
+    dica: 'Para sair do editor pelo teclado, aperte Esc e depois Tab (o Tab sozinho indenta).',
+    pedidos: [],
+    combina: ['notas', 'topicos', 'timer'],
+  },
   calendario: {
     resumo: 'O seu tempo em seis visões: o mês com as tarefas escritas em cada dia, a semana, um dia só, o trimestre, o ano inteiro em miniaturas ou uma lista dos próximos dias.',
     comoFunciona: [
@@ -39,10 +52,10 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
       { titulo: 'Navegue pelas semanas', texto: 'As setas trocam de semana e “Esta semana” volta para hoje.' },
     ],
     faca: 'Dê espaço a ele: funciona melhor largo, ocupando a parte de cima da guia.',
-    evite: 'Em espaços estreitos os blocos ficam apertados; prefira as Tarefas Semanais.',
+    evite: 'Em espaços estreitos os blocos ficam apertados; prefira as Tarefas na visão Semana.',
     dica: 'Tarefas que se repetem aparecem sozinhas em todas as semanas: cadastre uma vez só.',
     pedidos: ['Organize a minha semana', 'Onde tenho tempo livre esta semana?', 'Marca academia segunda, quarta e sexta às 7h'],
-    combina: ['calendario', 'tarefasSemanais', 'handy'],
+    combina: ['calendario', 'tarefasDiarias', 'handy'],
   },
   eventos: {
     resumo: 'Os compromissos com hora marcada: reuniões, provas, consultas. Mostra o que é hoje e o que vem a seguir.',
@@ -58,30 +71,17 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     combina: ['calendario', 'tarefasDiarias'],
   },
   tarefasDiarias: {
-    resumo: 'A lista de hoje, em formato de checklist. Marque o que fez e veja o progresso do dia subir.',
+    resumo: 'As tarefas do dia, da semana ou do mês, para marcar como feitas. O ícone no topo troca o período.',
     comoFunciona: [
-      { titulo: 'Só o que é de hoje', texto: 'Entram as tarefas marcadas para o dia atual, incluindo as que se repetem.' },
+      { titulo: 'Escolha o período', texto: 'Dia é o checklist de hoje; Semana separa a semana em sete colunas; Mês lista o mês inteiro, dia a dia.' },
       { titulo: 'Marque como feito', texto: 'Um clique na caixa conclui a tarefa. O contador no canto mostra feitas e total.' },
-      { titulo: 'Some uma tarefa rápida', texto: '“Adicionar tarefa”, no rodapé, cria uma tarefa já para hoje.' },
+      { titulo: 'Some uma tarefa rápida', texto: '“Adicionar tarefa”, no rodapé, cria uma tarefa nova.' },
     ],
-    faca: 'Deixe sempre à vista: é o componente para abrir toda manhã.',
-    evite: 'Não use para planejar a semana; ele só olha para hoje.',
+    faca: 'Deixe um no Dia sempre à vista e outro na Semana para planejar.',
+    evite: 'No Mês a lista fica longa: use para revisar, não para o dia a dia.',
     dica: 'Poucas tarefas por dia funcionam melhor do que uma lista que nunca fecha.',
-    pedidos: ['O que eu tenho hoje?', 'Adiciona “revisar o relatório” para hoje', 'Marca “treino” como feito'],
-    combina: ['calendario', 'tarefasSemanais', 'handy'],
-  },
-  tarefasSemanais: {
-    resumo: 'As tarefas da semana separadas por dia, com a barra de progresso de cada um. Bom para distribuir o trabalho sem lotar um único dia.',
-    comoFunciona: [
-      { titulo: 'Sete colunas', texto: 'Cada dia lista as próprias tarefas e mostra quanto já foi feito.' },
-      { titulo: 'Distribua', texto: 'Use o “Adicionar” do dia certo. Um dia muito mais cheio do que os outros salta à vista.' },
-      { titulo: 'Acompanhe o total', texto: 'O subtítulo mostra quantas tarefas da semana já foram concluídas.' },
-    ],
-    faca: 'Use no planejamento de domingo ou segunda, para montar a semana.',
-    evite: 'Se você só quer saber de hoje, as Tarefas Diárias são mais diretas.',
-    dica: 'Combine com a Programação Semanal: uma mostra o quê, a outra mostra quando.',
-    pedidos: ['Como está a minha semana?', 'Passa a tarefa “estudar inglês” de terça para quinta'],
-    combina: ['programacao', 'tarefasDiarias'],
+    pedidos: ['O que eu tenho hoje?', 'Como está a minha semana?', 'Adiciona “revisar o relatório” para hoje'],
+    combina: ['calendario', 'programacao', 'handy'],
   },
   tarefas: {
     resumo: 'Todas as tarefas num lugar só, com filtro por situação. É o inventário: nada fica escondido em outro dia.',
@@ -112,8 +112,8 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
   diasAtivos: {
     resumo: 'Quantas atividades caem em cada dia da semana. Revela os dias sobrecarregados e os que estão sobrando.',
     comoFunciona: [
-      { titulo: 'Sete barras', texto: 'De segunda a domingo: quanto mais alta, mais coisa naquele dia.' },
-      { titulo: 'Mesmo período do ranking', texto: 'O filtro de 7, 30 ou 90 dias é compartilhado com as Atividades mais feitas.' },
+      { titulo: 'Dia, semana ou mês', texto: 'No Dia, uma barra por dia da semana; na Semana, as últimas 8 semanas; no Mês, os últimos 12 meses.' },
+      { titulo: 'Mesmo filtro do ranking', texto: 'No Dia, o filtro de 7, 30 ou 90 dias é compartilhado com as Atividades mais feitas.' },
       { titulo: 'Use para redistribuir', texto: 'Um dia muito acima dos outros é um convite para mover algo.' },
     ],
     faca: 'Deixe ao lado das Atividades mais feitas: juntos contam a história completa.',
@@ -133,7 +133,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'Com poucas tarefas a rosca fica pouco informativa: nesse caso use barras.',
     dica: 'Junto das Atividades mais feitas, mostra o que você faz e quanto termina.',
     pedidos: [],
-    combina: ['atividades', 'diasAtivos', 'tarefasSemanais'],
+    combina: ['atividades', 'diasAtivos', 'tarefasDiarias'],
   },
   notas: {
     resumo: 'Páginas de anotações em blocos: títulos, listas, tarefas, destaques. Para o que não cabe numa tarefa: ideias, resumos, planos.',
@@ -280,30 +280,17 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     combina: ['finLancamentos', 'finResumo', 'finFluxo'],
   },
   finDia: {
-    resumo: 'Quanto foi gasto hoje e no que, comparado com ontem. Para saber, de relance, como está o dia.',
+    resumo: 'Quanto foi gasto no dia, na semana ou no mês, comparado com o período anterior. O ícone no topo troca o período.',
     comoFunciona: [
-      { titulo: 'O total do dia', texto: 'É a soma das despesas com a data de hoje, lançadas em Lançamentos.' },
-      { titulo: 'Compare com ontem', texto: 'A seta mostra a diferença: verde se você gastou menos que ontem, vermelha se gastou mais.' },
-      { titulo: 'Veja onde foi', texto: 'Abaixo do total, cada despesa de hoje com a categoria e o valor.' },
+      { titulo: 'Dia', texto: 'O total de hoje, a diferença para ontem e cada despesa do dia com a categoria e o valor.' },
+      { titulo: 'Semana', texto: 'O gasto de cada dia da semana, o total e a diferença para a semana passada, com o dia mais caro.' },
+      { titulo: 'Mês', texto: 'O gasto do mês até hoje, os últimos quatro meses e a projeção até o fim do mês.' },
     ],
-    faca: 'Deixe ao lado do Resumo financeiro e confira no fim do dia.',
-    evite: 'Ele só olha para hoje; para o mês inteiro, use o Resumo ou as Despesas por categoria.',
-    dica: 'Lançar a despesa na hora faz o total do dia ser o de verdade.',
-    pedidos: [],
-    combina: ['finLancamentos', 'finSemana', 'finResumo'],
-  },
-  finSemana: {
-    resumo: 'O que foi gasto na semana, dia a dia, comparado com a semana passada. Mostra os dias em que o dinheiro mais sai.',
-    comoFunciona: [
-      { titulo: 'Sete colunas', texto: 'De segunda a domingo: quanto mais alta a coluna, mais foi gasto naquele dia.' },
-      { titulo: 'O total e a comparação', texto: 'No alto, o total da semana e a diferença para a anterior: verde se gastou menos, vermelha se gastou mais.' },
-      { titulo: 'O dia mais caro', texto: 'Ao lado do total aparece o dia em que mais se gastou.' },
-    ],
-    faca: 'Use para achar o padrão da semana: o fim de semana pesa mais?',
+    faca: 'Deixe um no Dia ao lado do Resumo financeiro e outro na Semana para achar o padrão.',
     evite: 'Uma semana só diz pouco; olhe junto com o Fluxo de caixa, que mostra os meses.',
-    dica: 'O eixo ajusta a escala sozinho: uma despesa grande não esconde as pequenas.',
+    dica: 'Na Semana e no Mês, o ícone de gráfico troca o estilo: colunas, barras, rosca, linha ou radar.',
     pedidos: [],
-    combina: ['finDia', 'finFluxo', 'finLancamentos'],
+    combina: ['finLancamentos', 'finResumo', 'finFluxo'],
   },
   finFluxo: {
     resumo: 'Receitas e despesas dos últimos seis meses, lado a lado. Mostra se você está gastando mais ou menos do que ganha ao longo do tempo.',

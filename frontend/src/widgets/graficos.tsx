@@ -1,4 +1,4 @@
-import { ChartBar, ChartColumn, ChartLine, ChartPie, Radar } from 'lucide-react'
+import { CalendarDays, CalendarFold, CalendarRange, ChartBar, ChartColumn, ChartLine, ChartPie, Radar } from 'lucide-react'
 import { Fragment, type ReactNode } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -68,6 +68,46 @@ export function SeletorGrafico({ widgetId, tipo }: { widgetId: string; tipo: Tip
   )
 }
 
+export type Periodo = 'dia' | 'semana' | 'mes'
+
+export const PERIODOS_WIDGET: { valor: Periodo; rotulo: string; icone: ReactNode }[] = [
+  { valor: 'dia', rotulo: 'Dia', icone: <CalendarDays /> },
+  { valor: 'semana', rotulo: 'Semana', icone: <CalendarRange /> },
+  { valor: 'mes', rotulo: 'Mês', icone: <CalendarFold /> },
+]
+
+/** Dia, semana ou mês escolhido em cada widget; fica com os dados locais do usuário. */
+export const usePeriodosStore = create<{ porWidget: Record<string, Periodo>; definir: (widgetId: string, p: Periodo) => void }>()(
+  persist(
+    (set) => ({
+      porWidget: {},
+      definir: (id, p) => set((s) => ({ porWidget: { ...s.porWidget, [id]: p } })),
+    }),
+    { name: 'handyplan-periodos-widget', version: 1, storage: armazenamentoDoUsuario, skipHydration: true },
+  ),
+)
+registrarStoreDoUsuario(usePeriodosStore)
+
+/** O período de um widget: o que a pessoa escolheu, senão o da guia (opcoes.periodo), senão o padrão do widget. */
+export function usePeriodo(widgetId: string, opcoes: Record<string, string> | undefined, padrao: Periodo): Periodo {
+  const escolhido = usePeriodosStore((s) => s.porWidget[widgetId])
+  const daGuia = PERIODOS_WIDGET.find((p) => p.valor === opcoes?.periodo)?.valor
+  return escolhido ?? daGuia ?? padrao
+}
+
+export function SeletorPeriodoWidget({ widgetId, periodo }: { widgetId: string; periodo: Periodo }) {
+  return (
+    <Selecao
+      rotulo="Período"
+      somenteIcone
+      valor={periodo}
+      onChange={(p) => usePeriodosStore.getState().definir(widgetId, p)}
+      opcoes={PERIODOS_WIDGET}
+      className="px-2"
+    />
+  )
+}
+
 export function useCores() {
   const conjunto = useAparenciaStore((s) => s.coresWidgets)
   const paleta = useAparenciaStore((s) => s.paleta)
@@ -75,16 +115,16 @@ export function useCores() {
   return (i: number) => cores[i % 12]
 }
 
-export function Grafico({ tipo, itens, legenda }: { tipo: TipoGrafico; itens: Item[]; legenda: string }) {
+export function Grafico({ tipo, itens, legenda, formatar = String }: { tipo: TipoGrafico; itens: Item[]; legenda: string; formatar?: (v: number) => string }) {
   // O radar precisa de pelo menos três eixos
   const efetivo = tipo === 'radar' && itens.length < 3 ? 'colunas' : tipo
   return (
     <>
       <div aria-hidden className="flex min-h-0 flex-1 flex-col">
-        {efetivo === 'colunas' && <Colunas itens={itens} />}
-        {efetivo === 'barras' && <Barras itens={itens} />}
-        {efetivo === 'rosca' && <Rosca itens={itens} />}
-        {efetivo === 'linha' && <Linha itens={itens} />}
+        {efetivo === 'colunas' && <Colunas itens={itens} formatar={formatar} />}
+        {efetivo === 'barras' && <Barras itens={itens} formatar={formatar} />}
+        {efetivo === 'rosca' && <Rosca itens={itens} formatar={formatar} />}
+        {efetivo === 'linha' && <Linha itens={itens} formatar={formatar} />}
         {efetivo === 'radar' && <RadarGrafico itens={itens} />}
       </div>
       <table className="sr-only">
@@ -93,7 +133,7 @@ export function Grafico({ tipo, itens, legenda }: { tipo: TipoGrafico; itens: It
           {itens.map((b) => (
             <tr key={b.chave}>
               <th scope="row">{b.nome}</th>
-              <td>{b.valor}</td>
+              <td>{formatar(b.valor)}</td>
             </tr>
           ))}
         </tbody>

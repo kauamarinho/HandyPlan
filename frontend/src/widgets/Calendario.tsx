@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Erro } from '../components/ui/Estados'
 import { useTarefasPeriodo } from '../api/useTarefas'
 import { useCorDaTarefa, useMapaDeCores } from '../lib/cores'
+import { useTransicaoPeriodo } from '../lib/useTransicaoPeriodo'
 import { chaveOcorrencia, formatarHora, inicioDaSemana, inicioDoDia, mesmoDia, paraISODia, somarDias, tarefasDoDia } from '../lib/datas'
-import { useCalendarioStore, VISOES, type Visao } from '../stores/calendarioStore'
+import { useCalendarioStore, useFocoDaGuia, VISOES, type Visao } from '../stores/calendarioStore'
 import { useEventosStore, type Evento } from '../stores/eventosStore'
 import { useUiStore } from '../stores/uiStore'
 import type { Tarefa } from '../types'
@@ -58,7 +59,7 @@ export function Calendario({ className = '', widgetId = 'calendario', visaoInici
   const hoje = inicioDoDia(new Date())
   const visao = useCalendarioStore((s) => s.porWidget[widgetId]) ?? visaoInicial
   const setVisao = (v: Visao) => useCalendarioStore.getState().definir(widgetId, v)
-  const [foco, setFoco] = useState(hoje)
+  const [foco, setFoco] = useFocoDaGuia(widgetId)
   const editar = useUiStore((s) => s.editarTarefa)
   const eventos = useEventosStore((s) => s.eventos)
   const corDe = useCorDaTarefa()
@@ -80,6 +81,7 @@ export function Calendario({ className = '', widgetId = 'calendario', visaoInici
           ? [foco, somarDias(foco, DIAS_DA_LISTA - 1)]
           : [dias[0], dias[dias.length - 1]]
   const { data, isError, refetch } = useTarefasPeriodo(paraISODia(de), paraISODia(ate))
+  const corpo = useTransicaoPeriodo<HTMLDivElement>(de.getTime())
 
   // O conteúdo de cada dia acompanha o tamanho do componente: diminuir o calendário troca o texto por bolinhas
   const [grade, tamanhoGrade] = useTamanho<HTMLDivElement>()
@@ -173,6 +175,7 @@ export function Calendario({ className = '', widgetId = 'calendario', visaoInici
         <MenuVisoes visao={visao} aoEscolher={setVisao} />
       </header>
 
+      <div ref={corpo} className="flex min-h-0 flex-1 flex-col">
       {isError ? (
         <div className="p-4">
           <Erro onTentar={() => refetch()} />
@@ -289,6 +292,7 @@ export function Calendario({ className = '', widgetId = 'calendario', visaoInici
           })}
         </div>
       )}
+      </div>
     </section>
   )
 }

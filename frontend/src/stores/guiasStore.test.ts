@@ -43,7 +43,8 @@ describe('guia com mais de uma tela', () => {
     expect(new Set(graficos.widgets.map((w) => w.opcoes?.grafico))).toEqual(new Set(['barras', 'rosca', 'colunas', 'linha', 'radar']))
     // Finanças traz o gasto de hoje e da semana, abaixo da primeira tela
     const fin = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'financas')!
-    expect(fin.widgets.map((w) => w.tipo)).toEqual(expect.arrayContaining(['finDia', 'finSemana']))
+    // o mesmo widget de despesas, um no dia e outro na semana
+    expect(fin.widgets.filter((w) => w.tipo === 'finDia').map((w) => w.opcoes?.periodo)).toEqual([undefined, 'semana'])
     expect(telasDe(fin)).toBe(2)
   })
 })

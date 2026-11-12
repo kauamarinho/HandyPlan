@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
 import { BotaoBusca, FUNDAMENTOS, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
+import { avancarMao } from '../../lib/aparencia'
 import { useCatalogo } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
 import { irPara, type Rota } from '../../lib/rota'
@@ -24,10 +25,15 @@ export function BarraTopo({ rota, aoBuscar, className = '' }: { rota: Rota; aoBu
 
   return (
     <div className={`[view-transition-name:barra-navegacao] h-16 shrink-0 items-center gap-2 bg-[var(--shell-lateral)] px-3 ${PAINEL} ${className}`}>
-      <button type="button" onClick={() => irPara('inicio')} aria-label={t('inicio')} className="ml-2 mr-4 flex shrink-0 items-center gap-2.5 rounded-md">
-        <LogoIcone tamanho={38} />
-        <span className="font-serif text-[1.75rem] leading-none text-slate-900">Handy</span>
-      </button>
+      <div className="ml-2 mr-4 flex shrink-0 items-center gap-2.5">
+        {/* A mãozinha segue o ciclo: daqui vai para "sem barra" e depois para a barra lateral; o nome leva ao Início */}
+        <button type="button" onClick={avancarMao} aria-label={t('ocultarMenu')} title={t('ocultarMenu')} className="rounded-md transition-transform hover:scale-105">
+          <LogoIcone tamanho={38} />
+        </button>
+        <button type="button" onClick={() => irPara('inicio')} aria-label={t('inicio')} className="rounded-md font-serif text-[1.75rem] leading-none text-slate-900">
+          Handy
+        </button>
+      </div>
 
       <nav aria-label={t('geral')} className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
         {PAGINAS.filter((p) => p.rota !== 'inicio' && p.rota !== 'handy').map((p) => (

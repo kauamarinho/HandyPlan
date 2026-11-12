@@ -1,12 +1,12 @@
 import { ArrowDownRight, ArrowUpRight, CalendarDays, ChartColumn, ChartLine, ChartPie, Plus, Receipt, TrendingDown, TrendingUp, Wallet, X } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Widget } from '../components/Widget'
 import { Vazio } from '../components/ui/Estados'
 import { Segmentado } from '../components/ui/Segmentado'
 import { useContagem } from '../lib/animacao'
 import { inicioDaSemana, paraISODia, somarDias } from '../lib/datas'
 import { CATEGORIAS_FINANCAS, chaveMes, nomeMes, reais, reaisCurto, useFinancasStore, useMes, type TipoLancamento } from '../stores/financasStore'
-import { Colunas, Linha, Rosca, useCores, type Item } from './graficos'
+import { Grafico, Linha, Rosca, SeletorGrafico, SeletorPeriodoWidget, useCores, usePeriodo, useTipoGrafico, type Item } from './graficos'
 
 /*
  * Componentes de finanças pessoais. Todos leem os mesmos lançamentos (stores/financasStore):
@@ -224,46 +224,124 @@ export function FinFluxo({ className = '' }: Props) {
   )
 }
 
-// ---------- Despesas de hoje ----------
+// ---------- Despesas (dia, semana ou mês) ----------
 
-const despesasDe = (lancamentos: { tipo: string; data: string; valor: number }[], de: string, ate = de) =>
+const despesasDe = <T extends { tipo: string; data: string; valor: number }>(lancamentos: T[], de: string, ate = de) =>
   lancamentos.filter((l) => l.tipo === 'despesa' && l.data >= de && l.data <= ate)
 const somar = (itens: { valor: number }[]) => itens.reduce((t, l) => t + l.valor, 0)
+const curta = (d: Date) => d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')
 
-/** Quanto foi gasto hoje, comparado com ontem, e o que foi gasto. */
-export function FinDespesaDia({ className = '' }: Props) {
+/**
+ * Quanto foi gasto no dia (com a lista do que foi gasto), na semana (dia a dia) ou no mês (os últimos quatro meses),
+ * comparado com o período anterior. O período e o estilo do gráfico se escolhem no cabeçalho.
+ */
+export function Despesas({ className = '', widgetId = 'finDia', opcoes }: Props & { widgetId?: string; opcoes?: Record<string, string> }) {
   const lancamentos = useFinancasStore((s) => s.lancamentos)
+  const periodo = usePeriodo(widgetId, opcoes, 'dia')
+  const tipo = useTipoGrafico(widgetId, opcoes)
   const hoje = new Date()
-  const iso = paraISODia(hoje)
-  const doDia = lancamentos.filter((l) => l.tipo === 'despesa' && l.data === iso)
-  const total = somar(doDia)
-  const ontem = somar(despesasDe(lancamentos, paraISODia(somarDias(hoje, -1))))
-  const dif = total - ontem
+
+  let titulo: string
+  let subtitulo: string
+  let icone: ReactNode
+  let total: number
+  let anterior: number
+  let comparacao: string
+  let vazio: string
+  let itens: Item[] = []
+  let destaque: ReactNode = null
+  let doDia: typeof lancamentos = []
+
+  if (periodo === 'dia') {
+    const iso = paraISODia(hoje)
+    doDia = despesasDe(lancamentos, iso)
+    titulo = 'Despesas de hoje'
+    icone = <CalendarDays />
+    vazio = 'Nada gasto hoje'
+    comparacao = 'ontem'
+    subtitulo = hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+    total = somar(doDia)
+    anterior = somar(despesasDe(lancamentos, paraISODia(somarDias(hoje, -1))))
+  } else if (periodo === 'semana') {
+    const inicio = inicioDaSemana(hoje)
+    const dias = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i))
+    const nomes = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+    itens = dias.map((d, i) => ({
+      chave: paraISODia(d),
+      rotulo: nomes[i],
+      nome: `Despesas de ${d.toLocaleDateString('pt-BR', { weekday: 'long' })}`,
+      valor: Math.round(somar(despesasDe(lancamentos, paraISODia(d)))),
+    }))
+    titulo = 'Despesas da semana'
+    icone = <ChartColumn />
+    vazio = 'Nada gasto nesta semana'
+    comparacao = 'semana passada'
+    subtitulo = `${curta(dias[0])} – ${curta(dias[6])}`
+    total = itens.reduce((t, i) => t + i.valor, 0)
+    anterior = somar(despesasDe(lancamentos, paraISODia(somarDias(inicio, -7)), paraISODia(somarDias(inicio, -1))))
+    const maior = itens.reduce((m, i) => (i.valor > m.valor ? i : m), itens[0])
+    destaque = <>Mais gasto: <span className="font-semibold text-slate-800">{maior.nome.replace('Despesas de ', '')}</span></>
+  } else {
+    const chave = chaveMes()
+    const diasDoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
+    // O eixo mostra os meses (os quatro mais recentes), não os dias
+    itens = [-3, -2, -1, 0].map((n) => {
+      const m = chaveMes(n)
+      return { chave: m, rotulo: nomeMes(m), nome: `Despesas de ${nomeMes(m, 'long')}`, valor: Math.round(somar(despesasDe(lancamentos, `${m}-01`, `${m}-31`))) }
+    })
+    titulo = 'Gasto no mês'
+    icone = <TrendingDown />
+    vazio = 'Nada gasto neste mês'
+    comparacao = 'mês passado'
+    subtitulo = `${nomeMes(chave, 'long')} até hoje · últimos 4 meses`
+    total = somar(despesasDe(lancamentos, `${chave}-01`, `${chave}-31`))
+    anterior = somar(despesasDe(lancamentos, `${chaveMes(-1)}-01`, `${chaveMes(-1)}-31`))
+    const media = total / hoje.getDate()
+    destaque = (
+      <>
+        Média por dia: <span className="font-semibold text-slate-800">{reaisCurto(media)}</span> · no ritmo de <span className="font-semibold text-slate-800">{reaisCurto(media * diasDoMes)}</span> no mês
+      </>
+    )
+  }
+
+  const dif = total - anterior
   const totalAnimado = useContagem(total)
+  const igual = periodo === 'dia' ? 'igual a ontem' : `igual ${periodo === 'semana' ? 'à' : 'ao'} ${comparacao}`
+
   return (
     <Widget
-      icone={<CalendarDays />}
-      titulo="Despesas de hoje"
-      subtitulo={hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
+      icone={icone}
+      titulo={titulo}
+      subtitulo={subtitulo}
       className={className}
       preencher
+      acao={
+        <div className="flex items-center gap-1.5">
+          <SeletorPeriodoWidget widgetId={widgetId} periodo={periodo} />
+          {/* O dia é uma lista, não um gráfico */}
+          {periodo !== 'dia' && <SeletorGrafico widgetId={widgetId} tipo={tipo} />}
+        </div>
+      }
     >
-      <div className="shrink-0">
-        <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-          {dif !== 0 && (
-            <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-              {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
-              {reaisCurto(Math.abs(dif))}
-            </span>
-          )}
-          {dif === 0 ? 'igual a ontem' : 'vs. ontem'}
-        </p>
+      <div className="mb-2 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-1">
+        <div>
+          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+            {dif !== 0 && (
+              <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
+                {reaisCurto(Math.abs(dif))}
+              </span>
+            )}
+            {dif === 0 ? igual : `vs. ${comparacao}`}
+          </p>
+        </div>
+        {total > 0 && destaque && <p className="pb-1 text-xs text-slate-500">{destaque}</p>}
       </div>
-      {doDia.length === 0 ? (
-        <Vazio icone={<CalendarDays className="text-slate-400" />} titulo="Nada gasto hoje" texto="Registre em “Lançamentos” e a despesa aparece aqui." />
-      ) : (
-        <ul className="-mr-2 mt-3 min-h-0 flex-1 divide-y divide-slate-200 overflow-y-auto pr-2">
+      {total === 0 ? (
+        <Vazio icone={<span className="text-slate-400">{icone}</span>} titulo={vazio} texto="Registre em “Lançamentos” e a despesa aparece aqui." />
+      ) : periodo === 'dia' ? (
+        <ul className="-mr-2 mt-1 min-h-0 flex-1 divide-y divide-slate-200 overflow-y-auto pr-2">
           {doDia.map((l) => (
             <li key={(l as { id: string }).id} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1">
@@ -274,105 +352,8 @@ export function FinDespesaDia({ className = '' }: Props) {
             </li>
           ))}
         </ul>
-      )}
-    </Widget>
-  )
-}
-
-// ---------- Despesas da semana ----------
-
-/** O total gasto na semana, comparado com a anterior, e quanto foi gasto em cada dia. */
-export function FinDespesaSemana({ className = '' }: Props) {
-  const lancamentos = useFinancasStore((s) => s.lancamentos)
-  const inicio = inicioDaSemana(new Date())
-  const dias = Array.from({ length: 7 }, (_, i) => somarDias(inicio, i))
-  const nomes = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
-  const itens: Item[] = dias.map((d, i) => ({
-    chave: paraISODia(d),
-    rotulo: nomes[i],
-    nome: `Despesas de ${d.toLocaleDateString('pt-BR', { weekday: 'long' })}`,
-    valor: Math.round(somar(despesasDe(lancamentos, paraISODia(d)))),
-  }))
-  const total = itens.reduce((t, i) => t + i.valor, 0)
-  const anterior = somar(despesasDe(lancamentos, paraISODia(somarDias(inicio, -7)), paraISODia(somarDias(inicio, -1))))
-  const dif = total - anterior
-  const totalAnimado = useContagem(total)
-  const maior = itens.reduce((m, i) => (i.valor > m.valor ? i : m), itens[0])
-  return (
-    <Widget
-      icone={<ChartColumn />}
-      titulo="Despesas da semana"
-      subtitulo={`${dias[0].toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')} – ${dias[6].toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '')}`}
-      className={className}
-      preencher
-    >
-      <div className="mb-2 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-1">
-        <div>
-          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-            {dif !== 0 && (
-              <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
-                {reaisCurto(Math.abs(dif))}
-              </span>
-            )}
-            {dif === 0 ? 'igual à semana passada' : 'vs. semana passada'}
-          </p>
-        </div>
-        {total > 0 && <p className="pb-1 text-xs text-slate-500">Mais gasto: <span className="font-semibold text-slate-800">{maior.nome.replace('Despesas de ', '')}</span></p>}
-      </div>
-      {total === 0 ? (
-        <Vazio icone={<ChartColumn className="text-slate-400" />} titulo="Nada gasto nesta semana" texto="Com despesas lançadas, o gasto de cada dia aparece aqui." />
       ) : (
-        <Colunas itens={itens} formatar={reaisCurto} />
-      )}
-    </Widget>
-  )
-}
-
-// ---------- Gasto no mês ----------
-
-/** O gasto do mês até agora, dia a dia, comparado com o mês passado, com a projeção até o fim do mês. */
-export function FinGastoMes({ className = '' }: Props) {
-  const lancamentos = useFinancasStore((s) => s.lancamentos)
-  const hoje = new Date()
-  const chave = chaveMes()
-  const diasDoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
-  const total = somar(despesasDe(lancamentos, `${chave}-01`, `${chave}-31`))
-  const antes = somar(despesasDe(lancamentos, `${chaveMes(-1)}-01`, `${chaveMes(-1)}-31`))
-  const dif = total - antes
-  const media = total / hoje.getDate()
-  const totalAnimado = useContagem(total)
-  // O eixo mostra os meses (os quatro mais recentes), não os dias
-  const itens: Item[] = [-3, -2, -1, 0].map((n) => {
-    const m = chaveMes(n)
-    return { chave: m, rotulo: nomeMes(m), nome: `Despesas de ${nomeMes(m, 'long')}`, valor: Math.round(somar(despesasDe(lancamentos, `${m}-01`, `${m}-31`))) }
-  })
-  return (
-    <Widget icone={<TrendingDown />} titulo="Gasto no mês" subtitulo={`${nomeMes(chave, 'long')} até hoje · últimos 4 meses`} className={className} preencher>
-      <div className="mb-2 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-1">
-        <div>
-          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-            {dif !== 0 && (
-              <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
-                {reaisCurto(Math.abs(dif))}
-              </span>
-            )}
-            {dif === 0 ? 'igual ao mês passado' : 'vs. mês passado'}
-          </p>
-        </div>
-        {total > 0 && (
-          <p className="pb-1 text-xs text-slate-500">
-            Média por dia: <span className="font-semibold text-slate-800">{reaisCurto(media)}</span> · no ritmo de <span className="font-semibold text-slate-800">{reaisCurto(media * diasDoMes)}</span> no mês
-          </p>
-        )}
-      </div>
-      {total === 0 ? (
-        <Vazio icone={<TrendingDown className="text-slate-400" />} titulo="Nada gasto neste mês" texto="Com despesas lançadas, o gasto de cada dia aparece aqui." />
-      ) : (
-        <Colunas itens={itens} formatar={reaisCurto} />
+        <Grafico tipo={tipo} itens={itens} legenda={titulo} formatar={reaisCurto} />
       )}
     </Widget>
   )

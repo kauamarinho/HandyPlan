@@ -32,10 +32,30 @@ describe('migração das guias', () => {
 
     const fin = guias.find((g) => g.nome === 'Finanças')!
     const tipos = fin.widgets.map((x) => x.tipo)
-    expect(tipos).toEqual(expect.arrayContaining(['finResumo', 'finLancamentos', 'finDia', 'finSemana']))
+    expect(tipos).toEqual(expect.arrayContaining(['finResumo', 'finLancamentos', 'finDia']))
+    // as despesas de hoje e da semana: o mesmo widget, um no dia e outro na semana
+    const novos = fin.widgets.filter((x) => x.tipo === 'finDia')
+    expect(novos.map((x) => x.opcoes?.periodo)).toEqual([undefined, 'semana'])
     // os dois novos entram abaixo do que já existia, sem cobrir nada
-    const novos = fin.widgets.filter((x) => x.tipo === 'finDia' || x.tipo === 'finSemana')
     for (const n of novos) for (const o of fin.widgets) if (o !== n) expect(n.y >= o.y + o.h - 1e-6 || o.y >= n.y + n.h - 1e-6 || n.x >= o.x + o.w - 1e-6 || o.x >= n.x + n.w - 1e-6).toBe(true)
     expect(telasDe(fin)).toBe(2)
+  })
+
+  it('v8: os widgets de um período só viram o unificado, no período que mostravam e com o mesmo id', async () => {
+    const antigo = (id: string, tipo: string, opcoes?: Record<string, string>) => ({ id, tipo: tipo as TipoWidget, x: 0, y: 0, w: 0.5, h: 0.5, opcoes })
+    const antigas: Guia[] = [
+      guia('Minha', 'branco', [antigo('a', 'tarefasSemanais'), antigo('b', 'finMes', { grafico: 'linha' }), antigo('c', 'finSemana'), antigo('d', 'tarefasDiarias')]),
+    ]
+    localStorage.setItem('handyplan-guias:u43', JSON.stringify({ state: { guias: antigas, ativa: 'g-Minha', tema: 'claro' }, version: 7 }))
+
+    await usarDadosDoUsuario(43)
+    const ws = useGuiasStore.getState().guias.find((g) => g.nome === 'Minha')!.widgets
+
+    expect(ws.map((x) => [x.id, x.tipo, x.opcoes])).toEqual([
+      ['a', 'tarefasDiarias', { periodo: 'semana' }],
+      ['b', 'finDia', { grafico: 'linha', periodo: 'mes' }],
+      ['c', 'finDia', { periodo: 'semana' }],
+      ['d', 'tarefasDiarias', undefined],
+    ])
   })
 })
