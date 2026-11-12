@@ -33,13 +33,14 @@ describe('guia com mais de uma tela', () => {
     expect(telasDe(guia())).toBe(1)
   })
 
-  it('o Handy fica sozinho e as guias padrão enxutas são Planejamento, Anotações, Handy, Finanças e Gráficos', () => {
+  it('o Handy fica sozinho e as guias padrão enxutas são Planejamento, Handy, Finanças e Gráficos', () => {
     const nomes = useGuiasStore.getInitialState().guias.map((g) => g.nome)
-    expect(nomes).toEqual(['Planejamento', 'Anotações', 'Handy', 'Finanças', 'Gráficos'])
+    expect(nomes).toEqual(['Planejamento', 'Handy', 'Finanças', 'Gráficos'])
     const handy = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'handy')!
     expect(handy.widgets.map((w) => w.tipo)).toEqual(['handy'])
     const graficos = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'graficos')!
-    expect(graficos.widgets.map((w) => w.tipo).sort()).toEqual(['atividades', 'diasAtivos'])
+    // todos os tipos de gráfico aparecem na guia: colunas, barras, rosca, linha e radar
+    expect(new Set(graficos.widgets.map((w) => w.opcoes?.grafico))).toEqual(new Set(['barras', 'rosca', 'colunas', 'linha', 'radar']))
     // Finanças traz o gasto de hoje e da semana, abaixo da primeira tela
     const fin = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'financas')!
     expect(fin.widgets.map((w) => w.tipo)).toEqual(expect.arrayContaining(['finDia', 'finSemana']))

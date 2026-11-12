@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Pin, X } from 'lucide-react'
 import { Reorder } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
@@ -11,12 +11,15 @@ export function AbasGuias({
   vertical = false,
   destacar = true,
   aoEscolher,
+  aoAtiva,
 }: {
   vertical?: boolean
   /** false: nenhuma guia aparece como ativa (ex.: com uma página de leitura aberta) */
   destacar?: boolean
   /** Chamado depois de escolher uma guia (ex.: para voltar ao painel) */
   aoEscolher?: () => void
+  /** Clicar na guia que já está aberta (ex.: ampliar o painel) */
+  aoAtiva?: () => void
 }) {
   const { guias, ativa, editando } = useGuiasStore()
   const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
@@ -71,8 +74,8 @@ export function AbasGuias({
               pedindo
                 ? 'bg-red-500/15 text-red-500 ring-1 ring-red-500/40'
                 : ativo
-                  ? 'border-brand-500/40 bg-brand-500/[0.17] font-semibold text-slate-900'
-                  : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'
+                  ? 'border-brand-500/50 bg-[var(--color-white)] font-semibold text-slate-900 shadow-sm'
+                  : 'text-slate-700 hover:bg-[var(--color-white)]/60 hover:text-slate-900'
             }`}
           >
             {renomeando ? (
@@ -89,11 +92,12 @@ export function AbasGuias({
               <button
                 type="button"
                 className={vertical ? 'min-w-0 flex-1 truncate px-[13px] py-2 text-left' : 'px-3 py-1.5'}
-                title="Segure e arraste para mudar a ordem"
+                title={ativo && aoAtiva ? 'Clique para ampliar ou reduzir o painel' : 'Segure e arraste para mudar a ordem'}
                 aria-current={ativo ? 'page' : undefined}
                 aria-keyshortcuts={vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight'}
                 onClick={() => {
                   if (arrastou.current) return
+                  if (ativo) aoAtiva?.()
                   useGuiasStore.getState().definirAtiva(g.id)
                   aoEscolher?.()
                 }}
@@ -109,7 +113,22 @@ export function AbasGuias({
               </button>
             )}
 
-            {guias.length > 1 &&
+            {/* Fixar: a guia fixada mostra o alfinete sempre e não pode ser excluída */}
+            {!pedindo && !renomeando && (
+              <button
+                key="fixar"
+                type="button"
+                aria-label={g.fixada ? `Soltar a guia ${g.nome}` : `Fixar a guia ${g.nome}`}
+                aria-pressed={!!g.fixada}
+                title={g.fixada ? 'Guia fixada. Clique para soltar' : 'Fixar guia'}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => useGuiasStore.getState().alternarFixada(g.id)}
+                className={`mr-0.5 size-5 items-center justify-center rounded text-xs hover:bg-slate-200 focus-visible:flex ${g.fixada ? 'flex text-brand-600' : 'hidden text-slate-500 hover:text-slate-900 group-hover:flex'}`}
+              >
+                <Pin aria-hidden className={`size-3.5 ${g.fixada ? 'fill-current' : ''}`} />
+              </button>
+            )}
+            {guias.length > 1 && !g.fixada &&
               (pedindo ? (
                 <button
                   key="confirmar"

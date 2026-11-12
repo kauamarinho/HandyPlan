@@ -23,8 +23,9 @@ interface Props {
 }
 
 const item = 'flex w-full items-center rounded-xl border border-transparent text-left transition-colors whitespace-nowrap'
-const inativo = 'text-slate-600 hover:bg-brand-500/10 hover:text-slate-900'
-const ativo = 'border-brand-500/40 bg-brand-500/[0.17] font-semibold text-slate-900'
+const inativo = 'text-slate-700 hover:bg-[var(--color-white)]/60 hover:text-slate-900'
+// O item ativo é uma pastilha cheia (a cor dos widgets) sobre a barra colorida: destaca em qualquer paleta
+const ativo = 'border-brand-500/50 bg-[var(--color-white)] font-semibold text-slate-900 shadow-sm'
 
 /**
  * Barra lateral: marca, busca, páginas, as guias da pessoa e as seções de explicação

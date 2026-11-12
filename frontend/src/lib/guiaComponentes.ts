@@ -122,6 +122,19 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     pedidos: ['Qual é o meu dia mais cheio?', 'Equilibra melhor as minhas tarefas entre os dias'],
     combina: ['atividades', 'programacao'],
   },
+  tarefasSituacao: {
+    resumo: 'Quanto da semana já foi feito: as tarefas concluídas, as pendentes e as canceladas, em um só gráfico.',
+    comoFunciona: [
+      { titulo: 'Só esta semana', texto: 'Conta as tarefas de segunda a domingo da semana atual.' },
+      { titulo: 'Leia as fatias', texto: 'Cada fatia é uma situação. O título mostra quantas já foram feitas, como “3 de 8”.' },
+      { titulo: 'Troque o gráfico', texto: 'O seletor no canto muda a forma: rosca, barras, colunas, linha ou radar.' },
+    ],
+    faca: 'Olhe no meio da semana para saber se dá tempo de fechar o que falta.',
+    evite: 'Com poucas tarefas a rosca fica pouco informativa: nesse caso use barras.',
+    dica: 'Junto das Atividades mais feitas, mostra o que você faz e quanto termina.',
+    pedidos: [],
+    combina: ['atividades', 'diasAtivos', 'tarefasSemanais'],
+  },
   notas: {
     resumo: 'Páginas de anotações em blocos: títulos, listas, tarefas, destaques. Para o que não cabe numa tarefa: ideias, resumos, planos.',
     comoFunciona: [

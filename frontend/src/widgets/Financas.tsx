@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Widget } from '../components/Widget'
 import { Vazio } from '../components/ui/Estados'
 import { Segmentado } from '../components/ui/Segmentado'
+import { useContagem } from '../lib/animacao'
 import { inicioDaSemana, paraISODia, somarDias } from '../lib/datas'
 import { CATEGORIAS_FINANCAS, chaveMes, nomeMes, reais, reaisCurto, useFinancasStore, useMes, type TipoLancamento } from '../stores/financasStore'
 import { Colunas, Linha, Rosca, useCores, type Item } from './graficos'
@@ -20,12 +21,13 @@ interface Props {
 
 function Indicador({ rotulo, valor, anterior, bomQuandoSobe, destaque = false }: { rotulo: string; valor: number; anterior: number; bomQuandoSobe: boolean; destaque?: boolean }) {
   const dif = valor - anterior
+  const valorAnimado = useContagem(valor)
   const subiu = dif > 0
   const bom = dif === 0 ? null : subiu === bomQuandoSobe
   return (
     <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 p-4">
       <p className="truncate text-[13px] font-medium text-slate-600">{rotulo}</p>
-      <p className={`mt-1 truncate font-semibold leading-9 tracking-tight tabular-nums text-slate-900 ${destaque ? 'text-[1.75rem]' : 'text-2xl'}`}>{reais(valor)}</p>
+      <p className={`mt-1 truncate font-semibold leading-9 tracking-tight tabular-nums text-slate-900 ${destaque ? 'text-[1.75rem]' : 'text-2xl'}`}>{reais(valorAnimado)}</p>
       <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
         {dif !== 0 && (
           <span className={`flex shrink-0 items-center gap-1 font-semibold ${bom ? 'text-emerald-600' : 'text-red-500'}`}>
@@ -140,8 +142,8 @@ export function FinLancamentos({ className = '' }: Props) {
         <Vazio icone={<Receipt className="text-slate-400" />} titulo="Nenhum lançamento" texto="Use “Lançar” para registrar a primeira receita ou despesa." />
       ) : (
         <ul className="-mr-2 min-h-0 flex-1 divide-y divide-slate-200 overflow-y-auto pr-2">
-          {ordenados.map((l) => (
-            <li key={l.id} className="group flex items-center gap-3 py-2.5">
+          {ordenados.map((l, i) => (
+            <li key={l.id} className="fin-entra group flex items-center gap-3 py-2.5" style={{ animationDelay: `${Math.min(i, 10) * 45}ms` }}>
               <span aria-hidden className={`flex size-8 shrink-0 items-center justify-center rounded-full ${l.tipo === 'receita' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-500'}`}>
                 {l.tipo === 'receita' ? <ArrowUpRight className="size-4" /> : <ArrowDownRight className="size-4" />}
               </span>
@@ -237,6 +239,7 @@ export function FinDespesaDia({ className = '' }: Props) {
   const total = somar(doDia)
   const ontem = somar(despesasDe(lancamentos, paraISODia(somarDias(hoje, -1))))
   const dif = total - ontem
+  const totalAnimado = useContagem(total)
   return (
     <Widget
       icone={<CalendarDays />}
@@ -246,7 +249,7 @@ export function FinDespesaDia({ className = '' }: Props) {
       preencher
     >
       <div className="shrink-0">
-        <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(total)}</p>
+        <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
           {dif !== 0 && (
             <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
@@ -293,6 +296,7 @@ export function FinDespesaSemana({ className = '' }: Props) {
   const total = itens.reduce((t, i) => t + i.valor, 0)
   const anterior = somar(despesasDe(lancamentos, paraISODia(somarDias(inicio, -7)), paraISODia(somarDias(inicio, -1))))
   const dif = total - anterior
+  const totalAnimado = useContagem(total)
   const maior = itens.reduce((m, i) => (i.valor > m.valor ? i : m), itens[0])
   return (
     <Widget
@@ -304,7 +308,7 @@ export function FinDespesaSemana({ className = '' }: Props) {
     >
       <div className="mb-2 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-1">
         <div>
-          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(total)}</p>
+          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
             {dif !== 0 && (
               <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
@@ -319,6 +323,54 @@ export function FinDespesaSemana({ className = '' }: Props) {
       </div>
       {total === 0 ? (
         <Vazio icone={<ChartColumn className="text-slate-400" />} titulo="Nada gasto nesta semana" texto="Com despesas lançadas, o gasto de cada dia aparece aqui." />
+      ) : (
+        <Colunas itens={itens} formatar={reaisCurto} />
+      )}
+    </Widget>
+  )
+}
+
+// ---------- Gasto no mês ----------
+
+/** O gasto do mês até agora, dia a dia, comparado com o mês passado, com a projeção até o fim do mês. */
+export function FinGastoMes({ className = '' }: Props) {
+  const lancamentos = useFinancasStore((s) => s.lancamentos)
+  const hoje = new Date()
+  const chave = chaveMes()
+  const diasDoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
+  const total = somar(despesasDe(lancamentos, `${chave}-01`, `${chave}-31`))
+  const antes = somar(despesasDe(lancamentos, `${chaveMes(-1)}-01`, `${chaveMes(-1)}-31`))
+  const dif = total - antes
+  const media = total / hoje.getDate()
+  const totalAnimado = useContagem(total)
+  // O eixo mostra os meses (os quatro mais recentes), não os dias
+  const itens: Item[] = [-3, -2, -1, 0].map((n) => {
+    const m = chaveMes(n)
+    return { chave: m, rotulo: nomeMes(m), nome: `Despesas de ${nomeMes(m, 'long')}`, valor: Math.round(somar(despesasDe(lancamentos, `${m}-01`, `${m}-31`))) }
+  })
+  return (
+    <Widget icone={<TrendingDown />} titulo="Gasto no mês" subtitulo={`${nomeMes(chave, 'long')} até hoje · últimos 4 meses`} className={className} preencher>
+      <div className="mb-2 flex shrink-0 flex-wrap items-end gap-x-6 gap-y-1">
+        <div>
+          <p className="text-[1.75rem] font-semibold leading-9 tracking-tight tabular-nums text-slate-900">{reais(totalAnimado)}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+            {dif !== 0 && (
+              <span className={`flex items-center gap-1 font-semibold ${dif < 0 ? 'text-emerald-600' : 'text-red-500'}`}>
+                {dif > 0 ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
+                {reaisCurto(Math.abs(dif))}
+              </span>
+            )}
+            {dif === 0 ? 'igual ao mês passado' : 'vs. mês passado'}
+          </p>
+        </div>
+        {total > 0 && (
+          <p className="pb-1 text-xs text-slate-500">
+            Média por dia: <span className="font-semibold text-slate-800">{reaisCurto(media)}</span> · no ritmo de <span className="font-semibold text-slate-800">{reaisCurto(media * diasDoMes)}</span> no mês
+          </p>
+        )}
+      </div>
+      {total === 0 ? (
+        <Vazio icone={<TrendingDown className="text-slate-400" />} titulo="Nada gasto neste mês" texto="Com despesas lançadas, o gasto de cada dia aparece aqui." />
       ) : (
         <Colunas itens={itens} formatar={reaisCurto} />
       )}

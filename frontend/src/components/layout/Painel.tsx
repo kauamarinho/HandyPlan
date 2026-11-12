@@ -130,7 +130,8 @@ export function Painel() {
       {/* Editando, uma linha tracejada marca onde começa cada tela */}
       {editando &&
         Array.from({ length: telas - 1 }, (_, i) => (
-          <div key={i} aria-hidden className="pointer-events-none absolute inset-x-3 border-t border-dashed border-slate-400/60" style={{ top: `${((i + 1) / telas) * 100}%` }}>
+          // biome-ignore lint/suspicious/noArrayIndexKey: as linhas de tela são sempre as mesmas, em ordem fixa
+          <div key={`tela-${i + 2}`} aria-hidden className="pointer-events-none absolute inset-x-3 border-t border-dashed border-slate-400/60" style={{ top: `${((i + 1) / telas) * 100}%` }}>
             <span className="absolute -top-2.5 right-0 rounded-full bg-[var(--shell-canvas)] px-2 text-[11px] text-slate-500">Tela {i + 2}</span>
           </div>
         ))}
@@ -155,7 +156,7 @@ export function Painel() {
               <div className={`h-full min-h-0 transition duration-300 ${editando ? 'pointer-events-none opacity-55 saturate-50' : ''}`}>
                 <LimiteErro titulo={def.titulo}>
                   <Suspense fallback={<div className="card h-full animate-pulse" />}>
-                    <def.Componente className="h-full" widgetId={w.id} />
+                    <def.Componente className="h-full" widgetId={w.id} opcoes={w.opcoes} />
                   </Suspense>
                 </LimiteErro>
               </div>
@@ -217,7 +218,7 @@ function PainelCelular({ widgets }: { widgets: WidgetPos[] }) {
           <div key={w.id} style={{ height: altura }}>
             <LimiteErro titulo={def.titulo}>
               <Suspense fallback={<div className="card h-full animate-pulse" />}>
-                <def.Componente className="h-full" widgetId={w.id} />
+                <def.Componente className="h-full" widgetId={w.id} opcoes={w.opcoes} />
               </Suspense>
             </LimiteErro>
           </div>

@@ -5,9 +5,16 @@ import { HandyFlat, type EstadoHandy } from '../components/HandyFlat'
 import { cssDoFundo, useAparenciaStore } from '../lib/aparencia'
 import { PersonalizarHandy } from '../components/PersonalizarHandy'
 import { useEnviarAoAgente, useLimparAgente, useMensagensAgente } from '../api/useAgente'
+import { semMovimento } from '../lib/animacao'
 import { formatarHora, mesmoDia, somarDias } from '../lib/datas'
+import { dividirFrases } from '../lib/frases'
 import { mensagemDeErro } from '../lib/erros'
 import { suportaOuvir, useOuvir } from '../lib/voz'
+
+/** A saudação chega em frases curtas, uma de cada vez, com o "digitando…" entre elas */
+const SAUDACAO = ['Oi! Eu sou o Handy.', 'Posso marcar tarefas e achar horários livres.', 'Também conto o que você tem no dia.', 'Por onde começamos?']
+/** Tempo entre uma frase e a seguinte, em ms */
+const INTERVALO_FRASES = 1000
 
 const SUGESTOES = ['Organize a minha semana', 'O que eu tenho hoje?', 'Onde tenho tempo livre esta semana?', 'Marca academia amanhã às 7h']
 
@@ -24,6 +31,9 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
   const fim = useRef<HTMLDivElement>(null)
   const tempo = useRef<ReturnType<typeof setTimeout>>(undefined)
   const voz = useOuvir((t) => mandar(t))
+  // A resposta mais recente aparece frase por frase: n = quantas já foram mostradas
+  const [cascata, setCascata] = useState<{ id: number; total: number; n: number } | null>(null)
+  const [saudadas, setSaudadas] = useState(0)
 
   const estado: EstadoHandy = enviar.isPending ? 'pensando' : (reacao ?? 'parado')
 
@@ -34,9 +44,16 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
   }
   useEffect(() => () => clearTimeout(tempo.current), [])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rola quando chega uma frase nova
   useEffect(() => {
     fim.current?.scrollIntoView({ block: 'end' })
-  }, [mensagens.length, pendente, erro])
+  }, [mensagens.length, pendente, erro, cascata?.n, saudadas])
+
+  useEffect(() => {
+    if (!cascata || cascata.n >= cascata.total) return
+    const id = setTimeout(() => setCascata((c) => (c ? { ...c, n: c.n + 1 } : c)), INTERVALO_FRASES)
+    return () => clearTimeout(id)
+  }, [cascata])
 
   /** O Handy só responde por escrito: a voz é só de entrada (o microfone transcreve o que a pessoa fala). */
   function mandar(conteudo: string) {
@@ -48,6 +65,9 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
     enviar.mutate(c, {
       onSuccess: (r) => {
         setPendente(null)
+        // A primeira frase já aparece (o "digitando…" foi antes); as outras vêm uma por vez
+        const total = dividirFrases(r.mensagem.conteudo).length
+        setCascata({ id: r.mensagem.id, total, n: semMovimento() ? total : 1 })
         if (r.agendaAlterada) reagir('agendou', 4500)
         else reagir('feliz', 1400)
       },
@@ -65,6 +85,16 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
   }
 
   const vazio = mensagens.length === 0 && !pendente && !erro
+  useEffect(() => {
+    if (!vazio) return
+    if (semMovimento()) {
+      setSaudadas(SAUDACAO.length)
+      return
+    }
+    if (saudadas >= SAUDACAO.length) return
+    const id = setTimeout(() => setSaudadas((n) => n + 1), saudadas === 0 ? 500 : INTERVALO_FRASES)
+    return () => clearTimeout(id)
+  }, [vazio, saudadas])
   const visual = useAparenciaStore((s) => s.handy)
   const paleta = useAparenciaStore((s) => s.paleta)
 
@@ -124,34 +154,48 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
       <div className="min-h-0 flex-1 overflow-y-auto px-1" aria-live="polite">
         {vazio && (
           <>
-            <Balao deUsuario={false} comCauda texto="Oi! Eu sou o Handy." hora={abertoEm} />
-            <Balao deUsuario={false} comCauda={false} texto="Posso ver a sua agenda e planejar a semana com você. Por onde começamos?" hora={abertoEm} />
-            <div className="mt-3 flex flex-wrap gap-2">
-              {SUGESTOES.map((s) => (
-                <button type="button"
-                  key={s}
-                  onClick={() => mandar(s)}
-                  className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
+            {SAUDACAO.slice(0, saudadas).map((f, k) => (
+              <Balao key={f} deUsuario={false} comCauda={k === 0} texto={f} hora={abertoEm} semHora={k < saudadas - 1} />
+            ))}
+            {saudadas < SAUDACAO.length && <Digitando />}
+            {saudadas >= SAUDACAO.length && (
+              <div className="surgir mt-3 flex flex-wrap gap-2">
+                {SUGESTOES.map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    onClick={() => mandar(s)}
+                    className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
         {mensagens.map((m, i) => {
           const anterior = mensagens[i - 1]
           const novoDia = !anterior || !mesmoDia(new Date(anterior.criadoEm), new Date(m.criadoEm))
+          // As respostas do Handy viram uma bolha por frase; a mais recente chega em cascata
+          const frases = m.papel === 'AGENTE' ? dividirFrases(m.conteudo) : [m.conteudo]
+          const mostradas = cascata?.id === m.id ? Math.min(cascata.n, frases.length) : frases.length
           return (
             <Fragment key={m.id}>
               {novoDia && <SeparadorDia data={new Date(m.criadoEm)} />}
-              <Balao
-                deUsuario={m.papel === 'USUARIO'}
-                comCauda={novoDia || anterior.papel !== m.papel}
-                texto={m.conteudo}
-                hora={m.criadoEm}
-                entregue
-              />
+              {frases.slice(0, mostradas).map((f, k) => (
+                <Balao
+                  // biome-ignore lint/suspicious/noArrayIndexKey: as frases de uma mensagem não mudam de ordem
+                  key={k}
+                  deUsuario={m.papel === 'USUARIO'}
+                  comCauda={k === 0 && (novoDia || anterior.papel !== m.papel)}
+                  texto={f}
+                  hora={m.criadoEm}
+                  semHora={k < mostradas - 1}
+                  entregue
+                />
+              ))}
+              {mostradas < frases.length && <Digitando />}
             </Fragment>
           )
         })}
@@ -226,8 +270,8 @@ function SeparadorDia({ data }: { data: Date }) {
   )
 }
 
-function Balao(props: { deUsuario: boolean; comCauda: boolean; texto: string; hora: string; entregue?: boolean }) {
-  const { deUsuario, comCauda, texto, hora, entregue } = props
+function Balao(props: { deUsuario: boolean; comCauda: boolean; texto: string; hora: string; entregue?: boolean; semHora?: boolean }) {
+  const { deUsuario, comCauda, texto, hora, entregue, semHora } = props
   const cauda = !comCauda ? '' : deUsuario ? 'rounded-br-md' : 'rounded-bl-md'
   return (
     <div className={`flex ${deUsuario ? 'justify-end' : 'justify-start'} ${comCauda ? 'mt-2' : 'mt-0.5'}`}>
@@ -237,7 +281,9 @@ function Balao(props: { deUsuario: boolean; comCauda: boolean; texto: string; ho
         }`}
       >
         <span className="whitespace-pre-wrap break-words">{texto}</span>
-        {/* Como no WhatsApp: a hora "flutua" no canto e o texto contorna, sem ganhar uma linha própria à toa */}
+        {/* Como no WhatsApp: a hora "flutua" no canto e o texto contorna, sem ganhar uma linha própria à toa.
+            Numa sequência de frases, só a última bolha mostra a hora. */}
+        {!semHora && (
         <span className={`float-right ml-2 mt-1.5 flex translate-y-0.5 items-center gap-0.5 text-[10px] tabular-nums ${deUsuario ? 'text-[#dbeafe]' : 'text-slate-500'}`}>
           {formatarHora(hora)}
           {deUsuario &&
@@ -247,6 +293,7 @@ function Balao(props: { deUsuario: boolean; comCauda: boolean; texto: string; ho
               <Check aria-label="Enviada" className="size-3.5" />
             ))}
         </span>
+        )}
       </div>
     </div>
   )

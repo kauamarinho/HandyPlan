@@ -9,8 +9,20 @@ import { CATEGORIAS_EN, useIdioma, useT } from '../../lib/i18n'
 import { irPara } from '../../lib/rota'
 import { useGuiasStore, type TipoWidget } from '../../stores/guiasStore'
 import { CATEGORIAS, WIDGETS } from '../../widgets/registro'
+import { Calendario } from '../../widgets/Calendario'
+import type { Visao } from '../../stores/calendarioStore'
 
 /** #/componentes mostra o índice; #/componentes/<tipo> explica um componente. */
+/** As visões do calendário, para a galeria da página do componente */
+const VISOES_CALENDARIO: { id: Visao; nome: string; texto: string }[] = [
+  { id: 'mes', nome: 'Mês', texto: 'O mês inteiro, com as tarefas e os eventos escritos em cada dia. Quando o widget é pequeno, o texto vira bolinhas.' },
+  { id: 'semana', nome: 'Semana', texto: 'Sete colunas, uma por dia, com todos os compromissos da semana.' },
+  { id: 'dia', nome: 'Dia', texto: 'Um dia só, em lista: eventos e tarefas com a hora de cada um.' },
+  { id: 'trimestre', nome: 'Trimestre', texto: 'Três meses em miniatura. Os dias com compromisso ganham cor; clicar abre o dia.' },
+  { id: 'ano', nome: 'Ano', texto: 'Os doze meses de uma vez, para enxergar os períodos cheios e os vazios.' },
+  { id: 'lista', nome: 'Lista', texto: 'Uma faixa com os dias que têm compromisso e, abaixo, cada dia com o nome e as tarefas dele, rolando de dia em dia.' },
+]
+
 export function PaginaComponentes({ tipo }: { tipo?: string }) {
   const valido = TIPOS_CATALOGO.find((t) => t === tipo)
   return valido ? <Componente key={valido} tipo={valido} /> : <Indice />
@@ -80,6 +92,7 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
 
   const secoes = [
     { id: 'previa', rotulo: en ? 'Preview' : 'Prévia' },
+    ...(tipo === 'calendario' ? [{ id: 'visoes', rotulo: en ? 'Views' : 'Visões' }] : []),
     ...(guia
       ? [
           { id: 'como-funciona', rotulo: en ? 'How it works' : 'Como funciona' },
@@ -122,7 +135,7 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
       >
         {/* A moldura abraça o componente, no tamanho sugerido dele (largura e altura em relação ao painel) */}
         <div className={`mx-auto w-fit max-w-full bg-slate-900/[0.04] p-3 sm:p-4 ${CARTAO}`}>
-          <div className="max-w-full" style={{ width: Math.max(360, (def.w / 12) * 1040), height: Math.max(260, (def.h / 12) * 660) }}>
+          <div className="max-w-full" style={{ width: Math.max(def.h <= 2 ? 320 : 360, (def.w / 12) * 1040), height: Math.max(def.h <= 2 ? 96 : 260, (def.h / 12) * 660) }}>
             <LimiteErro titulo={titulo}>
               <Suspense fallback={<div className="card h-full animate-pulse" />}>
                 <def.Componente className="h-full" widgetId={`previa-${tipo}`} />
@@ -131,6 +144,26 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
           </div>
         </div>
       </Secao>
+
+      {tipo === 'calendario' && (
+        <Secao id="visoes" titulo={en ? 'All the views' : 'Todas as visões'} resumo={en ? 'Each calendar in your tabs picks its own view, with the button at the top of the widget.' : 'Cada calendário das suas guias escolhe a própria visão, pelo botão no topo do widget. Aqui estão todas, com os seus dados.'}>
+          <ul className="grid gap-4 lg:grid-cols-2">
+            {VISOES_CALENDARIO.map((v) => (
+              <li key={v.id} className="flex min-w-0 flex-col">
+                <h3 className="text-[1.0625rem] font-semibold text-slate-900">{v.nome}</h3>
+                <p className="mb-3 mt-1 text-sm leading-[1.375rem] text-slate-600">{v.texto}</p>
+                <div className="h-[460px]">
+                  <LimiteErro titulo={v.nome}>
+                    <Suspense fallback={<div className="card h-full animate-pulse" />}>
+                      <Calendario className="h-full" widgetId={`galeria-calendario-${v.id}`} visaoInicial={v.id} />
+                    </Suspense>
+                  </LimiteErro>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Secao>
+      )}
 
       {guia && (
         <>

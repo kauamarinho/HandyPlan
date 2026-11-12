@@ -81,6 +81,7 @@ export function VisaoMeses({ ano, mesInicial, quantos, ...resto }: PropsVisao & 
   return (
     <div className={`grid min-h-0 flex-1 gap-x-5 gap-y-4 overflow-y-auto border-t border-slate-200 p-4 ${quantos === 3 ? 'grid-cols-1 @[480px]:grid-cols-3' : 'grid-cols-1 @[360px]:grid-cols-2 @[620px]:grid-cols-3 @[860px]:grid-cols-4'}`}>
       {Array.from({ length: quantos }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: os meses vêm em sequência fixa a partir do mês inicial
         <MesMini key={`${ano}-${mesInicial + i}`} ano={ano} mes={mesInicial + i} {...resto} />
       ))}
     </div>

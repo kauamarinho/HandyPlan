@@ -46,6 +46,7 @@ export function Topicos({ className = '', widgetId = 'topicos' }: Props) {
   }
 
   const linha = (t: Topico, nivel: number) => (
+    // biome-ignore lint/a11y/useFocusableInteractive: o foco fica nos botões de dentro da linha
     <li key={t.id} role="treeitem" aria-expanded={t.filhos.length ? t.aberto : undefined}>
       <div className="group flex h-9 items-center gap-1 rounded-lg pr-1 transition-colors hover:bg-slate-900/5" style={{ paddingLeft: nivel * 18 }}>
         {t.filhos.length > 0 ? (
@@ -112,6 +113,7 @@ export function Topicos({ className = '', widgetId = 'topicos' }: Props) {
       {topicos.length === 0 ? (
         <Vazio icone={<FolderTree className="text-slate-400" />} titulo="Nenhum tópico" texto="Crie o primeiro e depois use o + de cada linha para abrir subtópicos." />
       ) : (
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: árvore de tópicos com níveis que abrem e fecham
         <ul role="tree" aria-label="Tópicos">
           {topicos.map((t) => linha(t, 0))}
         </ul>

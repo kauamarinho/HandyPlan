@@ -54,9 +54,9 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
  * Calendário com os compromissos escritos em cada dia: as tarefas aparecem com um ponto na cor delas,
  * a hora e o título; os eventos, numa faixa colorida. Três visões: mês, semana e dia.
  */
-export function Calendario({ className = '', widgetId = 'calendario' }: { className?: string; widgetId?: string }) {
+export function Calendario({ className = '', widgetId = 'calendario', visaoInicial = 'mes' }: { className?: string; widgetId?: string; /** Visão enquanto a pessoa não escolheu outra */ visaoInicial?: Visao }) {
   const hoje = inicioDoDia(new Date())
-  const visao = useCalendarioStore((s) => s.porWidget[widgetId]) ?? 'mes'
+  const visao = useCalendarioStore((s) => s.porWidget[widgetId]) ?? visaoInicial
   const setVisao = (v: Visao) => useCalendarioStore.getState().definir(widgetId, v)
   const [foco, setFoco] = useState(hoje)
   const editar = useUiStore((s) => s.editarTarefa)

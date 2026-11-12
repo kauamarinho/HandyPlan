@@ -4,6 +4,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { Selecao } from '../components/ui/Selecao'
 import { coresDoConjunto, useAparenciaStore } from '../lib/aparencia'
+import { useContagem, useEntrada } from '../lib/animacao'
+import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
 
 /*
  * Gráficos dos widgets de atividades, em SVG/HTML puro (sem biblioteca): leves, seguem a paleta e o tema.
@@ -28,32 +30,38 @@ export const TIPOS_GRAFICO: { valor: TipoGrafico; rotulo: string; icone: ReactNo
   { valor: 'radar', rotulo: 'Radar', icone: <Radar /> },
 ]
 
-type Widget = 'atividades' | 'diasAtivos'
-
 interface EstadoGraficos {
-  tipos: Record<Widget, TipoGrafico>
-  definir: (w: Widget, t: TipoGrafico) => void
+  /** id do widget -> tipo escolhido pela pessoa (sem escolha, vale o da guia ou "colunas") */
+  porWidget: Record<string, TipoGrafico>
+  definir: (widgetId: string, t: TipoGrafico) => void
 }
 
-/** Tipo de gráfico escolhido em cada widget (preferência do aparelho). */
+/** Tipo de gráfico escolhido em cada widget; fica com os dados locais do usuário. */
 export const useGraficosStore = create<EstadoGraficos>()(
   persist(
     (set) => ({
-      tipos: { atividades: 'colunas', diasAtivos: 'colunas' },
-      definir: (w, t) => set((s) => ({ tipos: { ...s.tipos, [w]: t } })),
+      porWidget: {},
+      definir: (id, t) => set((s) => ({ porWidget: { ...s.porWidget, [id]: t } })),
     }),
-    { name: 'handyplan-graficos', version: 1 },
+    { name: 'handyplan-graficos-widget', version: 1, storage: armazenamentoDoUsuario, skipHydration: true },
   ),
 )
+registrarStoreDoUsuario(useGraficosStore)
 
-export function SeletorGrafico({ widget }: { widget: Widget }) {
-  const tipo = useGraficosStore((s) => s.tipos[widget])
+/** O tipo do gráfico de um widget: o que a pessoa escolheu, senão o da guia (opcoes.grafico), senão colunas. */
+export function useTipoGrafico(widgetId: string, opcoes?: Record<string, string>, padrao: TipoGrafico = 'colunas'): TipoGrafico {
+  const escolhido = useGraficosStore((s) => s.porWidget[widgetId])
+  const daGuia = TIPOS_GRAFICO.find((t) => t.valor === opcoes?.grafico)?.valor
+  return escolhido ?? daGuia ?? padrao
+}
+
+export function SeletorGrafico({ widgetId, tipo }: { widgetId: string; tipo: TipoGrafico }) {
   return (
     <Selecao
       rotulo="Tipo de gráfico"
       somenteIcone
       valor={tipo}
-      onChange={(t) => useGraficosStore.getState().definir(widget, t)}
+      onChange={(t) => useGraficosStore.getState().definir(widgetId, t)}
       opcoes={TIPOS_GRAFICO}
       className="px-2"
     />
@@ -140,14 +148,16 @@ export function Plano({ itens, marcas, formatar = String, children }: { itens: I
 export function Colunas({ itens, formatar = String }: { itens: Item[]; formatar?: (v: number) => string }) {
   const cor = useCores()
   const { teto, marcas } = escala(maiorDe(itens))
+  const entrou = useEntrada()
   return (
     <Plano itens={itens} marcas={marcas} formatar={formatar}>
       <div className="absolute inset-0 flex items-end gap-2 px-1">
-        {itens.map((b) => (
+        {itens.map((b, i) => (
           <div key={b.chave} title={`${b.nome}: ${formatar(b.valor)}`} className="flex h-full min-w-0 flex-1 items-end justify-center">
             <div
-              className="w-full max-w-7 rounded-t-[4px] transition-[height] duration-500"
-              style={{ backgroundColor: cor(0), height: `${(b.valor / teto) * 100}%`, minHeight: b.valor > 0 ? 3 : 0 }}
+              className="w-full max-w-7 rounded-t-[4px] transition-[height] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+              // Cada coluna sobe um instante depois da anterior
+              style={{ backgroundColor: cor(0), height: entrou ? `${(b.valor / teto) * 100}%` : 0, minHeight: entrou && b.valor > 0 ? 3 : 0, transitionDelay: `${i * 60}ms` }}
             />
           </div>
         ))}
@@ -160,16 +170,17 @@ export function Colunas({ itens, formatar = String }: { itens: Item[]; formatar?
 export function Barras({ itens, formatar = String }: { itens: Item[]; formatar?: (v: number) => string }) {
   const cor = useCores()
   const maior = maiorDe(itens)
+  const entrou = useEntrada()
   return (
     <div className="flex min-h-0 flex-1 flex-col justify-center py-1">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2.5">
-        {itens.map((b) => (
+        {itens.map((b, i) => (
           <Fragment key={b.chave}>
             <span className="max-w-28 truncate text-right text-xs text-slate-600">{b.rotulo}</span>
             <div className="flex min-w-0 items-center gap-2 border-l border-slate-400 py-[5px]">
               <div
-                className="h-4 rounded-r-[4px] transition-[width] duration-500"
-                style={{ width: `${(b.valor / maior) * 82}%`, minWidth: b.valor > 0 ? 3 : 0, backgroundColor: cor(0) }}
+                className="h-4 rounded-r-[4px] transition-[width] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                style={{ width: entrou ? `${(b.valor / maior) * 82}%` : 0, minWidth: entrou && b.valor > 0 ? 3 : 0, backgroundColor: cor(0), transitionDelay: `${i * 70}ms` }}
               />
               <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-900">{formatar(b.valor)}</span>
             </div>
@@ -185,6 +196,8 @@ export function Rosca({ itens, formatar = String }: { itens: Item[]; formatar?: 
   const cor = useCores()
   const total = itens.reduce((a, b) => a + b.valor, 0) || 1
   let acumulado = 0
+  const entrou = useEntrada()
+  const totalAnimado = useContagem(total)
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center gap-6">
       <div className="relative aspect-square h-full max-h-44 min-h-24 shrink-0">
@@ -194,7 +207,7 @@ export function Rosca({ itens, formatar = String }: { itens: Item[]; formatar?: 
             const pct = (b.valor / total) * 100
             const inicio = acumulado
             acumulado += pct
-            const arco = Math.max(pct - 0.8, 0)
+            const arco = entrou ? Math.max(pct - 0.8, 0) : 0
             return (
               <circle
                 key={b.chave}
@@ -206,13 +219,14 @@ export function Rosca({ itens, formatar = String }: { itens: Item[]; formatar?: 
                 strokeWidth="4.5"
                 strokeDasharray={`${arco} ${100 - arco}`}
                 strokeDashoffset={-inicio}
-                className="transition-all duration-500"
+                className="transition-all duration-1000 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                style={{ transitionDelay: `${i * 90}ms` }}
               />
             )
           })}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xl font-semibold tabular-nums tracking-tight">{formatar(total)}</span>
+          <span className="text-xl font-semibold tabular-nums tracking-tight">{formatar(Math.round(totalAnimado))}</span>
           <span className="text-[11px] text-slate-500">Total</span>
         </div>
       </div>
@@ -237,6 +251,7 @@ export function Rosca({ itens, formatar = String }: { itens: Item[]; formatar?: 
  */
 export function Linha({ itens, anterior, formatar }: { itens: Item[]; anterior?: number[]; formatar?: (v: number) => string }) {
   const cor = useCores()
+  const entrou = useEntrada()
   const { teto, marcas } = escala(Math.max(maiorDe(itens), ...(anterior ?? [])))
   const n = itens.length
   // os pontos ficam no centro de cada coluna de rótulo
@@ -246,7 +261,14 @@ export function Linha({ itens, anterior, formatar }: { itens: Item[]; anterior?:
   const ultimo = itens[n - 1]
   return (
     <Plano itens={itens} marcas={marcas} formatar={formatar}>
-      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+      {/* A linha é "desenhada" da esquerda para a direita: um recorte que se abre */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute inset-0 size-full overflow-visible"
+        style={{ clipPath: entrou ? 'inset(-12% -3% -12% -3%)' : 'inset(-12% 100% -12% -3%)', transition: 'clip-path 1200ms cubic-bezier(0.32, 0.72, 0, 1)' }}
+      >
         {anterior && <path d={caminho(anterior)} fill="none" className="stroke-slate-400" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
         <path d={caminho(itens.map((i) => i.valor))} fill="none" stroke={cor(0)} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
@@ -254,8 +276,8 @@ export function Linha({ itens, anterior, formatar }: { itens: Item[]; anterior?:
         <span key={b.chave} title={`${b.nome}: ${b.valor}`} className="absolute top-0 h-full -translate-x-1/2" style={{ left: `${x(i)}%`, width: `${100 / n}%` }} />
       ))}
       <span
-        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
-        style={{ left: `${x(n - 1)}%`, top: `${y(ultimo.valor)}%`, backgroundColor: cor(0) }}
+        className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white transition-opacity duration-300"
+        style={{ left: `${x(n - 1)}%`, top: `${y(ultimo.valor)}%`, backgroundColor: cor(0), opacity: entrou ? 1 : 0, transitionDelay: entrou ? '1000ms' : '0ms' }}
       />
     </Plano>
   )

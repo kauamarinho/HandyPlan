@@ -338,7 +338,7 @@ function Previa({ forma }: { forma: (typeof FORMAS)[number]['id'] }) {
   const c = cor(0)
   if (forma === 'barras')
     return (
-      <svg viewBox="0 0 120 72" className="h-[72px]">
+      <svg aria-hidden="true" viewBox="0 0 120 72" className="h-[72px]">
         {[30, 44, 36, 54, 62, 48, 68].map((h, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: desenho fixo
           <rect key={i} x={10 + i * 15} y={70 - h} width="8" height={h} rx="2" fill={c} />
@@ -348,7 +348,7 @@ function Previa({ forma }: { forma: (typeof FORMAS)[number]['id'] }) {
     )
   if (forma === 'linhas')
     return (
-      <svg viewBox="0 0 120 72" className="h-[72px]" fill="none">
+      <svg aria-hidden="true" viewBox="0 0 120 72" className="h-[72px]" fill="none">
         <path d="M6 52 L26 46 L46 48 L66 38 L86 34 L114 28" className="stroke-slate-400" strokeWidth="1.5" />
         <path d="M6 48 L26 40 L46 43 L66 28 L86 22 L114 10" stroke={c} strokeWidth="2" strokeLinejoin="round" />
         <circle cx="114" cy="10" r="3.5" fill={c} />
@@ -357,7 +357,7 @@ function Previa({ forma }: { forma: (typeof FORMAS)[number]['id'] }) {
     )
   if (forma === 'rosca')
     return (
-      <svg viewBox="0 0 42 42" className="h-[72px] -rotate-90">
+      <svg aria-hidden="true" viewBox="0 0 42 42" className="h-[72px] -rotate-90">
         <circle cx="21" cy="21" r="15.915" fill="none" stroke={c} strokeWidth="5" strokeDasharray="52 48" />
         <circle cx="21" cy="21" r="15.915" fill="none" stroke={cor(1)} strokeWidth="5" strokeDasharray="26 74" strokeDashoffset="-54" />
         <circle cx="21" cy="21" r="15.915" fill="none" stroke={cor(9)} strokeWidth="5" strokeDasharray="18 82" strokeDashoffset="-82" />
@@ -365,7 +365,7 @@ function Previa({ forma }: { forma: (typeof FORMAS)[number]['id'] }) {
     )
   if (forma === 'dispersao')
     return (
-      <svg viewBox="0 0 120 72" className="h-[72px]">
+      <svg aria-hidden="true" viewBox="0 0 120 72" className="h-[72px]">
         <path d="M8 4 V68 H116" fill="none" className="stroke-slate-400" />
         {[[20, 52], [30, 44], [38, 48], [50, 34], [58, 38], [70, 26], [82, 20], [96, 14]].map(([x, y], i) => (
           <circle key={`${x}-${y}`} cx={x} cy={y} r="3.5" fill={i % 3 === 1 ? cor(7) : c} />

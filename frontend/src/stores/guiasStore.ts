@@ -6,7 +6,7 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'finSemana'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefasSemanais' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'finSemana' | 'tarefasSituacao' | 'finMes' | 'despesasFixas' | 'timer' | 'contato'
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos'
 
 /**
@@ -23,12 +23,16 @@ export interface Geometria {
 export interface WidgetPos extends Geometria {
   id: string
   tipo: TipoWidget
+  /** Opções iniciais do componente (ex.: grafico: 'rosca'); a pessoa pode trocar depois no próprio widget */
+  opcoes?: Record<string, string>
 }
 
 export interface Guia {
   id: string
   nome: string
   modelo: ModeloId
+  /** Guia fixada: não pode ser excluída por engano */
+  fixada?: boolean
   /** A ordem é a pilha: o último fica por cima. */
   widgets: WidgetPos[]
 }
@@ -45,6 +49,7 @@ interface Celulas {
   y: number
   w: number
   h: number
+  opcoes?: Record<string, string>
 }
 
 export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widgets: Celulas[] }> = {
@@ -92,10 +97,16 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
   },
   graficos: {
     rotulo: 'Gráficos',
-    descricao: 'As atividades mais feitas e os dias mais cheios da sua agenda',
+    descricao: 'Todos os tipos de gráfico da sua agenda: colunas, barras, rosca, linha e radar',
     widgets: [
-      { tipo: 'atividades', x: 0, y: 0, w: 12, h: 6 },
-      { tipo: 'diasAtivos', x: 0, y: 6, w: 12, h: 6 },
+      { tipo: 'atividades', x: 0, y: 0, w: 6, h: 6, opcoes: { grafico: 'barras' } },
+      { tipo: 'atividades', x: 6, y: 0, w: 6, h: 6, opcoes: { grafico: 'rosca' } },
+      { tipo: 'diasAtivos', x: 0, y: 6, w: 4, h: 6, opcoes: { grafico: 'colunas' } },
+      { tipo: 'diasAtivos', x: 4, y: 6, w: 4, h: 6, opcoes: { grafico: 'linha' } },
+      { tipo: 'diasAtivos', x: 8, y: 6, w: 4, h: 6, opcoes: { grafico: 'radar' } },
+      // abaixo da primeira tela: o painel rola
+      { tipo: 'atividades', x: 0, y: 12, w: 6, h: 6, opcoes: { grafico: 'colunas' } },
+      { tipo: 'tarefasSituacao', x: 6, y: 12, w: 6, h: 6, opcoes: { grafico: 'rosca' } },
     ],
   },
   anotacoes: {
@@ -146,6 +157,7 @@ const doModelo = (modelo: ModeloId): WidgetPos[] =>
     y: c.y / LINHAS,
     w: c.w / COLS,
     h: c.h / LINHAS,
+    ...(c.opcoes ? { opcoes: c.opcoes } : {}),
   }))
 
 const novaGuia = (nome: string, modelo: ModeloId): Guia => ({ id: novoId(), nome, modelo, widgets: doModelo(modelo) })
@@ -193,6 +205,8 @@ interface Estado {
   criarGuia: (nome: string, modelo: ModeloId) => void
   renomearGuia: (guiaId: string, nome: string) => void
   excluirGuia: (guiaId: string) => void
+  /** Fixa ou solta a guia (fixada não é excluída) */
+  alternarFixada: (guiaId: string) => void
   /** Nova ordem das guias (ids na ordem desejada) */
   reordenarGuias: (ids: string[]) => void
   /** Move uma guia uma posição para a esquerda (-1) ou direita (+1) */
@@ -203,7 +217,7 @@ const temaDoSistema = (): Tema =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
 
 // Guias de quem abre o app pela primeira vez. Os outros modelos (Início, Listas, Catálogo…) continuam em "Nova guia".
-const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Anotações', 'anotacoes'), novaGuia('Handy', 'handy'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos')]
+const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Handy', 'handy'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos')]
 
 export const useGuiasStore = create<Estado>()(
   persist(
@@ -265,9 +279,10 @@ export const useGuiasStore = create<Estado>()(
             ;[guias[i], guias[j]] = [guias[j], guias[i]]
             return { guias }
           }),
+        alternarFixada: (guiaId) => set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, fixada: !g.fixada } : g)) })),
         excluirGuia: (guiaId) =>
           set((s) => {
-            if (s.guias.length <= 1) return s
+            if (s.guias.length <= 1 || s.guias.find((g) => g.id === guiaId)?.fixada) return s
             const restantes = s.guias.filter((g) => g.id !== guiaId)
             return { guias: restantes, ativa: s.ativa === guiaId ? restantes[0].id : s.ativa }
           }),
@@ -277,7 +292,7 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 6,
+      version: 7,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
@@ -308,6 +323,19 @@ export const useGuiasStore = create<Estado>()(
             return { ...g, widgets: [...g.widgets, { id: novoId(), tipo: 'finDia' as const, x: 0, y, w: 5 / COLS, h: 6 / LINHAS }, { id: novoId(), tipo: 'finSemana' as const, x: 5 / COLS, y, w: 7 / COLS, h: 6 / LINHAS }] }
           })
           if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0]?.id ?? p.ativa
+        }
+        if (versao < 7) {
+          // v7: só Planejamento, Handy, Finanças e Gráficos. Saem também Anotações, Imagem, Texto e "Em branco" que
+          // ainda têm o nome do modelo (as anotações em si continuam guardadas, só a guia sai).
+          const saem: ModeloId[] = ['anotacoes', 'imagem', 'texto', 'branco', 'inicio', 'listas', 'catalogo']
+          p.guias = p.guias.filter((g) => !(saem.includes(g.modelo) && g.nome === MODELOS[g.modelo].rotulo))
+          // A guia Gráficos que ainda tem só os dois gráficos antigos ganha todos os tipos
+          p.guias = p.guias.map((g) => {
+            const tipos = g.widgets.map((w) => w.tipo).sort().join()
+            return g.modelo === 'graficos' && tipos === 'atividades,diasAtivos' ? { ...g, widgets: doModelo('graficos') } : g
+          })
+          if (p.guias.length === 0) p.guias = guiasIniciais()
+          if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0].id
         }
         return p
       },

@@ -1,17 +1,20 @@
 import { lazy, type ComponentType, type ReactNode } from 'react'
-import { Calendar, CalendarDays, CalendarClock, CalendarRange, ChartColumn, ChartLine, ChartPie, ClipboardList, FileText, FolderTree, Hand, List, ListChecks, ListTodo, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
+import { TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartColumn, ChartLine, ChartPie, ClipboardList, FileText, FolderTree, Hand, List, ListChecks, ListTodo, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
 import { Calendario } from './Calendario'
 import { Semana } from './Semana'
 import { TarefasDiarias } from './TarefasDiarias'
 import { TarefasSemanais } from './TarefasSemanais'
 import { ListaTarefas } from './ListaTarefas'
-import { AtividadesMaisFeitas, DiasMaisAtivos } from './Atividades'
+import { AtividadesMaisFeitas, DiasMaisAtivos, TarefasSituacao } from './Atividades'
 import { Eventos } from './Eventos'
 import { Texto } from './Texto'
 import { Imagem } from './Imagem'
 import { Arquivos, Lista, Topicos } from './Blocos'
 import { Formulario } from './Formulario'
-import { FinCategorias, FinDespesaDia, FinDespesaSemana, FinFluxo, FinLancamentos, FinResumo } from './Financas'
+import { DespesasFixas } from './DespesasFixas'
+import { Timer } from './Timer'
+import { Contato } from './Contato'
+import { FinCategorias, FinDespesaDia, FinDespesaSemana, FinGastoMes, FinFluxo, FinLancamentos, FinResumo } from './Financas'
 import type { TipoWidget } from '../stores/guiasStore'
 
 // O editor de anotações é a parte mais pesada do app: só carrega quando a guia abre.
@@ -41,7 +44,7 @@ export interface DefinicaoWidget {
   w: number
   h: number
   /** widgetId: widgets com conteúdo próprio por instância (ex.: Texto) */
-  Componente: ComponentType<{ className?: string; widgetId?: string }>
+  Componente: ComponentType<{ className?: string; widgetId?: string; opcoes?: Record<string, string> }>
 }
 
 export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
@@ -66,5 +69,10 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   finDia: { titulo: 'Despesas de hoje', icone: <CalendarDays />, descricao: 'Quanto foi gasto hoje e no que', categoria: 'financas', w: 4, h: 5, Componente: FinDespesaDia },
   finSemana: { titulo: 'Despesas da semana', icone: <ChartColumn />, descricao: 'O gasto de cada dia da semana', categoria: 'financas', w: 6, h: 5, Componente: FinDespesaSemana },
   finFluxo: { titulo: 'Fluxo de caixa', icone: <ChartLine />, descricao: 'Receitas e despesas dos últimos 6 meses', categoria: 'financas', w: 6, h: 5, Componente: FinFluxo },
+  tarefasSituacao: { titulo: 'Concluídas e pendentes', icone: <CircleCheckBig />, descricao: 'Quanto da semana já foi feito', categoria: 'analise', w: 6, h: 6, Componente: TarefasSituacao },
+  finMes: { titulo: 'Gasto no mês', icone: <TrendingDown />, descricao: 'Quanto já foi gasto no mês, dia a dia, e a projeção até o fim', categoria: 'financas', w: 6, h: 5, Componente: FinGastoMes },
+  despesasFixas: { titulo: 'Despesas fixas', icone: <CalendarClock />, descricao: 'Contas mensais e quanto falta para cada vencimento', categoria: 'financas', w: 5, h: 6, Componente: DespesasFixas },
+  timer: { titulo: 'Timer', icone: <TimerIcon />, descricao: 'Contagem da próxima tarefa, com uma barra que enche', categoria: 'tarefas', w: 5, h: 2, Componente: Timer },
+  contato: { titulo: 'Contato', icone: <Contact />, descricao: 'Foto, nome, apelido e telefone de uma pessoa', categoria: 'conteudo', w: 3, h: 6, Componente: Contato },
   tarefas: { titulo: 'Todas as tarefas', icone: <ListChecks />, descricao: 'Lista completa com filtro de status', categoria: 'tarefas', w: 6, h: 6, Componente: ListaTarefas },
 }

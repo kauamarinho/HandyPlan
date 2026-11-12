@@ -76,6 +76,7 @@ export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string 
   notas: { titulo: 'Notes', descricao: 'Block-based note pages, Notion style' },
   texto: { titulo: 'Text', descricao: 'Free text with fonts, sizes and colors' },
   imagem: { titulo: 'Image', descricao: 'An image of yours, saved in the browser' },
+  tarefasSituacao: { titulo: 'Done and pending', descricao: 'How much of this week is already done' },
   tarefas: { titulo: 'All tasks', descricao: 'Full list with status filter' },
   arquivos: { titulo: 'Files', descricao: 'Upload and keep files, with download' },
   topicos: { titulo: 'Outline', descricao: 'A subject organized in levels that open and close' },
@@ -86,6 +87,10 @@ export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string 
   finCategorias: { titulo: 'Expenses by category', descricao: 'Where the month’s money went' },
   finDia: { titulo: 'Today’s expenses', descricao: 'How much was spent today, and on what' },
   finSemana: { titulo: 'This week’s expenses', descricao: 'What was spent on each day of the week' },
+  finMes: { titulo: 'Spending this month', descricao: 'How much was spent so far, day by day, and the projection' },
+  despesasFixas: { titulo: 'Fixed expenses', descricao: 'Monthly bills and days until each is due' },
+  timer: { titulo: 'Timer', descricao: 'Countdown to your next task, with a filling bar' },
+  contato: { titulo: 'Contact', descricao: 'Photo, name, nickname and phone of one person' },
   finFluxo: { titulo: 'Cash flow', descricao: 'Income and expenses over the last 6 months' },
 }
 

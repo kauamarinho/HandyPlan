@@ -17,7 +17,7 @@ import { useGuiasStore } from '../../stores/guiasStore'
 import { Segmentado } from '../ui/Segmentado'
 import { irPara } from '../../lib/rota'
 
-type Aba = 'destaque' | 'botoes' | 'fundo' | 'widgets'
+type Aba = 'destaque' | 'botoes'
 
 /** Botão de design do cabeçalho: paleta de destaque, botões, fundo dos widgets e cores dentro dos widgets. */
 export function SeletorPaleta({ className = '' }: { className?: string }) {
@@ -50,15 +50,11 @@ export function SeletorPaleta({ className = '' }: { className?: string }) {
             opcoes={[
               { valor: 'destaque', rotulo: 'Destaque' },
               { valor: 'botoes', rotulo: 'Botões' },
-              { valor: 'fundo', rotulo: 'Fundo' },
-              { valor: 'widgets', rotulo: 'Widgets' },
             ]}
-            className="mb-4 [&>div]:grid [&>div]:grid-cols-4"
+            className="mb-4 [&>div]:grid [&>div]:grid-cols-2"
           />
           {aba === 'destaque' && <Destaque />}
           {aba === 'botoes' && <Botoes />}
-          {aba === 'fundo' && <Fundo />}
-          {aba === 'widgets' && <CoresWidgets />}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

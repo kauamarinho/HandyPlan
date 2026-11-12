@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
-import { BarChart3, CalendarDays, Trophy } from 'lucide-react'
+import { BarChart3, CalendarDays, CircleCheckBig, Trophy } from 'lucide-react'
 import { Widget } from '../components/Widget'
 import { Carregando, Erro, Vazio } from '../components/ui/Estados'
 import { useTarefasPeriodo } from '../api/useTarefas'
-import { paraISODia, somarDias } from '../lib/datas'
+import { inicioDaSemana, paraISODia, somarDias } from '../lib/datas'
 import { useUiStore, type PeriodoDash } from '../stores/uiStore'
 import { Segmentado } from '../components/ui/Segmentado'
-import { Grafico, SeletorGrafico, useGraficosStore, type Item } from './graficos'
+import { Grafico, SeletorGrafico, useTipoGrafico, type Item, type TipoGrafico } from './graficos'
 
 const PERIODOS: PeriodoDash[] = [7, 30, 90]
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -35,9 +35,9 @@ function SeletorPeriodo() {
 }
 
 /** Tipo de gráfico ao lado do período */
-const Controles = ({ widget }: { widget: 'atividades' | 'diasAtivos' }) => (
+const Controles = ({ widgetId, tipo }: { widgetId: string; tipo: TipoGrafico }) => (
   <div className="flex items-center gap-1.5">
-    <SeletorGrafico widget={widget} />
+    <SeletorGrafico widgetId={widgetId} tipo={tipo} />
     <SeletorPeriodo />
   </div>
 )
@@ -47,10 +47,10 @@ const semDados = (
 )
 
 /** As atividades que mais apareceram na agenda, da maior para a menor. */
-export function AtividadesMaisFeitas({ className = '' }: { className?: string }) {
+export function AtividadesMaisFeitas({ className = '', widgetId = 'atividades', opcoes }: { className?: string; widgetId?: string; opcoes?: Record<string, string> }) {
   const { ocorrencias, isLoading, isError, refetch } = useOcorrencias()
   const periodo = useUiStore((s) => s.periodoDash)
-  const tipo = useGraficosStore((s) => s.tipos.atividades)
+  const tipo = useTipoGrafico(widgetId, opcoes)
 
   const barras = useMemo<Item[]>(() => {
     const mapa = new Map<string, { titulo: string; total: number }>()
@@ -73,7 +73,7 @@ export function AtividadesMaisFeitas({ className = '' }: { className?: string })
       subtitulo={`Vezes na agenda nos últimos ${periodo} dias`}
       className={className}
       preencher
-      acao={<Controles widget="atividades" />}
+      acao={<Controles widgetId={widgetId} tipo={tipo} />}
     >
       {isLoading && <Carregando texto="Carregando…" />}
       {isError && <Erro onTentar={() => refetch()} />}
@@ -84,9 +84,9 @@ export function AtividadesMaisFeitas({ className = '' }: { className?: string })
 }
 
 /** Quantas atividades caem em cada dia da semana. */
-export function DiasMaisAtivos({ className = '' }: { className?: string }) {
+export function DiasMaisAtivos({ className = '', widgetId = 'diasAtivos', opcoes }: { className?: string; widgetId?: string; opcoes?: Record<string, string> }) {
   const { ocorrencias, isLoading, isError, refetch } = useOcorrencias()
-  const tipo = useGraficosStore((s) => s.tipos.diasAtivos)
+  const tipo = useTipoGrafico(widgetId, opcoes)
 
   const porDia = useMemo(() => {
     const c = [0, 0, 0, 0, 0, 0, 0]
@@ -109,12 +109,48 @@ export function DiasMaisAtivos({ className = '' }: { className?: string }) {
       subtitulo={maior > 0 ? `O dia mais cheio é ${DIAS_LONGOS[porDia.indexOf(maior)]}` : 'Atividades por dia da semana'}
       className={className}
       preencher
-      acao={<Controles widget="diasAtivos" />}
+      acao={<Controles widgetId={widgetId} tipo={tipo} />}
     >
       {isLoading && <Carregando texto="Carregando…" />}
       {isError && <Erro onTentar={() => refetch()} />}
       {!isLoading && !isError && maior === 0 && semDados}
       {maior > 0 && <Grafico tipo={tipo} itens={barras} legenda="Atividades por dia da semana" />}
+    </Widget>
+  )
+}
+
+/** Quanto da semana já foi feito: tarefas concluídas, pendentes e canceladas desta semana. */
+export function TarefasSituacao({ className = '', widgetId = 'tarefasSituacao', opcoes }: { className?: string; widgetId?: string; opcoes?: Record<string, string> }) {
+  const tipo = useTipoGrafico(widgetId, opcoes, 'rosca')
+  const [de, ate] = useMemo(() => {
+    const inicio = inicioDaSemana(new Date())
+    return [paraISODia(inicio), paraISODia(somarDias(inicio, 6))]
+  }, [])
+  const { data, isLoading, isError, refetch } = useTarefasPeriodo(de, ate)
+  const itens = useMemo<Item[]>(() => {
+    const conta = (s: string) => (data ?? []).filter((t) => t.status === s).length
+    const todos: [string, number][] = [
+      ['Concluídas', conta('CONCLUIDA')],
+      ['Pendentes', conta('PENDENTE')],
+      ['Canceladas', conta('CANCELADA')],
+    ]
+    return todos.filter(([, n]) => n > 0).map(([nome, valor]) => ({ chave: nome, rotulo: nome, nome, valor }))
+  }, [data])
+  const total = itens.reduce((t, i) => t + i.valor, 0)
+  const feitas = itens.find((i) => i.chave === 'Concluídas')?.valor ?? 0
+  return (
+    <Widget
+      icone={<CircleCheckBig />}
+      titulo="Concluídas e pendentes"
+      subtitulo={total > 0 ? `${feitas} de ${total} tarefas desta semana feitas` : 'Tarefas desta semana'}
+      className={className}
+      preencher
+      acao={<SeletorGrafico widgetId={widgetId} tipo={tipo} />}
+    >
+      {isLoading && <Carregando texto="Carregando…" />}
+      {isError && <Erro onTentar={() => refetch()} />}
+      {!isLoading && !isError && total === 0 && <Vazio icone={<CircleCheckBig className="size-9 text-slate-400" />} titulo="Sem tarefas nesta semana" texto="Elas aparecem aqui conforme você marca." />}
+      {total > 0 && <Grafico tipo={tipo} itens={itens} legenda="Tarefas da semana por situação" />}
     </Widget>
   )
 }

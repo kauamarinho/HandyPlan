@@ -60,7 +60,7 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
       <div className={chegou ? '' : 'abertura-caminho'}>
         <HandyFlat estado={chegou ? 'entrada' : 'andando'} className="h-[min(42vmin,260px)]" />
       </div>
-      <p aria-label="Handy" className={`font-serif text-5xl leading-none text-[#ffffff] transition-all duration-500 ease-out sm:text-6xl ${chegou ? '' : 'translate-y-2 opacity-0'}`}>
+      <p className={`font-serif text-5xl leading-none text-[#ffffff] transition-all duration-500 ease-out sm:text-6xl ${chegou ? '' : 'translate-y-2 opacity-0'}`}>
         Handy
       </p>
     </div>

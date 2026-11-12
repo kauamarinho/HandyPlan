@@ -47,7 +47,7 @@ public class AgenteLocal {
         LocalDateTime agora = LocalDateTime.now(fuso);
         Comando c = InterpretadorComando.interpretar(texto, agora);
         return switch (c.tipo()) {
-            case SAUDACAO -> new Resultado("Oi! Eu sou o Handy. Posso marcar tarefas, contar o que você tem no dia e achar horários livres. "
+            case SAUDACAO -> new Resultado("Oi! Eu sou o Handy. Posso marcar tarefas e achar horários livres. Também conto o que você tem no dia. "
                     + "Experimente: \"marca academia amanhã às 7h\".", false);
             case AJUDA -> new Resultado(AJUDA, false);
             case LISTAR -> new Resultado(listar(usuarioId, c.de(), c.ate(), agora.toLocalDate()), false);
@@ -62,11 +62,11 @@ public class AgenteLocal {
     }
 
     private static final String EXEMPLOS = "Você pode dizer, por exemplo: \"marca dentista sexta às 15h\", "
-            + "\"o que eu tenho amanhã?\", \"onde tenho tempo livre esta semana?\", \"concluí a leitura\" ou "
-            + "\"muda a reunião para quinta às 10\".";
-    private static final String AJUDA = "Eu cuido da sua agenda. Posso criar tarefas (\"marca academia toda segunda e quarta às 7h\"), "
-            + "dizer o que você tem (\"o que tenho hoje?\"), achar horários livres, concluir, cancelar ou remarcar tarefas "
-            + "(\"adia a reunião para amanhã às 14h\"). Pode falar comigo pelo microfone também.";
+            + "\"o que eu tenho amanhã?\" ou \"concluí a leitura\".";
+    private static final String AJUDA = "Eu cuido da sua agenda. Posso criar tarefas: \"marca academia toda segunda e quarta às 7h\". "
+            + "Posso dizer o que você tem: \"o que tenho hoje?\". "
+            + "Também acho horários livres e concluo, cancelo ou remarco tarefas. "
+            + "E dá para falar comigo pelo microfone.";
 
     // ---- consultas ----
 
@@ -185,10 +185,11 @@ public class AgenteLocal {
                 .ifPresent(t -> avisos.add("Atenção: nesse horário você também tem \"" + t.titulo() + "\"."));
 
         TarefaResponse t = tarefas.criar(usuarioId, new TarefaRequest(c.alvo(), null, inicio, duracao, c.recorrencia(), null, null, null, 0));
+        // Frases curtas: o app mostra uma de cada vez
         String quando = c.recorrencia() != null
-                ? descreverRecorrencia(c.recorrencia()) + ", às " + hora(hora) + ", começando " + nomeDia(data, agora.toLocalDate())
-                : nomeDia(data, agora.toLocalDate()) + " às " + hora(hora);
-        String texto = "Pronto! Marquei \"" + t.titulo() + "\" para " + quando + ", por " + duracaoTexto(duracao) + "."
+                ? descreverRecorrencia(c.recorrencia()) + ", às " + hora(hora) + ", a partir de " + nomeDia(data, agora.toLocalDate())
+                : "para " + nomeDia(data, agora.toLocalDate()) + " às " + hora(hora);
+        String texto = "Pronto! Marquei \"" + t.titulo() + "\" " + quando + ". Dura " + duracaoTexto(duracao) + "."
                 + (avisos.isEmpty() ? "" : " " + String.join(" ", avisos));
         return new Resultado(texto, true);
     }

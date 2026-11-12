@@ -56,7 +56,10 @@ export function AppLayout() {
   const nomes = useNomesWidgets()
   const telaLarga = useMidia('(min-width: 1024px)')
   const lateral = navegacao === 'lateral'
-  const oculta = lateral && telaLarga && lateralOculta
+  // Foco: clicar no nome da página amplia o painel para o site todo (sem barra lateral nem barra do topo)
+  const [foco, setFoco] = useState(false)
+  const emFoco = foco && telaLarga
+  const oculta = lateral && telaLarga && (lateralOculta || foco)
   const recolhida = lateral && telaLarga && lateralRecolhida && !oculta
 
   const [novaGuia, setNovaGuia] = useState(false)
@@ -178,6 +181,23 @@ export function AppLayout() {
           ? t(daRota.chave)
           : (daRota?.rotulo ?? t('inicio'))
 
+  const alternarFoco = () => telaLarga && setFoco((f) => !f)
+  // O nome da página (ao lado de "Início ›") é um botão: clicar amplia o painel; clicar de novo volta
+  const textoNome = rota.nome === 'inicio' ? t('inicio') : tituloPagina
+  const nomeAmpliavel = telaLarga ? (
+    <button
+      type="button"
+      onClick={alternarFoco}
+      aria-pressed={foco}
+      title={foco ? 'Clique para reduzir o painel' : 'Clique para ampliar o painel'}
+      className={`max-w-full truncate rounded-md hover:underline hover:decoration-1 hover:underline-offset-[5px] ${foco ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+    >
+      {textoNome}
+    </button>
+  ) : (
+    textoNome
+  )
+
   return (
     <div className={`flex h-dvh gap-2 overflow-hidden p-2 lg:gap-2.5 lg:p-2.5 ${lateral ? '' : 'lg:flex-col'}`}>
       {/* Barra lateral: painel fixo no computador, gaveta no celular e no tablet */}
@@ -216,15 +236,15 @@ export function AppLayout() {
       </div>
       {gaveta && <button type="button" aria-label={t('fecharMenu')} className="fixed inset-0 z-40 cursor-default bg-black/50 lg:hidden" onClick={() => setGaveta(false)} />}
 
-      {!lateral && <BarraTopo rota={rota} aoBuscar={() => setBusca(true)} className="hidden lg:flex" />}
+      {!lateral && !emFoco && <BarraTopo rota={rota} aoBuscar={() => setBusca(true)} className="hidden lg:flex" />}
 
       {/* Painel principal */}
       <div className={`[view-transition-name:painel-principal] relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[var(--shell-canvas)] ${PAINEL}`}>
         {/* Com o menu escondido, a mãozinha fica flutuando sobre o painel, sem fundo: clicar nela traz o menu de volta */}
-        {oculta && (
+        {(oculta || emFoco) && (
           <button
             type="button"
-            onClick={() => useAparenciaStore.getState().alternarLateralOculta()}
+            onClick={() => (foco ? setFoco(false) : useAparenciaStore.getState().alternarLateralOculta())}
             aria-label={t('mostrarMenu')}
             title={t('mostrarMenu')}
             className="mao-flutuante absolute left-4 top-3 z-30 flex h-[42px] items-center justify-center rounded-xl px-1.5 transition-transform hover:scale-110 active:scale-95"
@@ -232,14 +252,14 @@ export function AppLayout() {
             <LogoIcone tamanho={38} />
           </button>
         )}
-        <header className={`flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 lg:pr-4 ${oculta ? 'lg:pl-[72px]' : 'lg:pl-7'}`}>
+        <header className={`flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 lg:pr-4 ${oculta || emFoco ? 'lg:pl-[72px]' : 'lg:pl-7'}`}>
           <button type="button" onClick={() => setGaveta(true)} aria-label={t('abrirMenu')} className={`${soIcone} lg:hidden`}>
             <Menu aria-hidden className="size-4" />
           </button>
 
           {abasNoTopo ? (
             <nav aria-label={t('guias')} className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
-              <AbasGuias />
+              <AbasGuias aoAtiva={alternarFoco} />
               <button type="button" onClick={() => setNovaGuia(true)} aria-label={t('novaGuia')} title={t('novaGuia')} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-900/5 hover:text-slate-900">
                 <Plus aria-hidden className="size-4" />
               </button>
@@ -247,7 +267,7 @@ export function AppLayout() {
           ) : (
             <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-sm">
               {rota.nome === 'inicio' ? (
-                <h1 className="font-semibold text-slate-900">{t('inicio')}</h1>
+                <h1 className="font-semibold text-slate-900">{nomeAmpliavel}</h1>
               ) : (
                 <>
                   <button type="button" onClick={() => irPara('inicio')} className="shrink-0 text-slate-500 transition-colors hover:text-slate-900 max-sm:hidden">
@@ -266,7 +286,7 @@ export function AppLayout() {
                       <ChevronRight aria-hidden className="size-3.5 shrink-0 text-slate-400 max-md:hidden" />
                     </>
                   )}
-                  <h1 className="min-w-0 truncate font-semibold text-slate-900">{tituloPagina}</h1>
+                  <h1 className="min-w-0 truncate font-semibold text-slate-900">{nomeAmpliavel}</h1>
                 </>
               )}
             </nav>
