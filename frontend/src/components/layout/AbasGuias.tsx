@@ -133,7 +133,6 @@ export function AbasGuias({
                 <button
                   key="confirmar"
                   type="button"
-                  // biome-ignore lint/a11y/noAutofocus: o foco vai para a confirmação que acabou de aparecer
                   autoFocus
                   onClick={() => {
                     setConfirmando(null)

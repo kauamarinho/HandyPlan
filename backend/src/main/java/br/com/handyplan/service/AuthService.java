@@ -27,6 +27,9 @@ public class AuthService {
     public record Visitante(Usuario usuario, String chave) {
     }
 
+    private static final int TAMANHO_MAX_EMAIL = 180;
+    private static final int TAMANHO_MAX_CHAVE = 72;
+
     private static final java.security.SecureRandom ALEATORIO = new java.security.SecureRandom();
 
     private final UsuarioRepository usuarios;
@@ -72,7 +75,12 @@ public class AuthService {
         u.setSenhaHash(senhas.encode(req.senha()));
         u.setVisitante(false);
         u.setUltimoAcesso(OffsetDateTime.now());
-        return usuarios.saveAndFlush(u);
+        try {
+            return usuarios.saveAndFlush(u);
+        } catch (DataIntegrityViolationException e) {
+            // Outro cadastro com o mesmo e-mail chegou entre a checagem e a gravação
+            throw new ConflitoException("Já existe uma conta com esse e-mail");
+        }
     }
 
     @Transactional
@@ -95,7 +103,9 @@ public class AuthService {
     @Transactional
     public Visitante entrarComoVisitante(String email, String chave) {
         usuarios.apagarVisitantesSemAcessoDesde(OffsetDateTime.now().minus(VALIDADE_VISITANTE));
-        if (email != null && chave != null && !chave.isBlank()) {
+        // Credenciais fora do tamanho esperado (chave gerada tem 43 caracteres) nem são consultadas: vira visitante novo
+        if (email != null && chave != null && !chave.isBlank()
+                && email.length() <= TAMANHO_MAX_EMAIL && chave.length() <= TAMANHO_MAX_CHAVE) {
             Usuario u = usuarios.findByEmail(email.trim().toLowerCase(Locale.ROOT))
                     .filter(Usuario::isVisitante).orElse(null);
             if (u != null && u.getSenhaHash() != null && senhas.matches(chave, u.getSenhaHash())) {

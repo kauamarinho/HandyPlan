@@ -1,4 +1,4 @@
-package br.com.handyplan.service;
+package br.com.handyplan.service.agente;
 
 import java.text.Normalizer;
 import java.time.DayOfWeek;

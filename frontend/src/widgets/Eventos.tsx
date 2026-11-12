@@ -54,7 +54,8 @@ export function Eventos({ className = '' }: { className?: string }) {
     }
   }, [eventos, agora])
 
-  const Lista = ({ titulo, itens, comData }: { titulo: string; itens: Evento[]; comData: boolean }) => (
+  // Função comum, chamada direto: como componente declarado aqui dentro, remontaria a lista a cada render.
+  const lista = (titulo: string, itens: Evento[], comData: boolean) => (
     <section>
       <h3 className="mb-1 text-[11px] font-medium tracking-wider text-slate-500">{titulo}</h3>
       <ul className="space-y-0.5">
@@ -105,8 +106,8 @@ export function Eventos({ className = '' }: { className?: string }) {
         <Vazio icone={<CalendarClock className="size-9 text-slate-400" />} titulo="Nenhum evento" texto="Adicione reuniões, provas e outros compromissos com hora marcada." />
       ) : (
         <div className="space-y-3">
-          {hoje.length > 0 && <Lista titulo="HOJE" itens={hoje} comData={false} />}
-          {proximos.length > 0 && <Lista titulo="PRÓXIMOS" itens={proximos} comData />}
+          {hoje.length > 0 && lista('HOJE', hoje, false)}
+          {proximos.length > 0 && lista('PRÓXIMOS', proximos, true)}
         </div>
       )}
 

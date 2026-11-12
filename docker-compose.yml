@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: ${DB_USUARIO:-handyplan}
       POSTGRES_PASSWORD: ${DB_SENHA:-handyplan}
     ports:
-      - "${DB_PORTA:-5432}:5432"
+      - "127.0.0.1:${DB_PORTA:-5432}:5432"   # só esta máquina acessa o banco; o app usa a rede interna do Docker
     volumes:
       - handyplan-dados:/var/lib/postgresql/data
     healthcheck:

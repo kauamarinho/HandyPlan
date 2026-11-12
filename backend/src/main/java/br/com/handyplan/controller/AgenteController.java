@@ -3,7 +3,7 @@ package br.com.handyplan.controller;
 import br.com.handyplan.dto.MensagemAgenteRequest;
 import br.com.handyplan.dto.MensagemAgenteResponse;
 import br.com.handyplan.dto.RespostaAgenteResponse;
-import br.com.handyplan.service.AgenteService;
+import br.com.handyplan.service.agente.AgenteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;

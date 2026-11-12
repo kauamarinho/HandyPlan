@@ -448,7 +448,6 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
       <div className="space-y-4">
         <input
           className="input"
-          // biome-ignore lint/a11y/noAutofocus: o modal abre para digitar o nome
           autoFocus
           maxLength={24}
           placeholder="Nome (ex.: Estudos, Trabalho)"

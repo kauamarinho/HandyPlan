@@ -67,7 +67,6 @@ export function Topicos({ className = '', widgetId = 'topicos' }: Props) {
           aria-label="Tópico"
           value={t.texto}
           placeholder="Escreva o tópico"
-          // biome-ignore lint/a11y/noAutofocus: o foco vai para o tópico que acabou de ser criado
           autoFocus={foco === t.id}
           onChange={(e) => gravar(mudar(topicos, t.id, (x) => ({ ...x, texto: e.target.value })))}
           onKeyDown={(e) => {

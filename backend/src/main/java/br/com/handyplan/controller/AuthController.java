@@ -6,6 +6,7 @@ import br.com.handyplan.dto.EntrarRequest;
 import br.com.handyplan.dto.UsuarioResponse;
 import br.com.handyplan.dto.VisitanteRequest;
 import br.com.handyplan.dto.VisitanteResponse;
+import br.com.handyplan.security.UsuarioAutenticado;
 import br.com.handyplan.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,7 +36,7 @@ public class AuthController {
     public UsuarioResponse cadastrar(@Valid @RequestBody CadastroRequest req, HttpServletRequest http, HttpServletResponse res) {
         // Quem está como visitante não perde nada: a conta de visitante vira a conta nova
         var atual = SecurityContextHolder.getContext().getAuthentication();
-        if (atual != null && atual.getPrincipal() instanceof br.com.handyplan.security.UsuarioAutenticado u) {
+        if (atual != null && atual.getPrincipal() instanceof UsuarioAutenticado u) {
             return logar(auth.converterVisitante(u.getId(), req), http, res);
         }
         return logar(auth.cadastrar(req), http, res);

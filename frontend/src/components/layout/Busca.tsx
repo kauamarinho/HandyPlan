@@ -57,7 +57,6 @@ export function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () =>
         <div className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 px-4">
           <Search aria-hidden className="size-[18px] shrink-0 text-slate-500" />
           <input
-            // biome-ignore lint/a11y/noAutofocus: a busca abre para digitar
             autoFocus
             role="combobox"
             aria-expanded="true"

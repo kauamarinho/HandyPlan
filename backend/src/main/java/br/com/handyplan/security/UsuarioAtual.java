@@ -1,7 +1,6 @@
-package br.com.handyplan.service;
+package br.com.handyplan.security;
 
 import br.com.handyplan.exception.NaoAutenticadoException;
-import br.com.handyplan.security.UsuarioAutenticado;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;

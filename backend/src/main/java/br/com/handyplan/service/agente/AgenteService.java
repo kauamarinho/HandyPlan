@@ -1,4 +1,4 @@
-package br.com.handyplan.service;
+package br.com.handyplan.service.agente;
 
 import br.com.handyplan.domain.MensagemAgente;
 import br.com.handyplan.domain.PapelMensagem;
@@ -9,10 +9,12 @@ import br.com.handyplan.dto.StatusRequest;
 import br.com.handyplan.dto.TarefaRequest;
 import br.com.handyplan.dto.TarefaResponse;
 import br.com.handyplan.exception.ApiException;
+import br.com.handyplan.integration.llm.ClienteAnthropic;
 import br.com.handyplan.repository.MensagemAgenteRepository;
 import br.com.handyplan.repository.UsuarioRepository;
+import br.com.handyplan.security.UsuarioAtual;
+import br.com.handyplan.service.TarefaService;
 import com.anthropic.client.AnthropicClient;
-import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.JsonValue;
 import com.anthropic.errors.AnthropicException;
 import com.anthropic.errors.AnthropicServiceException;
@@ -36,7 +38,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -113,19 +114,13 @@ public class AgenteService {
                          @Value("${handyplan.agente.url-base:}") String urlBase,
                          MensagemAgenteRepository mensagens, UsuarioRepository usuarios, UsuarioAtual usuarioAtual,
                          TarefaService tarefas, Validator validador, AgenteLocal local) {
-        this.cliente = chave.isBlank() ? null : criarCliente(chave, urlBase);
+        this.cliente = ClienteAnthropic.criar(chave, urlBase);
         this.mensagens = mensagens;
         this.usuarios = usuarios;
         this.usuarioAtual = usuarioAtual;
         this.tarefas = tarefas;
         this.validador = validador;
         this.local = local;
-    }
-
-    private static AnthropicClient criarCliente(String chave, String urlBase) {
-        AnthropicOkHttpClient.Builder b = AnthropicOkHttpClient.builder().apiKey(chave).timeout(Duration.ofMinutes(2));
-        if (!urlBase.isBlank()) b.baseUrl(urlBase);
-        return b.build();
     }
 
     public List<MensagemAgenteResponse> historico() {

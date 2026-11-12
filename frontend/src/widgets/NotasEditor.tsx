@@ -156,6 +156,7 @@ const MenuBarra = Extension.create<{ controle: ControleMenu | null; paginaId: st
 
 function MenuComandos({ menu, sel }: { menu: EstadoMenu; sel: number }) {
   const lista = useRef<HTMLUListElement>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rola até o item quando a seleção muda
   useEffect(() => {
     lista.current?.querySelector('[data-sel="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [sel])
@@ -203,6 +204,23 @@ function MenuComandos({ menu, sel }: { menu: EstadoMenu; sel: number }) {
 
 const MARCADORES = ['#fde68a80', '#bfdbfe80', '#bbf7d080', '#fbcfe880', '#ddd6fe80']
 
+// Fora da BarraFormatacao: declarado lá dentro, viraria um componente novo (e remontaria) a cada render.
+function Botao({ rotulo, ligado, onClick, children }: { rotulo: string; ligado?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={rotulo}
+      aria-pressed={ligado}
+      title={rotulo}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onClick}
+      className={`flex size-7 items-center justify-center rounded transition hover:bg-slate-100 ${ligado ? 'text-blue-600' : 'text-slate-600'}`}
+    >
+      {children}
+    </button>
+  )
+}
+
 function BarraFormatacao({ editor }: { editor: Editor }) {
   const ativo = useEditorState({
     editor,
@@ -219,20 +237,6 @@ function BarraFormatacao({ editor }: { editor: Editor }) {
   const [url, setUrl] = useState('')
   // Objeto estável: um novo a cada render faz o BubbleMenu despachar uma transação a cada render.
   const opcoesMenu = useMemo(() => ({ onHide: () => setModo('normal') }), [])
-
-  const Botao = ({ rotulo, ligado, onClick, children }: { rotulo: string; ligado?: boolean; onClick: () => void; children: ReactNode }) => (
-    <button
-      type="button"
-      aria-label={rotulo}
-      aria-pressed={ligado}
-      title={rotulo}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={`flex size-7 items-center justify-center rounded transition hover:bg-slate-100 ${ligado ? 'text-blue-600' : 'text-slate-600'}`}
-    >
-      {children}
-    </button>
-  )
 
   function aplicarLink() {
     const u = url.trim()
@@ -499,11 +503,12 @@ export function NotasEditor({ pagina, painelAberto, abrirPainel }: { pagina: Pag
   )
 
   // Página nova: o cursor já começa no título, como no Notion.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando o editor da página fica pronto
   useEffect(() => {
     if (!pagina.titulo && editor?.isEmpty) titulo.current?.focus()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor])
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reajusta a altura do título quando o texto muda
   useLayoutEffect(() => {
     const el = titulo.current
     if (!el) return

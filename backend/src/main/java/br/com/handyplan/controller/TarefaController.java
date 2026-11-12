@@ -4,7 +4,7 @@ import br.com.handyplan.dto.StatusRequest;
 import br.com.handyplan.dto.TarefaRequest;
 import br.com.handyplan.dto.TarefaResponse;
 import br.com.handyplan.service.TarefaService;
-import br.com.handyplan.service.UsuarioAtual;
+import br.com.handyplan.security.UsuarioAtual;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;

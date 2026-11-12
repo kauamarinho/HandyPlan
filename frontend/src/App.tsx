@@ -84,9 +84,9 @@ function Portao() {
   }, [usuario])
 
   // Volta a poder entrar como visitante se a sessão cair de novo (ex.: depois de "Sair")
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a sessão muda
   useEffect(() => {
     if (usuario) visitante.reset()
-    // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a sessão muda
   }, [usuario])
 
   const tema = useGuiasStore((s) => s.tema)

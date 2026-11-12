@@ -1,7 +1,7 @@
-package br.com.handyplan.service;
+package br.com.handyplan.service.agente;
 
-import br.com.handyplan.service.InterpretadorComando.Comando;
-import br.com.handyplan.service.InterpretadorComando.Tipo;
+import br.com.handyplan.service.agente.InterpretadorComando.Comando;
+import br.com.handyplan.service.agente.InterpretadorComando.Tipo;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;

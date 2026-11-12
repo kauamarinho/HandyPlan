@@ -2,6 +2,7 @@ package br.com.handyplan.security;
 
 import br.com.handyplan.repository.UsuarioRepository;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -29,7 +31,13 @@ import java.nio.charset.StandardCharsets;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos) throws Exception {
+    SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos,
+                                @Value("${handyplan.limites.ativo:true}") boolean limitesAtivos) throws Exception {
+        if (limitesAtivos) {
+            // Depois da autorização: quem não está logado recebe 401 antes de gastar o limite de alguém
+            http.addFilterAfter(new LimiteDeRequisicoes(LimiteDeRequisicoes.PADRAO, System::currentTimeMillis),
+                    AuthorizationFilter.class);
+        }
         http
                 .cors(Customizer.withDefaults())
                 .csrf(c -> c.spa())
@@ -54,7 +62,7 @@ public class SecurityConfig {
     }
 
     /** Mesmo formato do ApiExceptionHandler: {status, mensagem, campos}. As mensagens são fixas (sem aspas a escapar). */
-    private static void escreverErro(HttpServletResponse res, HttpStatus status, String mensagem) throws IOException {
+    static void escreverErro(HttpServletResponse res, HttpStatus status, String mensagem) throws IOException {
         res.setStatus(status.value());
         res.setContentType(MediaType.APPLICATION_JSON_VALUE);
         res.setCharacterEncoding(StandardCharsets.UTF_8.name());

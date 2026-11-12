@@ -95,7 +95,11 @@ export function Formulario({ className = '', widgetId = 'formulario' }: { classN
             <button
               type="button"
               className="btn-secondary h-9 bg-transparent py-0"
-              onClick={() => (f.email.trim() ? enviarPorEmail(f) : (setEditando(true), toast.message('Informe o e-mail de destino', { description: 'Fica no fim da edição dos campos.' })))}
+              onClick={() => {
+                if (f.email.trim()) return enviarPorEmail(f)
+                setEditando(true)
+                toast.message('Informe o e-mail de destino', { description: 'Fica no fim da edição dos campos.' })
+              }}
             >
               <Mail aria-hidden className="size-4" /> Enviar por e-mail
             </button>

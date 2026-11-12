@@ -77,7 +77,6 @@ export function Confirmar({ aberto, sobre, titulo, texto, confirmar, perigo = fa
         </button>
         <button
           type="button"
-          // biome-ignore lint/a11y/noAutofocus: o foco vai para a ação principal da pergunta
           autoFocus
           className={perigo ? 'btn-danger' : 'btn-primary'}
           onClick={() => {

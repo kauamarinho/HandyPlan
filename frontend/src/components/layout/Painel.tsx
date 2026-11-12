@@ -53,10 +53,10 @@ export function Painel() {
     const alturaTela = rolagem.current.clientHeight
     rolagem.current.scrollTo({ top: Math.max(0, novo.y * alturaTela - 24), behavior: 'smooth' })
   }, [guia.widgets.length])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ao trocar de guia
   useEffect(() => {
     quantos.current = guia.widgets.length
     rolagem.current?.scrollTo({ top: 0 })
-    // biome-ignore lint/correctness/useExhaustiveDependencies: ao trocar de guia
   }, [guia.id])
 
   function iniciar(e: ReactPointer, w: WidgetPos, modo: string) {

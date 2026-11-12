@@ -6,6 +6,12 @@ server:
       cookie:
         max-age: 7d
         same-site: lax
+        http-only: true
+        # Atrás de proxy HTTPS o Tomcat já marca o cookie como Secure sozinho; COOKIE_SEGURO=true força sempre.
+        secure: ${COOKIE_SEGURO:false}
+  # Lê X-Forwarded-For/-Proto só de proxies em rede privada (Docker, balanceadores): IP real para o limite
+  # de requisições e HTTPS reconhecido. Vindo de fora, esses cabeçalhos são ignorados (não dá para forjar o IP).
+  forward-headers-strategy: native
   mime-mappings:
     webmanifest: application/manifest+json   # manifesto do app instalável (PWA)
 
@@ -24,6 +30,8 @@ spring:
     enabled: true
 
 handyplan:
+  limites:
+    ativo: ${LIMITES_ATIVOS:true}    # login/cadastro 20 e visitante 30 por IP a cada 15 min; Handy 30 por hora por usuário
   cors:
     origens: ${CORS_ORIGENS:http://localhost:5173}
   agente:

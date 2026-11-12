@@ -272,7 +272,6 @@ function Item(props: { pagina: Pagina; ativa: boolean; nivel: number; ativaId?: 
             <IconePagina pagina={p} />
             <input
               aria-label="Novo nome da página"
-              // biome-ignore lint/a11y/noAutofocus: o campo aparece porque a pessoa pediu para renomear
               autoFocus
               defaultValue={p.titulo}
               onFocus={(e) => e.target.select()}
@@ -421,7 +420,6 @@ function Lixeira() {
                   {confirmando === p.id ? (
                     <button
                       type="button"
-                      // biome-ignore lint/a11y/noAutofocus: o foco vai para a confirmação que acabou de aparecer
                       autoFocus
                       onBlur={() => setConfirmando(null)}
                       onClick={() => {

@@ -1,10 +1,11 @@
-package br.com.handyplan.service;
+package br.com.handyplan.service.agente;
 
 import br.com.handyplan.domain.StatusTarefa;
 import br.com.handyplan.dto.StatusRequest;
 import br.com.handyplan.dto.TarefaRequest;
 import br.com.handyplan.dto.TarefaResponse;
-import br.com.handyplan.service.InterpretadorComando.Comando;
+import br.com.handyplan.service.TarefaService;
+import br.com.handyplan.service.agente.InterpretadorComando.Comando;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;

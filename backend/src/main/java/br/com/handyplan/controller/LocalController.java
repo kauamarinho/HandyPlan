@@ -3,7 +3,7 @@ package br.com.handyplan.controller;
 import br.com.handyplan.dto.LocalRequest;
 import br.com.handyplan.dto.LocalResponse;
 import br.com.handyplan.service.LocalService;
-import br.com.handyplan.service.UsuarioAtual;
+import br.com.handyplan.security.UsuarioAtual;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
