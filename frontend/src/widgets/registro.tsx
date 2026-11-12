@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type ReactNode } from 'react'
-import { CodeXml, TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FileText, FolderTree, Hand, List, ListChecks, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
+import { BookUser, CodeXml, TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FolderTree, Hand, List, ListChecks, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
 import { Calendario } from './Calendario'
 import { Semana } from './Semana'
 import { TarefasDiarias } from './TarefasDiarias'
@@ -12,14 +12,12 @@ import { Arquivos, Lista, Topicos } from './Blocos'
 import { Formulario } from './Formulario'
 import { DespesasFixas } from './DespesasFixas'
 import { Timer } from './Timer'
-import { Contato } from './Contato'
+import { Contato, ListaContatos } from './Contato'
 import { Codigo } from './Codigo'
 import { Despesas, FinCategorias, FinFluxo, FinLancamentos, FinResumo } from './Financas'
 import type { TipoWidget } from '../stores/guiasStore'
 
-// O editor de anotações é a parte mais pesada do app: só carrega quando a guia abre.
-const Notas = lazy(() => import('./Notas').then((m) => ({ default: m.Notas })))
-// O chat traz o Handy em WebGL: também só carrega quando aparece.
+// O chat traz o Handy em WebGL: só carrega quando aparece.
 const HandyChat = lazy(() => import('./HandyChat').then((m) => ({ default: m.HandyChat })))
 
 export type CategoriaWidget = 'agenda' | 'tarefas' | 'analise' | 'conteudo' | 'programacao' | 'financas' | 'ia'
@@ -56,7 +54,6 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   diasAtivos: { titulo: 'Atividades por período', icone: <CalendarDays />, descricao: 'Atividades por dia da semana, por semana ou por mês', categoria: 'analise', w: 6, h: 6, Componente: DiasMaisAtivos },
   handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o agente de planejamento, em 3D', categoria: 'ia', w: 6, h: 10, Componente: HandyChat },
   eventos: { titulo: 'Eventos', icone: <CalendarClock />, descricao: 'Compromissos de hoje e os próximos', categoria: 'agenda', w: 4, h: 6, Componente: Eventos },
-  notas: { titulo: 'Anotações', icone: <FileText />, descricao: 'Páginas de notas em blocos, estilo Notion', categoria: 'conteudo', w: 8, h: 8, Componente: Notas },
   texto: { titulo: 'Texto', icone: <Type />, descricao: 'Texto livre com várias fontes, tamanhos e cores', categoria: 'conteudo', w: 4, h: 4, Componente: Texto },
   imagem: { titulo: 'Imagem', icone: <ImageIcon />, descricao: 'Uma imagem sua, salva no navegador', categoria: 'conteudo', w: 6, h: 6, Componente: Imagem },
   arquivos: { titulo: 'Arquivos', icone: <Paperclip />, descricao: 'Envie e guarde arquivos, com download', categoria: 'conteudo', w: 4, h: 6, Componente: Arquivos },
@@ -71,7 +68,8 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   tarefasSituacao: { titulo: 'Concluídas e pendentes', icone: <CircleCheckBig />, descricao: 'Quanto do dia, da semana ou do mês já foi feito', categoria: 'analise', w: 6, h: 6, Componente: TarefasSituacao },
   despesasFixas: { titulo: 'Despesas fixas', icone: <CalendarClock />, descricao: 'Contas mensais e quanto falta para cada vencimento', categoria: 'financas', w: 5, h: 6, Componente: DespesasFixas },
   timer: { titulo: 'Timer', icone: <TimerIcon />, descricao: 'Contagem da próxima tarefa, com uma barra que enche', categoria: 'tarefas', w: 5, h: 2, Componente: Timer },
-  contato: { titulo: 'Contato', icone: <Contact />, descricao: 'Foto, nome, apelido e telefone de uma pessoa', categoria: 'conteudo', w: 3, h: 6, Componente: Contato },
+  contato: { titulo: 'Contato', icone: <Contact />, descricao: 'Foto, nome, apelido e telefone de uma pessoa; recolhe para só a foto e o nome', categoria: 'conteudo', w: 3, h: 6, Componente: Contato },
+  contatos: { titulo: 'Lista de contatos', icone: <BookUser />, descricao: 'Várias pessoas, uma por linha; a seta abre o apelido e o telefone', categoria: 'conteudo', w: 4, h: 6, Componente: ListaContatos },
   tarefas: { titulo: 'Todas as tarefas', icone: <ListChecks />, descricao: 'Lista completa com filtro de status', categoria: 'tarefas', w: 6, h: 6, Componente: ListaTarefas },
   codigo: { titulo: 'Código', icone: <CodeXml />, descricao: 'Uma área no estilo de uma IDE para colar, escrever e guardar código', categoria: 'programacao', w: 7, h: 8, Componente: Codigo },
 }

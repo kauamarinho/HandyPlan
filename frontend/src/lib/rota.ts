@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react'
  * Telas do app. "painel" é a guia aberta (com os widgets); "handy" é a conversa em tela cheia;
  * as outras são páginas de leitura. "componentes" e "graficos" levam um parâmetro (#/componentes/calendario).
  */
-export type NomeRota = 'painel' | 'inicio' | 'primeiros-passos' | 'novidades' | 'roadmap' | 'handy' | 'cores' | 'aparencia' | 'componentes' | 'graficos'
+export type NomeRota = 'painel' | 'inicio' | 'primeiros-passos' | 'novidades' | 'roadmap' | 'plugins' | 'handy' | 'cores' | 'aparencia' | 'componentes' | 'graficos'
 
 export interface Rota {
   nome: NomeRota
@@ -12,7 +12,7 @@ export interface Rota {
   param?: string
 }
 
-const NOMES: NomeRota[] = ['painel', 'inicio', 'primeiros-passos', 'novidades', 'roadmap', 'handy', 'cores', 'aparencia', 'componentes', 'graficos']
+const NOMES: NomeRota[] = ['painel', 'inicio', 'primeiros-passos', 'novidades', 'roadmap', 'plugins', 'handy', 'cores', 'aparencia', 'componentes', 'graficos']
 
 function ler(hash: string): Rota {
   const [nome, param] = hash.replace(/^#\/?/, '').split('/')

@@ -4,7 +4,7 @@ import { ATALHOS, ETAPAS, PASSOS, VERSOES, type TipoMudanca } from '../../lib/co
 import { useIdioma, useT } from '../../lib/i18n'
 import { PALETAS, SUPERFICIES } from '../../lib/aparencia'
 import { TIPOS_CATALOGO } from '../../lib/catalogo'
-import { MODELOS } from '../../stores/guiasStore'
+import { MODELOS_VISIVEIS } from '../../stores/guiasStore'
 
 // ---------- Primeiros passos ----------
 
@@ -19,7 +19,7 @@ export function PrimeirosPassos() {
       numeros={[
         { valor: PASSOS.length, rotulo: en ? 'steps' : 'passos' },
         { valor: TIPOS_CATALOGO.length, rotulo: en ? 'components' : 'componentes' },
-        { valor: Object.keys(MODELOS).length, rotulo: en ? 'templates' : 'modelos' },
+        { valor: MODELOS_VISIVEIS.length, rotulo: en ? 'templates' : 'modelos' },
       ]}
     >
       <Secao titulo={en ? 'Step by step' : 'Passo a passo'} resumo={en ? 'Six steps, in the order most people follow.' : 'Seis passos, na ordem em que a maioria das pessoas segue.'}>
@@ -149,7 +149,7 @@ export function Roadmap() {
 /** Números do Início (ficam aqui para o Início não precisar conhecer a aparência). */
 export const TOTAIS = {
   componentes: TIPOS_CATALOGO.length,
-  modelos: Object.keys(MODELOS).length,
+  modelos: MODELOS_VISIVEIS.length,
   paletas: Object.keys(PALETAS).length,
   fundos: Object.keys(SUPERFICIES).length,
 }

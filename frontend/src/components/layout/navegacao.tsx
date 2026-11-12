@@ -1,4 +1,4 @@
-import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Palette, SwatchBook, Zap, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Palette, Plug, SwatchBook, Zap, type LucideIcon } from 'lucide-react'
 import type { ChaveTexto } from '../../lib/i18n'
 import type { NomeRota, Rota } from '../../lib/rota'
 
@@ -17,6 +17,7 @@ export const PAGINAS: Link[] = [
   { rota: 'primeiros-passos', chave: 'primeirosPassos', Icone: Zap },
   { rota: 'novidades', chave: 'novidades', Icone: Megaphone },
   { rota: 'roadmap', chave: 'roadmap', Icone: Compass },
+  { rota: 'plugins', chave: 'plugins', Icone: Plug },
   { rota: 'handy', rotulo: 'Handy', Icone: Hand },
 ]
 

@@ -6,7 +6,7 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'notas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'contatos' | 'codigo'
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos'
 
 /**
@@ -33,6 +33,8 @@ export interface Guia {
   modelo: ModeloId
   /** Guia fixada: não pode ser excluída por engano */
   fixada?: boolean
+  /** Favorita: aparece também em "Favoritas", no topo da barra lateral */
+  favorita?: boolean
   /** A ordem é a pilha: o último fica por cima. */
   widgets: WidgetPos[]
 }
@@ -52,7 +54,7 @@ interface Celulas {
   opcoes?: Record<string, string>
 }
 
-export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widgets: Celulas[] }> = {
+export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widgets: Celulas[]; oculto?: boolean }> = {
   branco: { rotulo: 'Em branco', descricao: 'Comece do zero e adicione só o que quiser', widgets: [] },
   inicio: {
     rotulo: 'Início',
@@ -109,11 +111,8 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
       { tipo: 'tarefasSituacao', x: 6, y: 12, w: 6, h: 6, opcoes: { grafico: 'rosca' } },
     ],
   },
-  anotacoes: {
-    rotulo: 'Anotações',
-    descricao: 'Páginas de notas com blocos, estilo Notion',
-    widgets: [{ tipo: 'notas', x: 0, y: 0, w: 12, h: 12 }],
-  },
+  // O widget Anotações saiu do catálogo: o modelo fica só para as guias antigas que o citam, fora do "Nova guia"
+  anotacoes: { rotulo: 'Anotações', descricao: 'Modelo antigo', widgets: [], oculto: true },
   texto: {
     rotulo: 'Texto',
     descricao: 'Uma página de texto livre, com várias fontes, tamanhos e cores',
@@ -142,7 +141,7 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     descricao: 'Todos os widgets lado a lado, para comparar e padronizar o visual',
     // grade 4x3 (3 colunas de 4 células, 4 linhas de 3 células): os 10 widgets disponíveis
     widgets: (
-      ['calendario', 'programacao', 'tarefasDiarias', 'tarefasSituacao', 'atividades', 'diasAtivos', 'handy', 'eventos', 'notas', 'tarefas'] as TipoWidget[]
+      ['calendario', 'programacao', 'tarefasDiarias', 'tarefasSituacao', 'atividades', 'diasAtivos', 'handy', 'eventos', 'codigo', 'tarefas'] as TipoWidget[]
     ).map((tipo, i) => ({ tipo, x: (i % 3) * 4, y: Math.floor(i / 3) * 3, w: 4, h: 3 })),
   },
 }
@@ -158,6 +157,9 @@ export function unificarPeriodo(w: WidgetPos): WidgetPos {
   const novo = ANTIGOS[w.tipo]
   return novo ? { ...w, tipo: novo.tipo, opcoes: { ...w.opcoes, periodo: novo.periodo } } : w
 }
+
+/** Os modelos oferecidos em "Nova guia" (sem os que ficaram só para guias antigas). */
+export const MODELOS_VISIVEIS = (Object.keys(MODELOS) as ModeloId[]).filter((id) => !MODELOS[id].oculto)
 
 export const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
 
@@ -197,6 +199,14 @@ function espacoLivre(widgets: Geometria[], w: number, h: number, telas: number):
 
 export type Tema = 'claro' | 'escuro'
 
+export interface GuiaNaLixeira extends Guia {
+  /** ISO: quando foi excluída */
+  excluidaEm: string
+}
+
+export const DIAS_NA_LIXEIRA = 30
+const recentes = (l: GuiaNaLixeira[]) => l.filter((g) => Date.now() - Date.parse(g.excluidaEm) < DIAS_NA_LIXEIRA * 864e5)
+
 interface Estado {
   guias: Guia[]
   ativa: string
@@ -219,6 +229,12 @@ interface Estado {
   excluirGuia: (guiaId: string) => void
   /** Fixa ou solta a guia (fixada não é excluída) */
   alternarFixada: (guiaId: string) => void
+  alternarFavorita: (guiaId: string) => void
+  /** Guias excluídas, da mais recente para a mais antiga; saem sozinhas depois de DIAS_NA_LIXEIRA */
+  lixeira: GuiaNaLixeira[]
+  restaurarDaLixeira: (guiaId: string) => void
+  apagarDaLixeira: (guiaId: string) => void
+  esvaziarLixeira: () => void
   /** Nova ordem das guias (ids na ordem desejada) */
   reordenarGuias: (ids: string[]) => void
   /** Move uma guia uma posição para a esquerda (-1) ou direita (+1) */
@@ -292,20 +308,37 @@ export const useGuiasStore = create<Estado>()(
             return { guias }
           }),
         alternarFixada: (guiaId) => set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, fixada: !g.fixada } : g)) })),
+        alternarFavorita: (guiaId) => set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, favorita: !g.favorita } : g)) })),
+        // Excluir manda para a lixeira (com os widgets): dá para restaurar por DIAS_NA_LIXEIRA dias
         excluirGuia: (guiaId) =>
           set((s) => {
-            if (s.guias.length <= 1 || s.guias.find((g) => g.id === guiaId)?.fixada) return s
+            const alvo = s.guias.find((g) => g.id === guiaId)
+            if (!alvo || s.guias.length <= 1 || alvo.fixada) return s
             const restantes = s.guias.filter((g) => g.id !== guiaId)
-            return { guias: restantes, ativa: s.ativa === guiaId ? restantes[0].id : s.ativa }
+            return {
+              guias: restantes,
+              ativa: s.ativa === guiaId ? restantes[0].id : s.ativa,
+              lixeira: [{ ...alvo, excluidaEm: new Date().toISOString() }, ...recentes(s.lixeira)],
+            }
           }),
+        lixeira: [],
+        restaurarDaLixeira: (guiaId) =>
+          set((s) => {
+            const alvo = s.lixeira.find((g) => g.id === guiaId)
+            if (!alvo) return s
+            const { excluidaEm: _, ...guia } = alvo
+            return { guias: [...s.guias, guia], ativa: guia.id, lixeira: recentes(s.lixeira.filter((g) => g.id !== guiaId)) }
+          }),
+        apagarDaLixeira: (guiaId) => set((s) => ({ lixeira: recentes(s.lixeira.filter((g) => g.id !== guiaId)) })),
+        esvaziarLixeira: () => set({ lixeira: [] }),
       }
     },
     {
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 8,
-      partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema }),
+      version: 9,
+      partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema, lixeira: recentes(s.lixeira) }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
         const p = persistido as { guias: Guia[]; ativa: string; tema: Tema }
@@ -353,6 +386,10 @@ export const useGuiasStore = create<Estado>()(
           // v8: dia, semana e mês viram uma escolha dentro do mesmo widget. Os antigos viram o unificado já no período
           // que mostravam (mesmo id, então a escolha de gráfico de cada um continua valendo).
           p.guias = p.guias.map((g) => ({ ...g, widgets: g.widgets.map(unificarPeriodo) }))
+        }
+        if (versao < 9) {
+          // v9: o widget Anotações sai das guias (as páginas continuam guardadas no store das anotações)
+          p.guias = p.guias.map((g) => ({ ...g, widgets: g.widgets.filter((w) => (w.tipo as string) !== 'notas') }))
         }
         return p
       },

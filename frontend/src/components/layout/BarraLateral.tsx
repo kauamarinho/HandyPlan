@@ -1,7 +1,8 @@
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, Plus, Star } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
 import { AbasGuias } from './AbasGuias'
+import { Lixeira } from './Lixeira'
 import { BotaoBusca, FUNDAMENTOS, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
 import { useCatalogo } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
@@ -37,6 +38,7 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
   const catalogo = useCatalogo()
   const { guias, ativa } = useGuiasStore()
   const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
+  const favoritas = guias.filter((g) => g.favorita)
 
   function ir(nome: NomeRota, param?: string) {
     irPara(nome, param)
@@ -151,11 +153,38 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
           </>
         ) : (
           <>
+            {favoritas.length > 0 && (
+              <Grupo titulo="Favoritas">
+                <ul className="flex flex-col gap-0.5">
+                  {favoritas.map((g) => {
+                    const atual = rota.nome === 'painel' && g.id === ativaId
+                    return (
+                      <li key={g.id}>
+                        <button
+                          type="button"
+                          aria-current={atual ? 'page' : undefined}
+                          onClick={() => {
+                            useGuiasStore.getState().definirAtiva(g.id)
+                            ir('painel')
+                          }}
+                          className={`${item} h-10 gap-3 px-[13px] text-sm font-medium ${atual ? ativo : inativo}`}
+                        >
+                          <Star aria-hidden className="size-[18px] shrink-0 fill-amber-400 text-amber-400" />
+                          <span className="min-w-0 flex-1 truncate text-left">{g.nome}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Grupo>
+            )}
+
             <Grupo titulo={t('guias')}>
               <AbasGuias vertical destacar={rota.nome === 'painel'} aoEscolher={() => ir('painel')} />
               <button type="button" onClick={aoNovaGuia} className={`${item} mt-0.5 h-10 gap-3 px-[13px] text-sm font-medium ${inativo}`}>
                 <Plus aria-hidden className="size-[18px] shrink-0" /> {t('novaGuia')}
               </button>
+              <Lixeira classeItem={item} classeInativo={inativo} />
             </Grupo>
 
             <Grupo titulo={t('fundamentos')}>

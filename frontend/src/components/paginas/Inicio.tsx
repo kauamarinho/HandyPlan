@@ -1,4 +1,6 @@
-import { ArrowRight, ArrowUpRight, Zap } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarCheck, CalendarSearch, Mic, Sparkles, Zap } from 'lucide-react'
+import { HandyFlat } from '../HandyFlat'
+import { useContagem } from '../../lib/animacao'
 import { CARTAO, useData } from './Base'
 import { CartaoComponente } from './Componente'
 import { PlantaGuia } from './Miniatura'
@@ -9,7 +11,83 @@ import { useIdioma, useT } from '../../lib/i18n'
 import { irPara } from '../../lib/rota'
 import { useGuiasStore, type Guia } from '../../stores/guiasStore'
 
-/** Início: apresentação, última versão, números, as guias da pessoa e o retrato de cada componente. */
+function Numero({ valor, rotulo, ordem }: { valor: number; rotulo: string; ordem: number }) {
+  const contado = useContagem(valor, 900)
+  return (
+    <div
+      className="numero-sobe flex flex-col-reverse py-4 md:border-l md:border-slate-200 md:px-6 md:py-6 md:first:border-l-0 md:first:pl-0"
+      style={{ animationDelay: `${120 + ordem * 90}ms` }}
+    >
+      <dt className="mt-1 text-sm text-slate-500">{rotulo}</dt>
+      <dd className="font-serif text-[2rem] leading-[2.375rem] tabular-nums text-slate-900">{Math.round(contado)}</dd>
+    </div>
+  )
+}
+
+/** O que o Handy faz, para quem chega: só explicação, com o mascote animado (sem o chat aqui). */
+function ApresentacaoHandy({ en }: { en: boolean }) {
+  const recursos = en
+    ? [
+        { Icone: Mic, titulo: 'Talk, don’t type', texto: 'Tap the microphone and say what you need. Handy listens and writes it down.' },
+        { Icone: Sparkles, titulo: 'He fills it in for you', texto: 'Title, day, time and duration: you say it in your own words and Handy creates the task.' },
+        { Icone: CalendarCheck, titulo: 'Marks and moves tasks', texto: '“Mark the gym as done”, “move the meeting to Friday”. The schedule updates on its own.' },
+        { Icone: CalendarSearch, titulo: 'Ask about your schedule', texto: '“Am I busy Thursday afternoon?” He checks your real tasks before answering.' },
+      ]
+    : [
+        { Icone: Mic, titulo: 'Fale, sem digitar', texto: 'Toque no microfone e diga o que precisa. O Handy escuta e anota.' },
+        { Icone: Sparkles, titulo: 'Ele preenche tudo para você', texto: 'Título, dia, hora e duração: você fala do seu jeito e o Handy cria a tarefa.' },
+        { Icone: CalendarCheck, titulo: 'Marca e remarca tarefas', texto: '“Marca a academia como feita”, “passa a reunião para sexta”. A agenda se atualiza sozinha.' },
+        { Icone: CalendarSearch, titulo: 'Pergunte da sua agenda', texto: '“Tenho algo ocupado quinta à tarde?” Ele olha as suas tarefas de verdade antes de responder.' },
+      ]
+  const falas = en
+    ? ['Organize my week', 'Dentist Thursday at 3pm', 'What do I have tomorrow?']
+    : ['Organize a minha semana', 'Dentista quinta às 15h', 'O que eu tenho amanhã?']
+
+  return (
+    <section className="mt-24 grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
+      <div className="relative flex aspect-[5/4] max-w-full items-center justify-center overflow-hidden rounded-[28px] bg-brand-600">
+        <HandyFlat estado="feliz" className="h-[62%]" />
+        {/* Balões com o que dá para pedir, como numa conversa */}
+        <ul aria-hidden className="absolute inset-x-5 bottom-5 flex flex-wrap justify-center gap-2">
+          {falas.map((f, i) => (
+            <li key={f} className="numero-sobe rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-medium text-slate-800 shadow-sm" style={{ animationDelay: `${400 + i * 160}ms` }}>
+              “{f}”
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <p className="text-[13px] font-medium text-slate-500">{en ? 'Meet Handy' : 'Conheça o Handy'}</p>
+        <h2 className="mt-1.5 font-serif text-[2rem] leading-[2.375rem] text-slate-900">
+          {en ? 'This is Handy, your AI agent' : 'Este é o Handy, o seu agente de IA'}
+        </h2>
+        <p className="mt-3 max-w-[54ch] text-slate-600">
+          {en
+            ? 'A helping hand for your day to day. You talk, by voice or by text, and he takes care of the schedule.'
+            : 'Uma mãozinha para o dia a dia. Você conversa, por voz ou por texto, e ele cuida da agenda.'}
+        </p>
+        <ul className="mt-7 grid gap-5 sm:grid-cols-2">
+          {recursos.map(({ Icone, titulo, texto }) => (
+            <li key={titulo} className="flex gap-3">
+              <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-600/10 text-brand-600">
+                <Icone className="size-[18px]" />
+              </span>
+              <span>
+                <span className="block font-semibold text-slate-900">{titulo}</span>
+                <span className="mt-0.5 block text-sm leading-6 text-slate-600">{texto}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="btn-primary mt-8 h-11" onClick={() => irPara('handy')}>
+          <Mic aria-hidden className="size-4" /> {en ? 'Talk to Handy' : 'Conversar com o Handy'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** Início: apresentação, última versão, números, o Handy, as guias da pessoa e o retrato de cada componente. */
 export function Inicio() {
   const t = useT()
   const idioma = useIdioma()
@@ -84,14 +162,14 @@ export function Inicio() {
         </button>
       </section>
 
+      {/* Ao abrir a aba, cada número sobe e conta até o valor, um logo após o outro */}
       <dl className="grid grid-cols-2 border-y border-slate-200 md:grid-cols-5">
-        {numeros.map((n) => (
-          <div key={n.rotulo} className="flex flex-col-reverse py-4 md:border-l md:border-slate-200 md:px-6 md:py-6 md:first:border-l-0 md:first:pl-0">
-            <dt className="mt-1 text-sm text-slate-500">{n.rotulo}</dt>
-            <dd className="font-serif text-[2rem] leading-[2.375rem] tabular-nums text-slate-900">{n.valor}</dd>
-          </div>
+        {numeros.map((n, i) => (
+          <Numero key={n.rotulo} valor={n.valor} rotulo={n.rotulo} ordem={i} />
         ))}
       </dl>
+
+      <ApresentacaoHandy en={en} />
 
       <section className="mt-24">
         <p className="text-[13px] font-medium text-slate-500">{t('guias')}</p>

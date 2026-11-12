@@ -11,6 +11,7 @@ import { PaginaAparencia, PaginaCores } from '../paginas/Fundamentos'
 import { PaginaGraficos } from '../paginas/Graficos'
 import { Inicio } from '../paginas/Inicio'
 import { Novidades, PrimeirosPassos, Roadmap } from '../paginas/Paginas'
+import { PaginaPlugins } from '../paginas/PaginaPlugins'
 import { AbasGuias } from './AbasGuias'
 import { AlertasDoDia } from './AlertasDoDia'
 import { BarraLateral } from './BarraLateral'
@@ -28,7 +29,7 @@ import { TIPOS_CATALOGO, useCatalogo, useNomesWidgets } from '../../lib/catalogo
 import { useT } from '../../lib/i18n'
 import { irPara, useRota } from '../../lib/rota'
 import { useMidia } from '../../lib/useCelular'
-import { MODELOS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
+import { MODELOS, MODELOS_VISIVEIS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
 import { useUiStore } from '../../stores/uiStore'
 import { WIDGETS } from '../../widgets/registro'
 
@@ -400,6 +401,7 @@ export function AppLayout() {
             {rota.nome === 'primeiros-passos' && <PrimeirosPassos />}
             {rota.nome === 'novidades' && <Novidades />}
             {rota.nome === 'roadmap' && <Roadmap />}
+            {rota.nome === 'plugins' && <PaginaPlugins />}
             {rota.nome === 'componentes' && <PaginaComponentes tipo={rota.param} />}
             {rota.nome === 'graficos' && <PaginaGraficos secao={rota.param} />}
             {rota.nome === 'cores' && <PaginaCores />}
@@ -460,7 +462,7 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
         <div>
           <span className="label">Começar com</span>
           <ul className="space-y-2">
-            {(Object.keys(MODELOS) as ModeloId[]).map((id) => (
+            {MODELOS_VISIVEIS.map((id) => (
               <li key={id}>
                 <button
                   type="button"

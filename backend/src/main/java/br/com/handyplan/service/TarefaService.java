@@ -13,6 +13,7 @@ import br.com.handyplan.exception.RequisicaoInvalidaException;
 import br.com.handyplan.repository.LocalRepository;
 import br.com.handyplan.repository.TarefaRepository;
 import br.com.handyplan.repository.UsuarioRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,11 +38,13 @@ public class TarefaService {
     private final TarefaRepository tarefas;
     private final LocalRepository locais;
     private final UsuarioRepository usuarios;
+    private final ApplicationEventPublisher eventos;
 
-    public TarefaService(TarefaRepository tarefas, LocalRepository locais, UsuarioRepository usuarios) {
+    public TarefaService(TarefaRepository tarefas, LocalRepository locais, UsuarioRepository usuarios, ApplicationEventPublisher eventos) {
         this.tarefas = tarefas;
         this.locais = locais;
         this.usuarios = usuarios;
+        this.eventos = eventos;
     }
 
     /** Lista as tarefas do intervalo [de, ate] (datas no fuso do usuário), expandindo recorrências. */
@@ -68,7 +71,10 @@ public class TarefaService {
         Tarefa t = new Tarefa();
         t.setUsuario(usuarios.getReferenceById(usuarioId));
         preencher(t, usuarioId, req);
-        return resposta(tarefas.save(t), usuarioId);
+        Tarefa salva = tarefas.save(t);
+        // Os plugins (ex.: Google Agenda) recebem a tarefa só depois do commit
+        eventos.publishEvent(new TarefaCriada(usuarioId, salva.getId()));
+        return resposta(salva, usuarioId);
     }
 
     public TarefaResponse atualizar(Long usuarioId, Long id, TarefaRequest req) {

@@ -1,12 +1,15 @@
 package br.com.handyplan.config;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
-/** Só habilita agendamento quando handyplan.alertas.scheduler.ativo=true. */
+/**
+ * Tarefas agendadas (resumo diário, bot do Telegram; os alertas têm a própria chave
+ * handyplan.alertas.scheduler.ativo) e tarefas em segundo plano (envio ao Google Agenda).
+ */
 @Configuration
 @EnableScheduling
-@ConditionalOnProperty(name = "handyplan.alertas.scheduler.ativo", havingValue = "true")
+@EnableAsync
 public class SchedulingConfig {
 }

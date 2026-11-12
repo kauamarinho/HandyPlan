@@ -10,7 +10,7 @@ describe('migração das guias', () => {
     const antigas: Guia[] = [
       guia('Início', 'inicio', [w('calendario', 0, 0, 0.33, 0.5)]),
       guia('Planejamento', 'planejamento', [w('programacao', 0, 0, 1, 0.5)]),
-      guia('Anotações', 'anotacoes', [w('notas', 0, 0, 1, 1)]),
+      guia('Anotações', 'anotacoes', [w('notas' as TipoWidget, 0, 0, 1, 1)]),
       guia('Handy', 'handy', [w('atividades', 0, 0, 0.5, 0.5), w('diasAtivos', 0, 0.5, 0.5, 0.5), w('handy', 0.5, 0, 0.5, 1)]),
       guia('Catálogo', 'catalogo', [w('calendario', 0, 0, 0.33, 0.25)]),
       guia('Listas', 'listas', [w('tarefasDiarias', 0, 0, 0.33, 1)]),

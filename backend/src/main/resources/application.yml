@@ -28,8 +28,37 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  # O long polling do Telegram segura uma thread por até 25 s: com uma só, o resumo diário esperaria
+  task:
+    scheduling:
+      pool:
+        size: 3
+  # Plugin de e-mail: o SMTP vem de SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME e SPRING_MAIL_PASSWORD
+  # (ex.: smtp.gmail.com, 587, a conta e uma senha de app). Sem SPRING_MAIL_HOST o plugin fica "falta configurar".
+  mail:
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
 
 handyplan:
+  # Plugins de comunicação. Cada um só liga com as próprias credenciais; sem elas, o menu mostra o que falta.
+  integracoes:
+    # Para onde o navegador volta depois de conectar o Google (o front: em produção, a própria URL do site)
+    app-url: ${APP_URL:http://localhost:5173}
+    email:
+      remetente: ${MAIL_REMETENTE:${spring.mail.username:}}
+    telegram:
+      token: ${TELEGRAM_BOT_TOKEN:}        # do @BotFather
+      bot: ${TELEGRAM_BOT_NOME:}           # o @usuario do bot, sem o @
+    google:
+      cliente-id: ${GOOGLE_CLIENT_ID:}
+      segredo: ${GOOGLE_CLIENT_SECRET:}
+      retorno: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/integracoes/google/retorno}
+    resumo:
+      cron: ${RESUMO_CRON:0 0 7 * * *}     # resumo do dia por e-mail e Telegram
+      fuso: ${RESUMO_FUSO:America/Sao_Paulo}
   limites:
     ativo: ${LIMITES_ATIVOS:true}    # login/cadastro 20 e visitante 30 por IP a cada 15 min; Handy 30 por hora por usuário
   cors:

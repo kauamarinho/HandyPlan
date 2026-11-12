@@ -72,6 +72,41 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '0.3.5',
+    data: '2026-11-12',
+    titulo: { pt: 'Guias favoritas e lixeira', en: 'Favorite tabs and trash' },
+    resumo: {
+      pt: 'Guias ganham estrela de favorita e uma lixeira, os contatos recolhem e viram lista, e o Início apresenta o Handy.',
+      en: 'Tabs get a favorite star and a trash, contacts fold down and come as a list, and Home introduces Handy.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Favoritar guias: as favoritas aparecem no topo da barra lateral', en: 'Favorite tabs: favorites show up at the top of the sidebar' } },
+      { tipo: 'novo', texto: { pt: 'Lixeira das guias, abaixo de “Nova guia”: restaure ou apague de vez; some sozinha em 30 dias', en: 'Tab trash, under “New tab”: restore or delete for good; empties itself after 30 days' } },
+      { tipo: 'novo', texto: { pt: 'Lista de contatos: uma pessoa por linha, e a seta abre o apelido e o telefone', en: 'Contact list: one person per row, and the arrow opens nickname and phone' } },
+      { tipo: 'melhoria', texto: { pt: 'O Contato recolhe para só a foto e o nome', en: 'The Contact card folds down to just photo and name' } },
+      { tipo: 'melhoria', texto: { pt: 'Início com a apresentação do Handy e números que sobem ao abrir', en: 'Home introduces Handy, with numbers that rise when it opens' } },
+      { tipo: 'melhoria', texto: { pt: '“Peça ao Handy” com a fonte do app, em vez de fonte de código', en: '“Ask Handy” in the app’s font instead of a code font' } },
+      { tipo: 'melhoria', texto: { pt: 'O widget Anotações saiu do catálogo (as páginas escritas continuam guardadas)', en: 'The Notes widget left the catalog (written pages are still kept)' } },
+    ],
+  },
+  {
+    versao: '0.3.4',
+    data: '2026-11-12',
+    titulo: { pt: 'Plugins conectados', en: 'Connected plugins' },
+    resumo: {
+      pt: 'Google Agenda, Telegram e e-mail passam a funcionar de verdade, e o widget Código ganha o visual do IntelliJ ou do VS Code.',
+      en: 'Google Calendar, Telegram and e-mail now really work, and the Code widget gets the IntelliJ or VS Code look.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Telegram: mande “dentista quinta às 15h” ao bot do Handy e a tarefa entra na agenda; /hoje mostra o dia', en: 'Telegram: send “dentist Thursday 3pm” to the Handy bot and the task lands in your schedule; /hoje shows your day' } },
+      { tipo: 'novo', texto: { pt: 'Google Agenda: cada tarefa nova vira um evento azul na sua agenda, com a repetição semanal', en: 'Google Calendar: every new task becomes a blue event in your calendar, with the weekly repeat' } },
+      { tipo: 'novo', texto: { pt: 'E-mail e Telegram: o resumo do dia chega toda manhã às 7h, com a cara do Handy', en: 'E-mail and Telegram: the day’s summary arrives every morning at 7am, in Handy’s look' } },
+      { tipo: 'novo', texto: { pt: 'Widget Código no estilo do IntelliJ ou do VS Code, escuro ou claro', en: 'Code widget in IntelliJ or VS Code style, dark or light' } },
+      { tipo: 'novo', texto: { pt: 'Página Plugins, na barra lateral: conectar, testar e desconectar cada plugin, com o passo a passo', en: 'Plugins page, in the sidebar: connect, test and disconnect each plugin, step by step' } },
+      { tipo: 'melhoria', texto: { pt: 'O ícone de plugins ao lado do perfil ficou só com as chaves de ligar e desligar, com os ícones do Google Agenda e do Telegram', en: 'The plugins icon next to your profile now only has on/off switches, with the Google Calendar and Telegram icons' } },
+    ],
+  },
+  {
     versao: '0.3.3',
     data: '2026-11-12',
     titulo: { pt: 'Dia, semana e mês num widget só', en: 'Day, week and month in one widget' },
@@ -238,23 +273,23 @@ export const ETAPAS: Etapa[] = [
   {
     versao: '0.5',
     estado: 'planejado',
-    titulo: { pt: 'Plugins de comunicação', en: 'Communication plugins' },
+    titulo: { pt: 'Plugins, parte 2', en: 'Plugins, part 2' },
     resumo: {
-      pt: 'Conversar com o Handy e receber a agenda por onde você já está. Cada plugin se ativa, desativa e configura no ícone ao lado do perfil.',
-      en: 'Talk to Handy and get your schedule where you already are. Each plugin is turned on, off and set up from the icon next to your profile.',
+      pt: 'Google Agenda, Telegram e e-mail já funcionam (0.3.4). O próximo passo é a conversa ir nos dois sentidos.',
+      en: 'Google Calendar, Telegram and e-mail already work (0.3.4). Next, the conversation goes both ways.',
     },
     itens: [
       {
-        nome: { pt: 'Google Agenda', en: 'Google Calendar' },
-        texto: { pt: 'Entrar com a conta Google e levar as tarefas para o Google Agenda, e os eventos de lá para o Handy.', en: 'Sign in with Google and send tasks to Google Calendar, and its events to Handy.' },
+        nome: { pt: 'Editar e excluir no Google Agenda', en: 'Edit and delete in Google Calendar' },
+        texto: { pt: 'Hoje só a tarefa nova vai para o Google; mudar ou apagar no Handy também vai mudar o evento.', en: 'Today only new tasks go to Google; changing or deleting in Handy will update the event too.' },
       },
       {
-        nome: { pt: 'Telegram', en: 'Telegram' },
-        texto: { pt: 'Mandar uma mensagem ao Handy no Telegram, como “dentista quinta às 15h”, e a tarefa entra na agenda e no Google Agenda.', en: 'Message Handy on Telegram, like “dentist Thursday at 3pm”, and the task lands in your schedule and in Google Calendar.' },
+        nome: { pt: 'Eventos do Google no Handy', en: 'Google events in Handy' },
+        texto: { pt: 'Os compromissos que você marca direto no Google Agenda aparecendo no calendário do Handy.', en: 'Appointments you add straight in Google Calendar showing up in Handy’s calendar.' },
       },
       {
-        nome: { pt: 'E-mail', en: 'E-mail' },
-        texto: { pt: 'Receber o resumo do dia e os lembretes por e-mail.', en: 'Get the day’s summary and reminders by e-mail.' },
+        nome: { pt: 'Resumo no seu fuso e lembretes', en: 'Summary in your time zone and reminders' },
+        texto: { pt: 'O resumo às 7h do seu fuso horário e um aviso pelo Telegram antes de cada tarefa.', en: 'The summary at 7am in your own time zone and a Telegram heads-up before each task.' },
       },
     ],
   },

@@ -31,7 +31,10 @@ public class LimiteDeRequisicoes extends OncePerRequestFilter {
     public static final List<Regra> PADRAO = List.of(
             new Regra("login", List.of("/api/auth/entrar", "/api/auth/cadastro"), 20, Duration.ofMinutes(15), false),
             new Regra("visitante", List.of("/api/auth/visitante"), 30, Duration.ofMinutes(15), false),
-            new Regra("agente", List.of("/api/agente/mensagem"), 30, Duration.ofHours(1), true));
+            new Regra("agente", List.of("/api/agente/mensagem"), 30, Duration.ofHours(1), true),
+            // Testes dos plugins mandam e-mail e mensagens para fora: sem limite, virariam disparador de spam
+            new Regra("plugins", List.of("/api/integracoes/email/teste", "/api/integracoes/telegram/teste", "/api/integracoes/google/teste"),
+                    10, Duration.ofHours(1), true));
 
     private static final int LIMPAR_ACIMA_DE = 10_000;
 

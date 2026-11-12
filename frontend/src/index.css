@@ -968,3 +968,19 @@ body {
     transition: none;
   }
 }
+
+/* Início: os números (e os balões do Handy) sobem ao abrir a aba, um logo após o outro */
+@keyframes numero-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.numero-sobe {
+  animation: numero-sobe 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .numero-sobe {
+    animation: none;
+  }
+}

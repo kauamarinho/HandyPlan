@@ -89,7 +89,11 @@ export function Secao({ id, titulo, resumo, children }: { id?: string; titulo: s
 export const CARTAO = 'rounded-[20px] border border-slate-200 bg-white'
 
 /** Bloco de texto para copiar (um pedido pronto para o Handy, um valor de cor…): o botão copia só o conteúdo. */
-export function BlocoCopiar({ texto, className = '' }: { texto: string; className?: string }) {
+/**
+ * Bloco com botão de copiar. "codigo" (padrão) usa fonte mono, para valores como cores;
+ * "pedido" usa a fonte do app, como uma fala para o Handy.
+ */
+export function BlocoCopiar({ texto, className = '', estilo = 'codigo' }: { texto: string; className?: string; estilo?: 'codigo' | 'pedido' }) {
   const [copiado, setCopiado] = useState(false)
   async function copiar() {
     try {
@@ -101,8 +105,14 @@ export function BlocoCopiar({ texto, className = '' }: { texto: string; classNam
     }
   }
   return (
-    <div className={`flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-900/[0.04] py-3 pl-4 pr-2.5 ${className}`}>
-      <code className="min-w-0 flex-1 whitespace-pre-wrap break-words pt-0.5 font-mono text-[13px] leading-6 text-slate-800">{texto}</code>
+    <div
+      className={`flex items-start gap-3 rounded-2xl border border-slate-200 py-3 pl-4 pr-2.5 ${estilo === 'pedido' ? 'bg-[var(--color-white)]' : 'bg-slate-900/[0.04]'} ${className}`}
+    >
+      {estilo === 'pedido' ? (
+        <p className="min-w-0 flex-1 break-words pt-0.5 text-[15px] leading-6 text-slate-800">“{texto}”</p>
+      ) : (
+        <code className="min-w-0 flex-1 whitespace-pre-wrap break-words pt-0.5 font-mono text-[13px] leading-6 text-slate-800">{texto}</code>
+      )}
       <button
         type="button"
         onClick={copiar}

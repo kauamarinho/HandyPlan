@@ -48,3 +48,44 @@ describe('guia com mais de uma tela', () => {
     expect(telasDe(fin)).toBe(2)
   })
 })
+
+describe('lixeira e favoritas', () => {
+  beforeEach(() => {
+    useGuiasStore.setState(useGuiasStore.getInitialState(), true)
+    useGuiasStore.getState().criarGuia('Estudos', 'branco')
+  })
+  const estudos = () => useGuiasStore.getState().guias.find((g) => g.nome === 'Estudos')
+
+  it('excluir manda para a lixeira com os widgets, e restaurar traz de volta', () => {
+    const s = useGuiasStore.getState()
+    s.adicionarWidget(estudos()!.id, 'lista', 4, 4)
+    const id = estudos()!.id
+    s.excluirGuia(id)
+    expect(estudos()).toBeUndefined()
+    expect(useGuiasStore.getState().lixeira.map((g) => g.nome)).toEqual(['Estudos'])
+
+    useGuiasStore.getState().restaurarDaLixeira(id)
+    expect(estudos()?.widgets).toHaveLength(1)
+    expect(useGuiasStore.getState().lixeira).toHaveLength(0)
+  })
+
+  it('guia fixada não vai para a lixeira; apagar de vez some da lixeira', () => {
+    const s = useGuiasStore.getState()
+    const id = estudos()!.id
+    s.alternarFixada(id)
+    s.excluirGuia(id)
+    expect(estudos()).toBeDefined()
+    useGuiasStore.getState().alternarFixada(id)
+    useGuiasStore.getState().excluirGuia(id)
+    useGuiasStore.getState().apagarDaLixeira(id)
+    expect(useGuiasStore.getState().lixeira).toHaveLength(0)
+  })
+
+  it('favoritar marca e desmarca a guia', () => {
+    const id = estudos()!.id
+    useGuiasStore.getState().alternarFavorita(id)
+    expect(estudos()?.favorita).toBe(true)
+    useGuiasStore.getState().alternarFavorita(id)
+    expect(estudos()?.favorita).toBe(false)
+  })
+})

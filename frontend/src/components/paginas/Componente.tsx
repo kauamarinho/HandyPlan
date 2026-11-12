@@ -210,7 +210,7 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
             >
               <div className="grid gap-2.5 md:grid-cols-2">
                 {guia.pedidos.map((p) => (
-                  <BlocoCopiar key={p} texto={p} />
+                  <BlocoCopiar key={p} texto={p} estilo="pedido" />
                 ))}
               </div>
               <button type="button" className="btn-secondary mt-4 h-10 bg-transparent" onClick={() => irPara('handy')}>

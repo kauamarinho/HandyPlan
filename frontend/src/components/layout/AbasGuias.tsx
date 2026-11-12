@@ -1,4 +1,4 @@
-import { Pin, X } from 'lucide-react'
+import { Pin, Star, X } from 'lucide-react'
 import { Reorder } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
@@ -113,6 +113,21 @@ export function AbasGuias({
               </button>
             )}
 
+            {/* Favoritar: a estrela fica à vista quando a guia é favorita, e ela aparece em "Favoritas" */}
+            {!pedindo && !renomeando && (
+              <button
+                key="favoritar"
+                type="button"
+                aria-label={g.favorita ? `Tirar a guia ${g.nome} das favoritas` : `Favoritar a guia ${g.nome}`}
+                aria-pressed={!!g.favorita}
+                title={g.favorita ? 'Favorita. Clique para tirar' : 'Favoritar guia'}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={() => useGuiasStore.getState().alternarFavorita(g.id)}
+                className={`mr-0.5 size-5 items-center justify-center rounded text-xs hover:bg-slate-200 focus-visible:flex ${g.favorita ? 'flex text-amber-500' : 'hidden text-slate-500 hover:text-slate-900 group-hover:flex'}`}
+              >
+                <Star aria-hidden className={`size-3.5 ${g.favorita ? 'fill-current' : ''}`} />
+              </button>
+            )}
             {/* Fixar: a guia fixada mostra o alfinete sempre e não pode ser excluída */}
             {!pedindo && !renomeando && (
               <button
@@ -140,10 +155,10 @@ export function AbasGuias({
                   }}
                   onBlur={() => setConfirmando(null)}
                   onKeyDown={(e) => e.key === 'Escape' && setConfirmando(null)}
-                  aria-label={`Confirmar exclusão da guia ${g.nome}`}
+                  aria-label={`Mandar a guia ${g.nome} para a lixeira`}
                   className="surgir mr-1 rounded-md bg-red-600 px-2 py-0.5 text-xs font-semibold text-[#ffffff] shadow-sm transition hover:bg-red-700"
                 >
-                  Excluir?
+                  Lixeira?
                 </button>
               ) : (
                 <button

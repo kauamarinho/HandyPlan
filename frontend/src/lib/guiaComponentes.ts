@@ -28,7 +28,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'Ele não executa o código; para rodar, copie para a sua IDE ou terminal.',
     dica: 'Para sair do editor pelo teclado, aperte Esc e depois Tab (o Tab sozinho indenta).',
     pedidos: [],
-    combina: ['notas', 'topicos', 'timer'],
+    combina: ['texto', 'topicos', 'timer'],
   },
   calendario: {
     resumo: 'O seu tempo em seis visões: o mês com as tarefas escritas em cada dia, a semana, um dia só, o trimestre, o ano inteiro em miniaturas ou uma lista dos próximos dias.',
@@ -123,30 +123,17 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     combina: ['atividades', 'programacao'],
   },
   tarefasSituacao: {
-    resumo: 'Quanto da semana já foi feito: as tarefas concluídas, as pendentes e as canceladas, em um só gráfico.',
+    resumo: 'Quanto do dia, da semana ou do mês já foi feito: as tarefas concluídas, as pendentes e as canceladas, em um só gráfico.',
     comoFunciona: [
-      { titulo: 'Só esta semana', texto: 'Conta as tarefas de segunda a domingo da semana atual.' },
+      { titulo: 'Escolha o período', texto: 'O ícone no topo troca entre hoje, esta semana e este mês.' },
       { titulo: 'Leia as fatias', texto: 'Cada fatia é uma situação. O título mostra quantas já foram feitas, como “3 de 8”.' },
       { titulo: 'Troque o gráfico', texto: 'O seletor no canto muda a forma: rosca, barras, colunas, linha ou radar.' },
     ],
     faca: 'Olhe no meio da semana para saber se dá tempo de fechar o que falta.',
     evite: 'Com poucas tarefas a rosca fica pouco informativa: nesse caso use barras.',
     dica: 'Junto das Atividades mais feitas, mostra o que você faz e quanto termina.',
-    pedidos: [],
+    pedidos: ['O que ainda falta fazer esta semana?', 'Marca como feita a tarefa de estudar de hoje', 'Quantas tarefas eu concluí hoje?'],
     combina: ['atividades', 'diasAtivos', 'tarefasDiarias'],
-  },
-  notas: {
-    resumo: 'Páginas de anotações em blocos: títulos, listas, tarefas, destaques. Para o que não cabe numa tarefa: ideias, resumos, planos.',
-    comoFunciona: [
-      { titulo: 'Crie páginas', texto: 'A lista à esquerda guarda as páginas. “Nova página” começa em branco ou de um modelo.' },
-      { titulo: 'Escreva em blocos', texto: 'Digite “/” para escolher o tipo de bloco. Arraste pela alça para reordenar.' },
-      { titulo: 'Favorite e recupere', texto: 'A estrela fixa a página no topo. O que você apaga vai para a Lixeira antes de sumir.' },
-    ],
-    faca: 'Dê uma guia só para ele quando for escrever bastante.',
-    evite: 'Em tamanho pequeno a lista de páginas come o espaço do texto.',
-    dica: 'O modelo “Anotações” já cria uma guia com este componente em tela cheia.',
-    pedidos: [],
-    combina: ['tarefas', 'handy'],
   },
   handy: {
     resumo: 'O agente de planejamento. Você conversa por texto ou voz, e ele consulta a sua agenda, cria tarefas e sugere como organizar a semana.',
@@ -172,7 +159,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'Para textos longos, com listas e títulos, as Anotações servem melhor.',
     dica: 'Um texto grande no topo funciona como cabeçalho da guia.',
     pedidos: [],
-    combina: ['notas', 'imagem', 'lista'],
+    combina: ['imagem', 'lista', 'topicos'],
   },
   imagem: {
     resumo: 'Uma imagem sua dentro da guia: uma foto, um quadro de metas, o mapa da faculdade, um cronograma.',
@@ -198,7 +185,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'Não use como backup: os arquivos ficam só neste navegador.',
     dica: 'Para imagens, o componente Imagem mostra a figura em vez de só o nome.',
     pedidos: [],
-    combina: ['imagem', 'notas', 'formulario'],
+    combina: ['imagem', 'texto', 'formulario'],
   },
   topicos: {
     resumo: 'Um assunto organizado em níveis: tópicos, subtópicos e sub-subtópicos que abrem e fecham. Bom para matérias, projetos e roteiros.',
@@ -211,7 +198,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'Se os itens são para marcar como feitos, a Lista é mais direta.',
     dica: 'Remover um tópico remove também tudo o que está dentro dele.',
     pedidos: [],
-    combina: ['notas', 'lista', 'texto'],
+    combina: ['texto', 'lista'],
   },
   lista: {
     resumo: 'Uma lista livre de itens para marcar: compras, leituras, ideias. Cresce o quanto precisar e rola dentro do próprio componente.',
@@ -238,7 +225,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'O envio depende de um programa de e-mail configurado no aparelho.',
     dica: 'Depois de gerar o PDF, “Limpar respostas” deixa o formulário pronto para o próximo.',
     pedidos: [],
-    combina: ['arquivos', 'notas'],
+    combina: ['arquivos', 'texto'],
   },
   finResumo: {
     resumo: 'Os três números do mês: saldo, receitas e despesas, cada um comparado com o mês anterior.',

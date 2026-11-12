@@ -26,6 +26,19 @@ services:
       DB_SENHA: ${DB_SENHA:-handyplan}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      # Plugins: sem as variáveis, cada um fica desligado e o app mostra o que falta configurar
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      MAIL_REMETENTE: ${MAIL_REMETENTE:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BOT_NOME: ${TELEGRAM_BOT_NOME:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # No Docker o front e a API estão juntos na porta 8080
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:8080/api/integracoes/google/retorno}
+      APP_URL: ${APP_URL:-http://localhost:8080}
     ports:
       - "${APP_PORTA:-8080}:8080"
 
