@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { realcar } from './realce'
+import { detectarLinguagem, realcar } from './realce'
+
+describe('detecção da linguagem', () => {
+  it('reconhece cada linguagem pelo próprio código', () => {
+    expect(detectarLinguagem('public class Main {\n  public static void main(String[] args) {}\n}')).toBe('java')
+    expect(detectarLinguagem('def soma(a, b):\n    return a + b\nprint(soma(1, 2))')).toBe('python')
+    expect(detectarLinguagem('SELECT nome FROM usuarios WHERE id = 1;')).toBe('sql')
+    expect(detectarLinguagem("const total = itens.map((i) => i.valor)\nconsole.log(total)")).toBe('typescript')
+    expect(detectarLinguagem('npm install\ngit commit -m "ok"')).toBe('shell')
+    expect(detectarLinguagem('{"nome": "Handy", "versao": 1.9}')).toBe('json')
+    expect(detectarLinguagem('Lembrar de estudar recursão amanhã')).toBe('texto')
+    expect(detectarLinguagem('   ')).toBe('texto')
+  })
+})
 
 const tipos = (codigo: string, ling: Parameters<typeof realcar>[1]) =>
   realcar(codigo, ling)

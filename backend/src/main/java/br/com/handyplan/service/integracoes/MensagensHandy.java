@@ -100,12 +100,35 @@ public final class MensagensHandy {
         return "✋ <b>Handy</b> · " + escapar(titulo) + "\n\n" + corpoHtml;
     }
 
+    /** Começo de todo resumo: o bot manda essas mensagens com a capa azul do Handy em cima. */
+    public static final String CABECALHO_RESUMO = "✋ <b>Handy</b> · resumo do dia";
+
+    public static boolean ehResumo(String html) {
+        return html.startsWith(CABECALHO_RESUMO);
+    }
+
+    /**
+     * O dia em uma mensagem: a data em destaque, um horário por linha com a duração, quantas são e uma dica no fim.
+     * Vai como legenda da capa, então fica bem abaixo de 1024 caracteres para dias normais.
+     */
     public static String telegramResumo(LocalDate dia, List<TarefaResponse> tarefas) {
-        StringBuilder s = new StringBuilder("<i>").append(escapar(DIA.format(dia))).append("</i>\n\n");
-        if (tarefas.isEmpty()) s.append("Nada marcado para hoje. Aproveite o dia livre.");
-        for (TarefaResponse t : tarefas) {
-            s.append("<code>").append(HORA.format(t.inicio())).append("</code>  ").append(escapar(t.titulo())).append('\n');
+        String data = DIA.format(dia);
+        StringBuilder s = new StringBuilder("📅 <b>").append(escapar(Character.toUpperCase(data.charAt(0)) + data.substring(1))).append("</b>\n\n");
+        if (tarefas.isEmpty()) {
+            s.append("Nada marcado para hoje. Aproveite o dia livre 🌤");
+        } else {
+            for (TarefaResponse t : tarefas) {
+                s.append("⏰ <b>").append(HORA.format(t.inicio())).append("</b>  ").append(escapar(t.titulo()))
+                        .append(" <i>· ").append(t.duracaoMin()).append(" min</i>\n");
+            }
+            s.append('\n').append(tarefas.size() == 1 ? "1 tarefa hoje." : tarefas.size() + " tarefas hoje.");
         }
-        return telegram("resumo do dia", s.toString().strip());
+        s.append("\n\n<i>Mande uma tarefa para eu anotar, como “dentista amanhã às 15h”.</i>");
+        return CABECALHO_RESUMO + "\n\n" + s;
+    }
+
+    /** Resposta a uma tarefa anotada (ou mudada) pela conversa. */
+    public static String telegramAnotado(String texto) {
+        return telegram("anotado", "✅ " + escapar(texto));
     }
 }

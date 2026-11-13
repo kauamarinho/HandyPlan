@@ -6,8 +6,8 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'contatos' | 'codigo'
-export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo'
+export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos' | 'codigo' | 'contatos'
 
 /**
  * Posição e tamanho como fração do painel, sem encaixe em grade. x e w vão de 0 a 1 (a largura).
@@ -42,6 +42,15 @@ export interface Guia {
 /** Quantas telas os widgets da guia ocupam (no mínimo 1). A altura nunca é guardada: vem dos widgets. */
 export function telasDe(guia: Pick<Guia, 'widgets'>): number {
   const ocupado = guia.widgets.reduce((m, w) => Math.max(m, w.y + w.h), 0)
+  return Math.max(1, Math.ceil(ocupado - 0.02))
+}
+
+/**
+ * Quantas telas os widgets ocupam na largura (no mínimo 1). Como no Miro, a guia pode crescer para a direita:
+ * x e w continuam medidos em telas (1 = a largura visível), e x + w pode passar de 1.
+ */
+export function colunasDe(guia: Pick<Guia, 'widgets'>): number {
+  const ocupado = guia.widgets.reduce((m, w) => Math.max(m, w.x + w.w), 0)
   return Math.max(1, Math.ceil(ocupado - 0.02))
 }
 
@@ -92,9 +101,11 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
       { tipo: 'tarefas', x: 4, y: 6, w: 8, h: 6 },
     ],
   },
+  // O Handy tem aba fixa própria: o modelo fica só para guias antigas, fora do "Nova guia"
   handy: {
     rotulo: 'Handy',
     descricao: 'O chat com o agente de planejamento, sozinho na guia',
+    oculto: true,
     widgets: [{ tipo: 'handy', x: 0, y: 0, w: 12, h: 12 }],
   },
   graficos: {
@@ -122,6 +133,24 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     rotulo: 'Imagem',
     descricao: 'Uma imagem sua: foto, quadro de metas, mapa, cronograma…',
     widgets: [{ tipo: 'imagem', x: 0, y: 0, w: 12, h: 12 }],
+  },
+  codigo: {
+    rotulo: 'Programação',
+    descricao: 'Um Code grande, com um texto e tópicos ao lado para anotar o que está estudando',
+    widgets: [
+      { tipo: 'codigo', x: 0, y: 0, w: 8, h: 12 },
+      { tipo: 'texto', x: 8, y: 0, w: 4, h: 5 },
+      { tipo: 'topicos', x: 8, y: 5, w: 4, h: 7 },
+    ],
+  },
+  contatos: {
+    rotulo: 'Contatos',
+    descricao: 'A lista de contatos, uma pessoa em destaque e os compromissos de hoje',
+    widgets: [
+      { tipo: 'contato', x: 0, y: 0, w: 5, h: 12, opcoes: { modo: 'lista' } },
+      { tipo: 'contato', x: 5, y: 0, w: 3, h: 7 },
+      { tipo: 'eventos', x: 8, y: 0, w: 4, h: 12 },
+    ],
   },
   financas: {
     rotulo: 'Finanças',
@@ -245,7 +274,8 @@ const temaDoSistema = (): Tema =>
   typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
 
 // Guias de quem abre o app pela primeira vez. Os outros modelos (Início, Listas, Catálogo…) continuam em "Nova guia".
-const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Handy', 'handy'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos')]
+// O Handy não é guia: ele tem a própria aba fixa na barra lateral (página "Handy").
+const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos')]
 
 export const useGuiasStore = create<Estado>()(
   persist(
@@ -337,7 +367,7 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 9,
+      version: 11,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema, lixeira: recentes(s.lixeira) }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
@@ -390,6 +420,20 @@ export const useGuiasStore = create<Estado>()(
         if (versao < 9) {
           // v9: o widget Anotações sai das guias (as páginas continuam guardadas no store das anotações)
           p.guias = p.guias.map((g) => ({ ...g, widgets: g.widgets.filter((w) => (w.tipo as string) !== 'notas') }))
+        }
+        if (versao < 10) {
+          // v10: a Lista de contatos virou um modo do Contato (mesmo id: as pessoas da lista continuam lá)
+          p.guias = p.guias.map((g) => ({
+            ...g,
+            widgets: g.widgets.map((w) => ((w.tipo as string) === 'contatos' ? { ...w, tipo: 'contato' as const, opcoes: { ...w.opcoes, modo: 'lista' } } : w)),
+          }))
+        }
+        if (versao < 11) {
+          // v11: o Handy virou aba fixa (página Handy). Sai a guia que tem só o chat dele; guia com outros widgets fica.
+          const soHandy = (g: Guia) => g.widgets.length > 0 && g.widgets.every((w) => w.tipo === 'handy')
+          const restantes = p.guias.filter((g) => !soHandy(g))
+          p.guias = restantes.length > 0 ? restantes : guiasIniciais()
+          if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0].id
         }
         return p
       },

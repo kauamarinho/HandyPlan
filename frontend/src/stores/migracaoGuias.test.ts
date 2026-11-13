@@ -6,7 +6,7 @@ const w = (tipo: TipoWidget, x: number, y: number, ww: number, h: number) => ({ 
 const guia = (nome: string, modelo: ModeloId, widgets: Guia['widgets']): Guia => ({ id: `g-${nome}`, nome, modelo, widgets })
 
 describe('migração das guias', () => {
-  it('tira Início, Listas, Catálogo e Anotações; deixa o Handy sozinho; cria Gráficos; põe o gasto de hoje e da semana em Finanças', async () => {
+  it('tira Início, Listas, Catálogo, Anotações e a guia do Handy; cria Gráficos; põe o gasto de hoje e da semana em Finanças', async () => {
     const antigas: Guia[] = [
       guia('Início', 'inicio', [w('calendario', 0, 0, 0.33, 0.5)]),
       guia('Planejamento', 'planejamento', [w('programacao', 0, 0, 1, 0.5)]),
@@ -23,11 +23,10 @@ describe('migração das guias', () => {
     await usarDadosDoUsuario(42)
     const { guias, ativa } = useGuiasStore.getState()
 
-    expect(guias.map((g) => g.nome)).toEqual(['Planejamento', 'Handy', 'Finanças', 'Meus estudos', 'Gráficos'])
+    // A guia Handy (só com o chat dele) também sai: na v11 o Handy virou aba fixa
+    expect(guias.map((g) => g.nome)).toEqual(['Planejamento', 'Finanças', 'Meus estudos', 'Gráficos'])
     // a guia ativa era a Catálogo, que saiu: passa para a primeira
     expect(guias.some((g) => g.id === ativa)).toBe(true)
-
-    expect(guias.find((g) => g.nome === 'Handy')!.widgets.map((x) => x.tipo)).toEqual(['handy'])
     expect(guias.find((g) => g.nome === 'Gráficos')!.widgets.length).toBeGreaterThanOrEqual(6)
 
     const fin = guias.find((g) => g.nome === 'Finanças')!

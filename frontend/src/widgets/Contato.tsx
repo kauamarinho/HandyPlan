@@ -1,8 +1,8 @@
-import { Camera, Check, ChevronDown, Contact, Pencil, Phone, Plus, Trash2, UserRound } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Camera, Check, ChevronDown, Contact, List, Pencil, Phone, Plus, Trash2, UserRound } from 'lucide-react'
+import { type ReactNode, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { BotaoIcone, Widget } from '../components/Widget'
-import { CONTATO_VAZIO, type Contato as DadosContato, useContatosStore } from '../stores/contatosStore'
+import { CONTATO_VAZIO, type Contato as DadosContato, type ModoContato, useContatosStore } from '../stores/contatosStore'
 import { comprimirImagem } from '../stores/imagensStore'
 
 // ---------- peças comuns ----------
@@ -97,13 +97,33 @@ function Seta({ aberto, nome, aoAlternar }: { aberto: boolean; nome: string; aoA
   )
 }
 
-// ---------- Contato (uma pessoa) ----------
+// ---------- Contato: uma pessoa ou uma lista ----------
+
+type PropsWidget = { className?: string; widgetId?: string; opcoes?: Record<string, string> }
+
+/**
+ * O widget de contato: mostra uma pessoa (cartão em pé) ou uma lista de pessoas. O ícone no topo troca entre os
+ * dois, e a escolha fica salva no próprio widget (as pessoas de cada forma ficam guardadas separadas).
+ */
+export function Contato({ className = '', widgetId = 'contato', opcoes }: PropsWidget) {
+  const salvo = useContatosStore((s) => s.modos[widgetId])
+  const modo: ModoContato = salvo ?? (opcoes?.modo === 'lista' ? 'lista' : 'um')
+  const trocar = (
+    <BotaoIcone
+      rotulo={modo === 'um' ? 'Mostrar como lista de contatos' : 'Mostrar um contato só'}
+      onClick={() => useContatosStore.getState().definirModo(widgetId, modo === 'um' ? 'lista' : 'um')}
+    >
+      {modo === 'um' ? <List aria-hidden className="size-4" /> : <UserRound aria-hidden className="size-4" />}
+    </BotaoIcone>
+  )
+  return modo === 'lista' ? <ListaContatos className={className} widgetId={widgetId} trocar={trocar} /> : <ContatoUnico className={className} widgetId={widgetId} trocar={trocar} />
+}
 
 /**
  * Cartão de contato, em pé: foto, nome, apelido e telefone. Recolhido, fica só a foto e o nome;
- * a seta abre o resto. Cada componente guarda uma pessoa.
+ * a seta abre o resto.
  */
-export function Contato({ className = '', widgetId = 'contato' }: { className?: string; widgetId?: string }) {
+function ContatoUnico({ className = '', widgetId, trocar }: { className?: string; widgetId: string; trocar: ReactNode }) {
   const contato = useContatosStore((s) => s.porWidget[widgetId]) ?? CONTATO_VAZIO
   const vazio = !contato.nome && !contato.telefone && !contato.apelido && !contato.foto
   const [editando, setEditando] = useState(false)
@@ -117,11 +137,14 @@ export function Contato({ className = '', widgetId = 'contato' }: { className?: 
       titulo="Contato"
       className={className}
       acao={
-        !vazio && (
-          <BotaoIcone rotulo={editando ? 'Concluir' : 'Editar contato'} onClick={() => setEditando((e) => !e)}>
-            {editando ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
-          </BotaoIcone>
-        )
+        <div className="flex items-center gap-1">
+          {trocar}
+          {!vazio && (
+            <BotaoIcone rotulo={editando ? 'Concluir' : 'Editar contato'} onClick={() => setEditando((e) => !e)}>
+              {editando ? <Check aria-hidden className="size-4" /> : <Pencil aria-hidden className="size-4" />}
+            </BotaoIcone>
+          )}
+        </div>
       }
     >
       <div className={`flex min-h-full flex-col items-center justify-center text-center ${recolhido ? 'gap-2' : 'gap-3'} py-1`}>
@@ -151,7 +174,7 @@ export function Contato({ className = '', widgetId = 'contato' }: { className?: 
  * Várias pessoas, uma por linha: foto e nome, e no fim de cada linha uma seta que abre o apelido e o telefone.
  * Cada linha se edita e se remove sozinha.
  */
-export function ListaContatos({ className = '', widgetId = 'contatos' }: { className?: string; widgetId?: string }) {
+function ListaContatos({ className = '', widgetId, trocar }: { className?: string; widgetId: string; trocar: ReactNode }) {
   const lista = useContatosStore((s) => s.listas[widgetId]) ?? []
   const [aberto, setAberto] = useState<string | null>(null)
   const [editando, setEditando] = useState<string | null>(null)
@@ -169,9 +192,12 @@ export function ListaContatos({ className = '', widgetId = 'contatos' }: { class
       subtitulo={lista.length ? `${lista.length} ${lista.length === 1 ? 'pessoa' : 'pessoas'}` : undefined}
       className={className}
       acao={
-        <BotaoIcone rotulo="Adicionar contato" onClick={adicionar}>
-          <Plus aria-hidden className="size-4" />
-        </BotaoIcone>
+        <div className="flex items-center gap-1">
+          {trocar}
+          <BotaoIcone rotulo="Adicionar contato" onClick={adicionar}>
+            <Plus aria-hidden className="size-4" />
+          </BotaoIcone>
+        </div>
       }
     >
       {lista.length === 0 ? (

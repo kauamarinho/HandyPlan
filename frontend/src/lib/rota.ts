@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react'
  * Telas do app. "painel" é a guia aberta (com os widgets); "handy" é a conversa em tela cheia;
  * as outras são páginas de leitura. "componentes" e "graficos" levam um parâmetro (#/componentes/calendario).
  */
-export type NomeRota = 'painel' | 'inicio' | 'primeiros-passos' | 'novidades' | 'roadmap' | 'plugins' | 'handy' | 'cores' | 'aparencia' | 'componentes' | 'graficos'
+export type NomeRota = 'painel' | 'inicio' | 'novidades' | 'roadmap' | 'plugins' | 'handy' | 'aparencia' | 'componentes' | 'graficos'
 
 export interface Rota {
   nome: NomeRota
@@ -12,10 +12,12 @@ export interface Rota {
   param?: string
 }
 
-const NOMES: NomeRota[] = ['painel', 'inicio', 'primeiros-passos', 'novidades', 'roadmap', 'plugins', 'handy', 'cores', 'aparencia', 'componentes', 'graficos']
+const NOMES: NomeRota[] = ['painel', 'inicio', 'novidades', 'roadmap', 'plugins', 'handy', 'aparencia', 'componentes', 'graficos']
 
 function ler(hash: string): Rota {
-  const [nome, param] = hash.replace(/^#\/?/, '').split('/')
+  const [lido, param] = hash.replace(/^#\/?/, '').split('/')
+  // Páginas que deixaram de existir: Cores foi juntada à Aparência e Primeiros passos ao Início
+  const nome = lido === 'cores' ? 'aparencia' : lido === 'primeiros-passos' ? 'inicio' : lido
   return (NOMES as string[]).includes(nome) ? { nome: nome as NomeRota, param: param || undefined } : { nome: 'painel' }
 }
 

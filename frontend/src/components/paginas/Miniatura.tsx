@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { HandyFlat } from '../HandyFlat'
 import { LimiteErro } from '../ui/LimiteErro'
 import { cssDoFundo, useAparenciaStore } from '../../lib/aparencia'
-import { telasDe, type Guia, type TipoWidget } from '../../stores/guiasStore'
+import type { Guia, TipoWidget } from '../../stores/guiasStore'
 import { WIDGETS } from '../../widgets/registro'
 
 /**
@@ -39,26 +39,35 @@ export function Miniatura({ tipo, className = '' }: { tipo: TipoWidget; classNam
 
 /** Planta de uma guia: cada componente no lugar e no tamanho em que está, com o próprio ícone. */
 export function PlantaGuia({ guia, className = '' }: { guia: Guia; className?: string }) {
-  // Guias com mais de uma tela aparecem inteiras, achatadas na mesma caixa
-  const telas = telasDe(guia)
+  // A planta ocupa toda a caixa: o desenho é ajustado ao retângulo que contém os componentes
   if (guia.widgets.length === 0)
     return (
       <span aria-hidden className={`flex items-center justify-center text-xs text-slate-500 ${className}`}>
         Guia vazia
       </span>
     )
+  const x0 = Math.min(...guia.widgets.map((w) => w.x))
+  const x1 = Math.max(...guia.widgets.map((w) => w.x + w.w))
+  const y0 = Math.min(...guia.widgets.map((w) => w.y))
+  const y1 = Math.max(...guia.widgets.map((w) => w.y + w.h))
   return (
     <span aria-hidden className={`block p-3 ${className}`}>
       <span className="relative block h-full w-full">
-        {guia.widgets.map((w) => (
+        {guia.widgets.map((w) => {
+          const x = (w.x - x0) / (x1 - x0)
+          const y = (w.y - y0) / (y1 - y0)
+          const lar = w.w / (x1 - x0)
+          const alt = w.h / (y1 - y0)
+          return (
           <span
             key={w.id}
             className="absolute flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 [&>svg]:size-4"
-            style={{ left: `calc(${w.x * 100}% + 2px)`, top: `calc(${(w.y / telas) * 100}% + 2px)`, width: `calc(${w.w * 100}% - 4px)`, height: `calc(${(w.h / telas) * 100}% - 4px)` }}
+            style={{ left: `calc(${x * 100}% + 2px)`, top: `calc(${y * 100}% + 2px)`, width: `calc(${lar * 100}% - 4px)`, height: `calc(${alt * 100}% - 4px)` }}
           >
             {WIDGETS[w.tipo].icone}
           </span>
-        ))}
+          )
+        })}
       </span>
     </span>
   )

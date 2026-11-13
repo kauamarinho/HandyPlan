@@ -74,8 +74,8 @@ export function AbasGuias({
               pedindo
                 ? 'bg-red-500/15 text-red-500 ring-1 ring-red-500/40'
                 : ativo
-                  ? 'border-brand-500/50 bg-[var(--color-white)] font-semibold text-slate-900 shadow-sm'
-                  : 'text-slate-700 hover:bg-[var(--color-white)]/60 hover:text-slate-900'
+                  ? 'border-brand-500/50 bg-[var(--color-white)] font-semibold text-[color:var(--ativo-texto)] shadow-sm'
+                  : 'text-slate-700 hover:bg-slate-900/10 hover:text-slate-900'
             }`}
           >
             {renomeando ? (

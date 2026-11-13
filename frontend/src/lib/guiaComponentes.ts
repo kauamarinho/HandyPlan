@@ -17,8 +17,47 @@ export interface GuiaComponente {
 }
 
 export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
+  timer: {
+    resumo: 'Uma contagem regressiva da sua agenda: quanto falta para a próxima tarefa começar ou, com uma em andamento, para ela acabar.',
+    comoFunciona: [
+      { titulo: 'Segue a agenda sozinho', texto: 'Não precisa ligar nem configurar: ele pega a próxima tarefa de hoje e começa a contar.' },
+      { titulo: 'Em andamento, conta até o fim', texto: 'Quando uma tarefa começa, o timer passa a mostrar quanto falta para ela terminar.' },
+      { titulo: 'A barra enche', texto: 'A barra embaixo do número vai enchendo conforme o tempo passa, para ver de relance quanto já foi.' },
+    ],
+    faca: 'Deixe pequeno e no alto da guia: é para bater o olho, não para ler.',
+    evite: 'Ele não serve de cronômetro livre: só conta o tempo das tarefas da agenda.',
+    dica: 'Combinado com as Tarefas no Dia, mostra o que vem e quanto tempo você tem até lá.',
+    pedidos: ['Qual é a minha próxima tarefa?', 'Passa a próxima tarefa para daqui a uma hora'],
+    combina: ['tarefasDiarias', 'programacao', 'calendario'],
+  },
+  contato: {
+    resumo: 'As pessoas que você mais procura, à mão: um cartão de uma pessoa ou uma lista, com foto, nome, apelido e telefone.',
+    comoFunciona: [
+      { titulo: 'Uma pessoa ou uma lista', texto: 'O ícone no topo troca entre o cartão de uma pessoa e a lista de contatos. Cada forma guarda as próprias pessoas.' },
+      { titulo: 'Recolha para economizar espaço', texto: 'A seta esconde o apelido e o telefone e deixa só a foto e o nome; na lista, a seta de cada linha abre os detalhes.' },
+      { titulo: 'Ligue com um toque', texto: 'O telefone é um botão: no celular, toca para ligar.' },
+    ],
+    faca: 'Use o cartão para uma pessoa importante e a lista para a família ou a equipe.',
+    evite: 'Ele não sincroniza com a agenda do celular: os contatos ficam só no Handy.',
+    dica: 'Clique na foto para trocar a imagem; ela é reduzida antes de ser guardada.',
+    pedidos: [],
+    combina: ['eventos', 'texto', 'lista'],
+  },
+  despesasFixas: {
+    resumo: 'As contas que se repetem todo mês, como aluguel, internet e assinaturas: o total fixo e quanto falta para cada vencimento.',
+    comoFunciona: [
+      { titulo: 'Cadastre uma vez', texto: 'Em “Adicionar”, informe o nome, o valor e o dia do vencimento. Ela vale para todos os meses.' },
+      { titulo: 'Veja o que vence', texto: 'Cada conta mostra quantos dias faltam para o próximo vencimento.' },
+      { titulo: 'O total do mês', texto: 'No alto, a soma de tudo o que é fixo: o mínimo que sai todo mês.' },
+    ],
+    faca: 'Deixe ao lado do Resumo financeiro para ver o fixo e o que sobra.',
+    evite: 'Gastos que variam (mercado, lazer) vão em Lançamentos, não aqui.',
+    dica: 'Uma assinatura esquecida aparece fácil quando todas estão listadas juntas.',
+    pedidos: [],
+    combina: ['finResumo', 'finLancamentos', 'finDia'],
+  },
   codigo: {
-    resumo: 'Uma área de código no estilo de uma IDE, como o IntelliJ: para colar um trecho que você está estudando, escrever e deixar guardado.',
+    resumo: 'Um espaço para código no estilo de uma IDE (IntelliJ ou VS Code): para colar um trecho que você está estudando, escrever e deixar guardado.',
     comoFunciona: [
       { titulo: 'Escolha a linguagem', texto: 'Java, TypeScript/JavaScript, Python, SQL, terminal (Shell), JSON ou texto puro. As cores seguem a linguagem.' },
       { titulo: 'Escreva como numa IDE', texto: 'Números de linha, Tab que indenta, Enter que mantém a indentação e a posição do cursor na barra de baixo.' },
@@ -55,7 +94,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'Em espaços estreitos os blocos ficam apertados; prefira as Tarefas na visão Semana.',
     dica: 'Tarefas que se repetem aparecem sozinhas em todas as semanas: cadastre uma vez só.',
     pedidos: ['Organize a minha semana', 'Onde tenho tempo livre esta semana?', 'Marca academia segunda, quarta e sexta às 7h'],
-    combina: ['calendario', 'tarefasDiarias', 'handy'],
+    combina: ['calendario', 'tarefasDiarias'],
   },
   eventos: {
     resumo: 'Os compromissos com hora marcada: reuniões, provas, consultas. Mostra o que é hoje e o que vem a seguir.',
@@ -81,7 +120,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     evite: 'No Mês a lista fica longa: use para revisar, não para o dia a dia.',
     dica: 'Poucas tarefas por dia funcionam melhor do que uma lista que nunca fecha.',
     pedidos: ['O que eu tenho hoje?', 'Como está a minha semana?', 'Adiciona “revisar o relatório” para hoje'],
-    combina: ['calendario', 'programacao', 'handy'],
+    combina: ['calendario', 'programacao'],
   },
   tarefas: {
     resumo: 'Todas as tarefas num lugar só, com filtro por situação. É o inventário: nada fica escondido em outro dia.',

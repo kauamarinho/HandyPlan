@@ -1,5 +1,6 @@
-import { ArrowRight, ArrowUpRight, CalendarCheck, CalendarSearch, Mic, Sparkles, Zap } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CalendarCheck, CalendarSearch, Hand, LayoutGrid, Mail, Maximize2, Mic, Move, Plug, Sparkles, Zap } from 'lucide-react'
 import { HandyFlat } from '../HandyFlat'
+import { IconeGoogleAgenda, IconeTelegram } from '../IconesMarcas'
 import { useContagem } from '../../lib/animacao'
 import { CARTAO, useData } from './Base'
 import { CartaoComponente } from './Componente'
@@ -45,10 +46,11 @@ function ApresentacaoHandy({ en }: { en: boolean }) {
 
   return (
     <section className="mt-24 grid items-center gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
-      <div className="relative flex aspect-[5/4] max-w-full items-center justify-center overflow-hidden rounded-[28px] bg-brand-600">
-        <HandyFlat estado="feliz" className="h-[62%]" />
+      {/* O mascote no meio do painel e as falas abaixo dele, com folga: nada encosta */}
+      <div className="flex aspect-[5/4] max-w-full flex-col items-center justify-center gap-8 overflow-hidden rounded-[28px] bg-brand-600 px-6 py-8">
+        <HandyFlat estado="feliz" className="h-[48%]" />
         {/* Balões com o que dá para pedir, como numa conversa */}
-        <ul aria-hidden className="absolute inset-x-5 bottom-5 flex flex-wrap justify-center gap-2">
+        <ul aria-hidden className="flex max-w-md flex-wrap justify-center gap-2">
           {falas.map((f, i) => (
             <li key={f} className="numero-sobe rounded-full bg-white/95 px-3 py-1.5 text-[13px] font-medium text-slate-800 shadow-sm" style={{ animationDelay: `${400 + i * 160}ms` }}>
               “{f}”
@@ -83,6 +85,96 @@ function ApresentacaoHandy({ en }: { en: boolean }) {
           <Mic aria-hidden className="size-4" /> {en ? 'Talk to Handy' : 'Conversar com o Handy'}
         </button>
       </div>
+    </section>
+  )
+}
+
+/** Os plugins, logo depois do Handy: ele também fala com você pelo Telegram, pelo e-mail e pelo Google Agenda. */
+function PluginsDoHandy({ en }: { en: boolean }) {
+  const itens = en
+    ? [
+        { icone: <IconeTelegram className="size-10" />, titulo: 'Telegram', texto: 'Send “dentist Thursday 3pm” to the Handy bot and it lands in your schedule. Every morning at 7, your day’s summary arrives there.' },
+        { icone: <IconeGoogleAgenda className="size-10" />, titulo: 'Google Calendar', texto: 'Every new task, from the app, from Handy or from Telegram, becomes a blue event in your Google Calendar.' },
+        { icone: <MailIcone />, titulo: 'E-mail', texto: 'Your day’s tasks and summary in your inbox every morning, in Handy’s look.' },
+      ]
+    : [
+        { icone: <IconeTelegram className="size-10" />, titulo: 'Telegram', texto: 'Mande “dentista quinta às 15h” ao bot do Handy e a tarefa entra na agenda. Toda manhã, às 7h, o resumo do seu dia chega lá.' },
+        { icone: <IconeGoogleAgenda className="size-10" />, titulo: 'Google Agenda', texto: 'Toda tarefa nova, do app, do Handy ou do Telegram, vira um evento azul no seu Google Agenda.' },
+        { icone: <MailIcone />, titulo: 'E-mail', texto: 'As tarefas e o resumo do seu dia na sua caixa de entrada, toda manhã, com a cara do Handy.' },
+      ]
+  return (
+    <section className="mt-24">
+      <p className="text-[13px] font-medium text-slate-500">{en ? 'Plugins' : 'Plugins'}</p>
+      <h2 className="mt-1.5 font-serif text-[2rem] leading-[2.375rem] text-slate-900">{en ? 'Handy where you already are' : 'O Handy onde você já está'}</h2>
+      <p className="mt-2 max-w-[58ch] text-slate-600">
+        {en
+          ? 'You don’t need to open the app to use Handy. Connect once and he talks to you through the apps you already use.'
+          : 'Você não precisa abrir o app para usar o Handy. Conecte uma vez e ele conversa com você pelos apps que você já usa.'}
+      </p>
+      <ul className="mt-8 grid gap-3 md:grid-cols-3">
+        {itens.map((p) => (
+          <li key={p.titulo} className={`flex flex-col gap-3 p-6 ${CARTAO}`}>
+            {p.icone}
+            <span className="font-semibold text-slate-900">{p.titulo}</span>
+            <span className="text-sm leading-6 text-slate-600">{p.texto}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn-secondary mt-6 h-11 bg-transparent" onClick={() => irPara('plugins')}>
+        <Plug aria-hidden className="size-4" /> {en ? 'Connect plugins' : 'Conectar os plugins'}
+      </button>
+    </section>
+  )
+}
+
+function MailIcone() {
+  return (
+    <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-slate-900/5 text-slate-600">
+      <Mail className="size-5" />
+    </span>
+  )
+}
+
+/** O espaço é da pessoa: monte a guia do seu jeito, com os widgets onde e do tamanho que quiser. */
+function MonteDoSeuJeito({ en }: { en: boolean }) {
+  const pontos = en
+    ? [
+        { Icone: Move, titulo: 'Drag and resize', texto: 'Every widget goes where you want and at the size you want. No grid, no fixed slots.' },
+        { Icone: Hand, titulo: 'Hold to edit', texto: 'Press and hold the top of any widget and the tab enters edit mode, already dragging.' },
+        { Icone: Maximize2, titulo: 'Room to grow', texto: 'The tab grows down and to the right, like a whiteboard: there is always empty space for more.' },
+        { Icone: LayoutGrid, titulo: 'A tab for each thing', texto: 'Studies, work, finance, code: start from a template or from scratch, and star the ones you use most.' },
+      ]
+    : [
+        { Icone: Move, titulo: 'Arraste e redimensione', texto: 'Cada widget vai onde você quiser e no tamanho que quiser. Sem grade e sem lugar fixo.' },
+        { Icone: Hand, titulo: 'Segure para editar', texto: 'Segure o topo de qualquer widget e a guia entra em edição, já arrastando.' },
+        { Icone: Maximize2, titulo: 'Espaço para crescer', texto: 'A guia cresce para baixo e para a direita, como um quadro branco: sempre sobra espaço para mais.' },
+        { Icone: LayoutGrid, titulo: 'Uma guia para cada coisa', texto: 'Estudos, trabalho, finanças, código: comece de um modelo ou do zero, e favorite as que mais usa.' },
+      ]
+  return (
+    <section className="mt-24 rounded-[28px] bg-slate-900/[0.035] p-8 md:p-12">
+      <p className="text-[13px] font-medium text-slate-500">{en ? 'Your space' : 'O seu espaço'}</p>
+      <h2 className="mt-1.5 max-w-[22ch] font-serif text-[2.25rem] leading-[2.625rem] text-slate-900">
+        {en ? 'The whole board is yours. Arrange it your way.' : 'O painel inteiro é seu. Monte do seu jeito.'}
+      </h2>
+      <p className="mt-3 max-w-[60ch] text-slate-600">
+        {en
+          ? 'Handy doesn’t decide your layout. Put the calendar next to your finances, the code space beside your notes, as many widgets as you want, and change it whenever you like.'
+          : 'O Handy não decide o seu layout. Ponha o calendário ao lado das finanças, o code space ao lado das anotações, quantos widgets quiser, e mude quando quiser.'}
+      </p>
+      <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {pontos.map(({ Icone, titulo, texto }) => (
+          <li key={titulo}>
+            <span aria-hidden className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-[#ffffff]">
+              <Icone className="size-5" />
+            </span>
+            <span className="mt-3 block font-semibold text-slate-900">{titulo}</span>
+            <span className="mt-1 block text-sm leading-6 text-slate-600">{texto}</span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="btn-primary mt-8 h-11" onClick={() => irPara('painel')}>
+        <LayoutGrid aria-hidden className="size-4" /> {en ? 'Open my tabs' : 'Abrir minhas guias'}
+      </button>
     </section>
   )
 }
@@ -138,9 +230,6 @@ export function Inicio() {
             <button type="button" className="btn-primary h-11" onClick={() => irPara('painel')}>
               <Zap aria-hidden className="size-4" /> {en ? 'Open my tabs' : 'Abrir minhas guias'}
             </button>
-            <button type="button" className="btn-secondary h-11 bg-transparent" onClick={() => irPara('primeiros-passos')}>
-              {t('primeirosPassos')}
-            </button>
             <button type="button" className="btn-secondary h-11 bg-transparent" onClick={() => irPara('handy')}>
               {t('conversar')}
             </button>
@@ -170,6 +259,8 @@ export function Inicio() {
       </dl>
 
       <ApresentacaoHandy en={en} />
+      <PluginsDoHandy en={en} />
+      <MonteDoSeuJeito en={en} />
 
       <section className="mt-24">
         <p className="text-[13px] font-medium text-slate-500">{t('guias')}</p>

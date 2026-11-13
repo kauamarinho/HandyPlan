@@ -125,7 +125,7 @@ public class IntegracaoService {
                 case TELEGRAM -> {
                     exigir(telegram.disponivel(), "O Telegram");
                     ZoneId fuso = ZoneId.of(u.getFusoHorario());
-                    telegram.enviar(i.getChatId(), MensagensHandy.telegramResumo(LocalDate.now(fuso), tarefas.hoje(usuarioId)));
+                    telegram.enviarComCapa(i.getChatId(), MensagensHandy.telegramResumo(LocalDate.now(fuso), tarefas.hoje(usuarioId)));
                 }
                 case GOOGLE -> {
                     exigir(google.disponivel(), "O Google Agenda");

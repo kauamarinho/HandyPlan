@@ -1,7 +1,6 @@
 import { ArrowRight, Check, TrendingDown, TrendingUp, X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { CARTAO, Pagina, Secao } from './Base'
-import { CONJUNTOS_CORES } from '../../lib/aparencia'
 import { irPara } from '../../lib/rota'
 import { Barras, Colunas, Linha, Rosca, useCores, type Item } from '../../widgets/graficos'
 
@@ -45,11 +44,7 @@ export function PaginaGraficos({ secao }: { secao?: string }) {
       sobre="Gráficos"
       titulo="Gráficos"
       resumo="Dados que se leem de relance. Marcas finas, uma cor por papel e rótulos só onde importam. Aqui está cada forma de gráfico do Handy e como ler cada uma."
-      numeros={[
-        { valor: FORMAS.length, rotulo: 'formas' },
-        { valor: 13, rotulo: 'cores por conjunto' },
-        { valor: Object.keys(CONJUNTOS_CORES).length, rotulo: 'conjuntos de cores' },
-      ]}
+      numeros={[{ valor: FORMAS.length, rotulo: 'tipos de gráfico para escolher' }]}
       secoes={SECOES}
     >
       <Secao id="exemplo" titulo="Exemplo" resumo="Uma semana de planejamento contada em gráficos. Os números desta página são de exemplo; nos seus componentes entram os seus dados.">
@@ -172,7 +167,7 @@ export function PaginaGraficos({ secao }: { secao?: string }) {
           <button type="button" className="btn-secondary h-10 bg-transparent" onClick={() => irPara('componentes', 'diasAtivos')}>
             Dias com mais atividades <ArrowRight aria-hidden className="size-4" />
           </button>
-          <button type="button" className="btn-secondary h-10 bg-transparent" onClick={() => irPara('cores')}>
+          <button type="button" className="btn-secondary h-10 bg-transparent" onClick={() => irPara('aparencia')}>
             Cores dos gráficos <ArrowRight aria-hidden className="size-4" />
           </button>
         </div>

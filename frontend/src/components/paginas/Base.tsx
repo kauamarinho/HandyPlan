@@ -42,8 +42,8 @@ export function Pagina({ sobre = 'Handy', titulo, resumo, numeros = [], acoes, s
           <dl className="flex divide-x divide-slate-200">
             {numeros.map((n) => (
               <div key={n.rotulo} className="flex flex-col-reverse px-5 first:pl-0 last:pr-0">
-                <dt className="whitespace-nowrap text-xs text-slate-500">{n.rotulo}</dt>
-                <dd className="whitespace-nowrap font-serif text-[1.625rem] leading-8 tabular-nums text-slate-900">{n.valor}</dd>
+                <dt className={`whitespace-nowrap text-slate-500 ${numeros.length === 1 ? 'mt-1 text-sm' : 'text-xs'}`}>{n.rotulo}</dt>
+                <dd className={`whitespace-nowrap font-serif tabular-nums text-slate-900 ${numeros.length === 1 ? 'text-[4.5rem] leading-[4.5rem]' : 'text-[1.625rem] leading-8'}`}>{n.valor}</dd>
               </div>
             ))}
           </dl>

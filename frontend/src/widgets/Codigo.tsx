@@ -5,33 +5,33 @@ import { persist } from 'zustand/middleware'
 import { Widget } from '../components/Widget'
 import { Selecao } from '../components/ui/Selecao'
 import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
-import { type Linguagem, realcar, type TipoToken } from '../lib/realce'
+import { detectarLinguagem, EXTENSOES, type Linguagem, realcar, type TipoToken } from '../lib/realce'
 import { carregarFontes } from '../stores/textosStore'
 
-const LINGUAGENS: { valor: Linguagem; rotulo: string; extensao: string }[] = [
-  { valor: 'java', rotulo: 'Java', extensao: 'java' },
-  { valor: 'typescript', rotulo: 'TypeScript / JavaScript', extensao: 'ts' },
-  { valor: 'python', rotulo: 'Python', extensao: 'py' },
-  { valor: 'sql', rotulo: 'SQL', extensao: 'sql' },
-  { valor: 'shell', rotulo: 'Terminal (Shell)', extensao: 'sh' },
-  { valor: 'json', rotulo: 'JSON', extensao: 'json' },
-  { valor: 'texto', rotulo: 'Texto puro', extensao: 'txt' },
-]
+/** Nome de cada linguagem na barra de status; a linguagem em si é detectada pelo código. */
+const NOMES: Record<Linguagem, string> = {
+  java: 'Java',
+  typescript: 'TypeScript',
+  python: 'Python',
+  sql: 'SQL',
+  shell: 'Shell',
+  json: 'JSON',
+  texto: 'Texto puro',
+}
 
 type Ide = 'intellij' | 'vscode'
 type Cor = 'escuro' | 'claro'
 
 interface Arquivo {
+  /** Nome sem extensão: a extensão acompanha a linguagem detectada (Main.java, script.py…) */
   nome: string
-  linguagem: Linguagem
   conteudo: string
   ide: Ide
   cor: Cor
 }
 
 const PADRAO: Arquivo = {
-  nome: 'Main.java',
-  linguagem: 'java',
+  nome: 'Main',
   conteudo: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Olá, Handy!");\n    }\n}\n',
   ide: 'intellij',
   cor: 'escuro',
@@ -116,7 +116,11 @@ export function Codigo({ className = '', widgetId = 'codigo' }: { className?: st
   const [copiado, setCopiado] = useState(false)
 
   const v = VISUAIS[arquivo.ide ?? 'intellij'][arquivo.cor ?? 'escuro']
-  const tokens = useMemo(() => realcar(arquivo.conteudo, arquivo.linguagem), [arquivo.conteudo, arquivo.linguagem])
+  // Sem escolher linguagem: ela vem do próprio código, e o realce e a extensão do arquivo acompanham
+  const linguagem = useMemo(() => detectarLinguagem(arquivo.conteudo), [arquivo.conteudo])
+  const tokens = useMemo(() => realcar(arquivo.conteudo, linguagem), [arquivo.conteudo, linguagem])
+  // Arquivos salvos antes guardavam a extensão no nome ("Main.java"): ela sai e volta já certa
+  const nomeBase = arquivo.nome.replace(/\.\w+$/, '')
   const linhas = arquivo.conteudo.split('\n').length
 
   // O realce e os números de linha ficam atrás do textarea e acompanham a rolagem dele
@@ -179,29 +183,17 @@ export function Codigo({ className = '', widgetId = 'codigo' }: { className?: st
     }
   }
 
-  const ling = LINGUAGENS.find((l) => l.valor === arquivo.linguagem) ?? LINGUAGENS[0]
   const escuro = (arquivo.cor ?? 'escuro') === 'escuro'
 
   return (
     <Widget
       icone={<CodeXml />}
-      titulo="Código"
+      titulo="Code"
       subtitulo={`${linhas} ${linhas === 1 ? 'linha' : 'linhas'} · salvo automaticamente`}
       className={className}
       preencher
       acao={
         <div className="flex flex-wrap items-center gap-1">
-          <Selecao
-            rotulo="Linguagem"
-            valor={arquivo.linguagem}
-            onChange={(linguagem) => {
-              // O nome acompanha a linguagem enquanto ainda for o nome padrão de outra
-              const ext = LINGUAGENS.find((l) => l.valor === linguagem)?.extensao
-              const padrao = /^(Main|main|script|consulta|dados|nota)\.\w+$/.test(arquivo.nome)
-              atualizar({ linguagem, ...(padrao && ext ? { nome: arquivo.nome.replace(/\.\w+$/, `.${ext}`) } : {}) })
-            }}
-            opcoes={LINGUAGENS.map((l) => ({ valor: l.valor, rotulo: l.rotulo }))}
-          />
           <Selecao
             rotulo="Estilo da IDE"
             valor={arquivo.ide ?? 'intellij'}
@@ -238,7 +230,16 @@ export function Codigo({ className = '', widgetId = 'codigo' }: { className?: st
           >
             <span aria-hidden className="size-2 rounded-full" style={{ background: v.tokens.palavra }} />
             <span className="sr-only">Nome do arquivo</span>
-            <input value={arquivo.nome} onChange={(e) => atualizar({ nome: e.target.value })} spellCheck={false} className="w-36 bg-transparent outline-none" />
+            <span className="flex items-center">
+              <input
+                value={nomeBase}
+                onChange={(e) => atualizar({ nome: e.target.value.replace(/\.\w*$/, '') })}
+                spellCheck={false}
+                size={Math.max(nomeBase.length, 4)}
+                className="bg-transparent outline-none"
+              />
+              <span className="opacity-70">.{EXTENSOES[linguagem]}</span>
+            </span>
           </label>
         </div>
 
@@ -274,7 +275,7 @@ export function Codigo({ className = '', widgetId = 'codigo' }: { className?: st
               onSelect={lerCursor}
               onKeyUp={lerCursor}
               onClick={lerCursor}
-              aria-label={`Código, ${ling.rotulo}`}
+              aria-label={`Código, ${NOMES[linguagem]}`}
               spellCheck={false}
               autoCapitalize="off"
               autoCorrect="off"
@@ -291,7 +292,7 @@ export function Codigo({ className = '', widgetId = 'codigo' }: { className?: st
           <span className="tabular-nums">
             {arquivo.ide === 'vscode' ? `Ln ${cursor.linha}, Col ${cursor.coluna}` : `${cursor.linha}:${cursor.coluna}`}
           </span>
-          <span>{ling.rotulo}</span>
+          <span>{NOMES[linguagem]}</span>
           <span>UTF-8</span>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover'
-import { Check, Palette } from 'lucide-react'
+import { Check, ChevronRight, Palette } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
   CONJUNTOS_CORES,
@@ -12,6 +12,8 @@ import {
   type EstiloBotao,
   type PaletaId,
   type SuperficieId,
+  TOM_MAX,
+  TOM_MIN,
 } from '../../lib/aparencia'
 import { useGuiasStore } from '../../stores/guiasStore'
 import { Segmentado } from '../ui/Segmentado'
@@ -90,25 +92,71 @@ const Secao = ({ titulo, children }: { titulo: string; children: ReactNode }) =>
   </section>
 )
 
+const POR_PAGINA = 9
+
 export function Destaque() {
   const atual = useAparenciaStore((s) => s.paleta)
+  const tom = useAparenciaStore((s) => s.tom)
+  const ids = Object.keys(PALETAS) as PaletaId[]
+  const paginas = Math.ceil(ids.length / POR_PAGINA)
+  const [pagina, setPagina] = useState(() => Math.floor(Math.max(0, ids.indexOf(atual)) / POR_PAGINA))
   return (
-    <Secao titulo="Cor de destaque: realces, abas, calendário e o fundo do Handy">
-      <div role="radiogroup" aria-label="Paletas" className="grid grid-cols-3 gap-2">
-        {(Object.keys(PALETAS) as PaletaId[]).map((id) => {
-          const p = PALETAS[id]
-          return (
-            <Opcao key={id} ativo={id === atual} titulo={p.nome} onClick={() => useAparenciaStore.getState().definirPaleta(id)}>
-              <span aria-hidden className="flex h-8 w-full overflow-hidden rounded-lg">
-                <span className="flex-[2]" style={{ backgroundColor: p.escala[600] }} />
-                <span className="flex-1" style={{ backgroundColor: p.escala[400] }} />
-                <span className="flex-1" style={{ backgroundColor: p.escala[100] }} />
-              </span>
-            </Opcao>
-          )
-        })}
-      </div>
-    </Secao>
+    <div className="space-y-4">
+      <Secao titulo="Cor de destaque: realces, abas, calendário e o fundo do Handy">
+        <div className="flex items-center gap-2">
+          <div role="radiogroup" aria-label="Paletas" className="grid flex-1 grid-cols-3 gap-2">
+            {ids.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).map((id) => {
+              const p = PALETAS[id]
+              return (
+                <Opcao key={id} ativo={id === atual} titulo={p.nome} onClick={() => useAparenciaStore.getState().definirPaleta(id)}>
+                  <span aria-hidden className="flex h-8 w-full overflow-hidden rounded-lg">
+                    <span className="flex-[2]" style={{ backgroundColor: p.escala[600] }} />
+                    <span className="flex-1" style={{ backgroundColor: p.escala[400] }} />
+                    <span className="flex-1" style={{ backgroundColor: p.escala[100] }} />
+                  </span>
+                </Opcao>
+              )
+            })}
+          </div>
+          <button
+            type="button"
+            aria-label={pagina + 1 < paginas ? 'Mais cores' : 'Voltar às primeiras cores'}
+            title={pagina + 1 < paginas ? 'Mais cores' : 'Voltar às primeiras cores'}
+            onClick={() => setPagina((p) => (p + 1) % paginas)}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-slate-900"
+          >
+            <ChevronRight aria-hidden className="size-4" />
+          </button>
+        </div>
+        <p className="text-right text-[11px] text-slate-500">
+          {pagina + 1} de {paginas}
+        </p>
+      </Secao>
+      <Secao titulo="Tonalidade">
+        <span aria-hidden className="flex h-3 overflow-hidden rounded-full">
+          {([50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const).map((t) => (
+            <span key={t} className="flex-1" style={{ backgroundColor: PALETAS[atual].escala[t] }} />
+          ))}
+        </span>
+        <input
+          type="range"
+          min={TOM_MIN}
+          max={TOM_MAX}
+          step={1}
+          value={tom}
+          aria-label="Tonalidade da cor de destaque"
+          onChange={(e) => useAparenciaStore.getState().definirTom(Number(e.target.value))}
+          className="w-full accent-brand-600"
+        />
+        <span className="flex justify-between text-[11px] text-slate-500">
+          <span>Mais clara</span>
+          <button type="button" onClick={() => useAparenciaStore.getState().definirTom(0)} className={tom === 0 ? 'font-semibold text-slate-900' : 'hover:text-slate-900'}>
+            Padrão
+          </button>
+          <span>Mais escura</span>
+        </span>
+      </Secao>
+    </div>
   )
 }
 

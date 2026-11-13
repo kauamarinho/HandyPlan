@@ -10,8 +10,11 @@ export function useNomesWidgets(): (tipo: TipoWidget) => { titulo: string; descr
   return (tipo) => (idioma === 'en' ? WIDGETS_EN[tipo] : { titulo: WIDGETS[tipo].titulo, descricao: WIDGETS[tipo].descricao })
 }
 
-/** Todos os componentes que podem ir para uma guia. */
-export const TIPOS_CATALOGO: TipoWidget[] = Object.keys(WIDGETS) as TipoWidget[]
+/**
+ * Os componentes que podem ir para uma guia. O Handy fica de fora: ele mora na própria guia e na página Handy,
+ * e não aparece como componente avulso no catálogo, no "Adicionar widget" nem no Início.
+ */
+export const TIPOS_CATALOGO: TipoWidget[] = (Object.keys(WIDGETS) as TipoWidget[]).filter((t) => t !== 'handy')
 
 /** Componentes pré-definidos, agrupados por categoria (barra lateral, menu do topo, busca e Início). */
 export function useCatalogo() {

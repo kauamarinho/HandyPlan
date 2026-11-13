@@ -7,10 +7,10 @@ import { ConfirmarExclusaoTarefa } from '../ConfirmarExclusaoTarefa'
 import { ModalLogin } from '../ModalLogin'
 import { Confirmar, Modal } from '../ui/Modal'
 import { PaginaComponentes } from '../paginas/Componente'
-import { PaginaAparencia, PaginaCores } from '../paginas/Fundamentos'
+import { PaginaAparencia } from '../paginas/Fundamentos'
 import { PaginaGraficos } from '../paginas/Graficos'
 import { Inicio } from '../paginas/Inicio'
-import { Novidades, PrimeirosPassos, Roadmap } from '../paginas/Paginas'
+import { Novidades, Roadmap } from '../paginas/Paginas'
 import { PaginaPlugins } from '../paginas/PaginaPlugins'
 import { AbasGuias } from './AbasGuias'
 import { AlertasDoDia } from './AlertasDoDia'
@@ -21,8 +21,8 @@ import { Busca, type ItemBusca } from './Busca'
 import { EscolherWidget } from './EscolherWidget'
 import { MenuPlugins } from './MenuPlugins'
 import { MenuUsuario } from './MenuUsuario'
-import { FUNDAMENTOS, GRAFICOS, PAGINAS, PAINEL } from './navegacao'
-import { Painel } from './Painel'
+import { GRAFICOS, PAGINAS, PAINEL } from './navegacao'
+import { BotaoZoom, Painel, useZoomPainel } from './Painel'
 import { SeletorPaleta } from './SeletorPaleta'
 import { avancarMao, trocarNavegacao, useAparenciaStore, type Idioma } from '../../lib/aparencia'
 import { TIPOS_CATALOGO, useCatalogo, useNomesWidgets } from '../../lib/catalogo'
@@ -31,7 +31,7 @@ import { irPara, useRota } from '../../lib/rota'
 import { useMidia } from '../../lib/useCelular'
 import { MODELOS, MODELOS_VISIVEIS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
 import { useUiStore } from '../../stores/uiStore'
-import { WIDGETS } from '../../widgets/registro'
+import { CATEGORIAS, WIDGETS, type CategoriaWidget } from '../../widgets/registro'
 
 // A conversa em tela cheia traz o Handy em WebGL: só carrega quando a aba abre.
 const HandyChat = lazy(() => import('../../widgets/HandyChat').then((m) => ({ default: m.HandyChat })))
@@ -114,7 +114,6 @@ export function AppLayout() {
             irPara('painel')
           },
         })),
-        ...FUNDAMENTOS.map((l) => ({ id: `f-${l.rota}`, grupo: t('fundamentos'), rotulo: l.chave ? t(l.chave) : (l.rotulo ?? ''), icone: <l.Icone />, acao: () => irPara(l.rota) })),
         ...catalogo.flatMap((c) =>
           c.itens.map((i) => ({
             id: `c-${i.tipo}`,
@@ -168,9 +167,8 @@ export function AppLayout() {
   // Com a barra lateral à vista as guias já estão nela; sem ela, ficam em abas no topo do painel
   const abasNoTopo = noPainel && !(lateral && telaLarga)
   // Caminho no topo do painel: Início › seção › página
-  const todas = [...PAGINAS, ...FUNDAMENTOS]
-  const daRota = todas.find((p) => p.rota === rota.nome)
-  const secao = rota.nome === 'componentes' && rota.param ? t('componentes') : rota.nome === 'graficos' && rota.param ? t('graficos') : rota.nome === 'cores' || rota.nome === 'aparencia' ? t('fundamentos') : null
+  const daRota = PAGINAS.find((p) => p.rota === rota.nome)
+  const secao = rota.nome === 'componentes' && rota.param ? t('componentes') : rota.nome === 'graficos' && rota.param ? t('graficos') : null
   const tituloPagina = noPainel
     ? guia.nome
     : rota.nome === 'componentes'
@@ -280,7 +278,7 @@ export function AppLayout() {
                     <>
                       <button
                         type="button"
-                        onClick={() => irPara(rota.nome === 'componentes' ? 'componentes' : rota.nome === 'graficos' ? 'graficos' : 'cores')}
+                        onClick={() => irPara(rota.nome === 'componentes' ? 'componentes' : 'graficos')}
                         className="shrink-0 text-slate-500 transition-colors hover:text-slate-900 max-md:hidden"
                       >
                         {secao}
@@ -297,6 +295,7 @@ export function AppLayout() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {editando && noPainel ? (
               <>
+                <BotaoZoom className={`${controle} max-md:hidden`} />
                 <button type="button" className={controle} onClick={() => setEscolherWidget(true)}>
                   <LayoutGrid aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('adicionarWidget')}</span>
                 </button>
@@ -318,6 +317,7 @@ export function AppLayout() {
                     <button type="button" className={`${controle} max-md:hidden`} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
                       <Pencil aria-hidden className="size-4" /> <span className="hidden xl:inline">{t('editarGuia')}</span>
                     </button>
+                    <BotaoZoom className={`${controle} max-md:hidden`} />
                   </>
                 )}
 
@@ -398,13 +398,11 @@ export function AppLayout() {
         ) : (
           <main key={rota.nome === 'graficos' ? 'graficos' : `${rota.nome}/${rota.param ?? ''}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-10">
             {rota.nome === 'inicio' && <Inicio />}
-            {rota.nome === 'primeiros-passos' && <PrimeirosPassos />}
             {rota.nome === 'novidades' && <Novidades />}
             {rota.nome === 'roadmap' && <Roadmap />}
             {rota.nome === 'plugins' && <PaginaPlugins />}
             {rota.nome === 'componentes' && <PaginaComponentes tipo={rota.param} />}
             {rota.nome === 'graficos' && <PaginaGraficos secao={rota.param} />}
-            {rota.nome === 'cores' && <PaginaCores />}
             {rota.nome === 'aparencia' && <PaginaAparencia />}
           </main>
         )}
@@ -423,13 +421,76 @@ export function AppLayout() {
         texto={t('confirmarRestaurar')}
         confirmar={t('restaurarPadrao')}
         perigo
-        onConfirmar={() => useGuiasStore.getState().restaurarGuia(guia.id)}
+        onConfirmar={() => {
+          useGuiasStore.getState().restaurarGuia(guia.id)
+          useZoomPainel.getState().definirNivel(guia.id, 1)
+        }}
         onFechar={() => setRestaurar(false)}
       />
 
       <Modal aberto={escolherWidget} titulo={t('adicionarWidget')} onFechar={() => setEscolherWidget(false)}>
         <EscolherWidget aoEscolher={adicionar} />
       </Modal>
+    </div>
+  )
+}
+
+/** Grupo de cada modelo no "Nova guia": os mesmos grupos do "Adicionar widget", mais "Para começar". */
+const GRUPO_DO_MODELO: Record<ModeloId, string> = {
+  branco: 'comecar',
+  catalogo: 'comecar',
+  inicio: 'agenda',
+  planejamento: 'agenda',
+  meuDia: 'agenda',
+  listas: 'tarefas',
+  graficos: 'analise',
+  texto: 'conteudo',
+  imagem: 'conteudo',
+  contatos: 'conteudo',
+  anotacoes: 'conteudo',
+  codigo: 'programacao',
+  financas: 'financas',
+  handy: 'ia',
+}
+const GRUPOS_DE_MODELOS = [{ id: 'comecar', nome: 'Para começar' }, ...(Object.keys(CATEGORIAS) as CategoriaWidget[]).map((id) => ({ id, nome: CATEGORIAS[id] }))]
+  .map((g) => ({ ...g, modelos: MODELOS_VISIVEIS.filter((m) => GRUPO_DO_MODELO[m] === g.id) }))
+  .filter((g) => g.modelos.length > 0)
+
+/** Os modelos de guia em grupos que abrem e fecham, como no "Adicionar widget"; abre com o grupo do modelo escolhido. */
+function EscolherModelo({ valor, aoEscolher }: { valor: ModeloId; aoEscolher: (m: ModeloId) => void }) {
+  const [abertos, setAbertos] = useState<string[]>(() => [GRUPO_DO_MODELO[valor]])
+  const alternar = (id: string) => setAbertos((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
+  return (
+    <div className="space-y-2">
+      {GRUPOS_DE_MODELOS.map((g) => {
+        const aberto = abertos.includes(g.id)
+        return (
+          <section key={g.id} className="overflow-hidden rounded-2xl border border-slate-200">
+            <button type="button" aria-expanded={aberto} onClick={() => alternar(g.id)} className="flex h-11 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-slate-900/[0.04]">
+              <span className="flex-1 text-[0.9375rem] font-semibold text-slate-900">{g.nome}</span>
+              <span className="rounded-full bg-slate-900/[0.06] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">{g.modelos.length}</span>
+              <ChevronDown aria-hidden className={`size-4 text-slate-500 transition-transform duration-200 ${aberto ? '' : '-rotate-90'}`} />
+            </button>
+            <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${aberto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
+              <ul className={`min-h-0 space-y-1.5 overflow-hidden px-2 ${aberto ? 'pb-2' : 'invisible'}`}>
+                {g.modelos.map((id) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      aria-pressed={valor === id}
+                      onClick={() => aoEscolher(id)}
+                      className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${valor === id ? 'border-brand-500 bg-brand-500/10' : 'border-transparent hover:bg-brand-500/10'}`}
+                    >
+                      <span className="block text-sm font-semibold text-slate-900">{MODELOS[id].rotulo}</span>
+                      <span className="block text-xs text-slate-500">{MODELOS[id].descricao}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )
+      })}
     </div>
   )
 }
@@ -461,20 +522,7 @@ function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void 
         />
         <div>
           <span className="label">Começar com</span>
-          <ul className="space-y-2">
-            {MODELOS_VISIVEIS.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => setModelo(id)}
-                  className={`w-full rounded-xl border px-4 py-3 text-left transition ${modelo === id ? 'border-blue-500 bg-blue-50' : 'border-slate-200 hover:border-slate-300'}`}
-                >
-                  <span className="block text-sm font-semibold">{MODELOS[id].rotulo}</span>
-                  <span className="block text-xs text-slate-500">{MODELOS[id].descricao}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <EscolherModelo valor={modelo} aoEscolher={setModelo} />
         </div>
         <button type="button" className="btn-primary w-full" onClick={criar}>
           Criar guia

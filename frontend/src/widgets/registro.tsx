@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type ReactNode } from 'react'
-import { BookUser, CodeXml, TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FolderTree, Hand, List, ListChecks, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
+import { CodeXml, TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FolderTree, Hand, List, ListChecks, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
 import { Calendario } from './Calendario'
 import { Semana } from './Semana'
 import { TarefasDiarias } from './TarefasDiarias'
@@ -12,7 +12,7 @@ import { Arquivos, Lista, Topicos } from './Blocos'
 import { Formulario } from './Formulario'
 import { DespesasFixas } from './DespesasFixas'
 import { Timer } from './Timer'
-import { Contato, ListaContatos } from './Contato'
+import { Contato } from './Contato'
 import { Codigo } from './Codigo'
 import { Despesas, FinCategorias, FinFluxo, FinLancamentos, FinResumo } from './Financas'
 import type { TipoWidget } from '../stores/guiasStore'
@@ -68,8 +68,7 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   tarefasSituacao: { titulo: 'Concluídas e pendentes', icone: <CircleCheckBig />, descricao: 'Quanto do dia, da semana ou do mês já foi feito', categoria: 'analise', w: 6, h: 6, Componente: TarefasSituacao },
   despesasFixas: { titulo: 'Despesas fixas', icone: <CalendarClock />, descricao: 'Contas mensais e quanto falta para cada vencimento', categoria: 'financas', w: 5, h: 6, Componente: DespesasFixas },
   timer: { titulo: 'Timer', icone: <TimerIcon />, descricao: 'Contagem da próxima tarefa, com uma barra que enche', categoria: 'tarefas', w: 5, h: 2, Componente: Timer },
-  contato: { titulo: 'Contato', icone: <Contact />, descricao: 'Foto, nome, apelido e telefone de uma pessoa; recolhe para só a foto e o nome', categoria: 'conteudo', w: 3, h: 6, Componente: Contato },
-  contatos: { titulo: 'Lista de contatos', icone: <BookUser />, descricao: 'Várias pessoas, uma por linha; a seta abre o apelido e o telefone', categoria: 'conteudo', w: 4, h: 6, Componente: ListaContatos },
+  contato: { titulo: 'Contato', icone: <Contact />, descricao: 'Uma pessoa ou uma lista: foto, nome, apelido e telefone', categoria: 'conteudo', w: 3, h: 6, Componente: Contato },
   tarefas: { titulo: 'Todas as tarefas', icone: <ListChecks />, descricao: 'Lista completa com filtro de status', categoria: 'tarefas', w: 6, h: 6, Componente: ListaTarefas },
-  codigo: { titulo: 'Código', icone: <CodeXml />, descricao: 'Uma área no estilo de uma IDE para colar, escrever e guardar código', categoria: 'programacao', w: 7, h: 8, Componente: Codigo },
+  codigo: { titulo: 'Code', icone: <CodeXml />, descricao: 'Um espaço para código, no estilo do IntelliJ ou do VS Code, para colar, escrever e guardar', categoria: 'programacao', w: 7, h: 8, Componente: Codigo },
 }

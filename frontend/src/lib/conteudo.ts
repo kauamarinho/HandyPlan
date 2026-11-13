@@ -5,57 +5,6 @@ export type Bi = Record<Idioma, string>
 
 // ---------- Primeiros passos ----------
 
-export const PASSOS: { titulo: Bi; texto: Bi }[] = [
-  {
-    titulo: { pt: 'Crie uma guia', en: 'Create a tab' },
-    texto: {
-      pt: 'Cada guia é um painel seu. Use “Nova guia” na barra lateral e comece em branco ou a partir de um modelo, como Início, Planejamento ou Anotações.',
-      en: 'Each tab is a board of your own. Use “New tab” in the sidebar and start blank or from a template such as Home, Planning or Notes.',
-    },
-  },
-  {
-    titulo: { pt: 'Escolha os componentes', en: 'Pick your components' },
-    texto: {
-      pt: 'A barra lateral traz os componentes prontos, separados por categoria. Clique em um para ver a prévia e a explicação de como ele funciona, e use “Adicionar à guia” para colocá-lo no seu painel.',
-      en: 'The sidebar lists the ready-made components by category. Click one to see a preview and how it works, then use “Add to tab” to place it on your board.',
-    },
-  },
-  {
-    titulo: { pt: 'Arrume do seu jeito', en: 'Arrange it your way' },
-    texto: {
-      pt: 'Em “Editar guia” você arrasta cada componente pela barra do título e redimensiona pelas bordas e cantos. O layout é livre, sem grade. “Restaurar padrão” desfaz tudo.',
-      en: 'In “Edit tab” you drag each component by its title bar and resize it from the edges and corners. The layout is free-form, with no grid. “Reset layout” undoes everything.',
-    },
-  },
-  {
-    titulo: { pt: 'Registre as tarefas', en: 'Add your tasks' },
-    texto: {
-      pt: '“Nova tarefa” abre o formulário de qualquer lugar. As tarefas aparecem no calendário, na programação semanal e nas listas, cada uma com a sua cor.',
-      en: '“New task” opens the form from anywhere. Tasks show up in the calendar, the weekly schedule and the lists, each with its own color.',
-    },
-  },
-  {
-    titulo: { pt: 'Peça uma mãozinha ao Handy', en: 'Ask Handy for a hand' },
-    texto: {
-      pt: 'O Handy é o agente de planejamento: converse por texto ou por voz para organizar a semana. Ele tem uma aba só dele na barra lateral.',
-      en: 'Handy is the planning agent: chat by text or voice to organize your week. It has a tab of its own in the sidebar.',
-    },
-  },
-  {
-    titulo: { pt: 'Deixe com a sua cara', en: 'Make it yours' },
-    texto: {
-      pt: 'No botão de paleta você troca a cor de destaque, o estilo dos botões, o fundo e as cores dentro dos componentes. O sol e a lua alternam entre claro e escuro.',
-      en: 'The palette button changes the accent color, button style, background and the colors inside the components. The sun and moon switch between light and dark.',
-    },
-  },
-]
-
-export const ATALHOS: { teclas: string[]; texto: Bi }[] = [
-  { teclas: ['Ctrl', 'K'], texto: { pt: 'Abrir a busca de páginas, guias, componentes e ações', en: 'Open the search for pages, tabs, components and actions' } },
-  { teclas: ['Alt', '↑ ↓'], texto: { pt: 'Mudar a ordem da guia em foco (ou arraste com o mouse)', en: 'Reorder the focused tab (or drag it with the mouse)' } },
-  { teclas: ['Esc'], texto: { pt: 'Fechar a busca, menus e janelas', en: 'Close the search, menus and dialogs' } },
-]
-
 // ---------- Novidades ----------
 
 export type TipoMudanca = 'novo' | 'melhoria'
@@ -72,7 +21,42 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
-    versao: '0.3.5',
+    versao: '1.9',
+    data: '2026-11-12',
+    titulo: { pt: 'Zoom no painel e Handy sempre à mão', en: 'Board zoom and Handy always at hand' },
+    resumo: {
+      pt: 'Dá para afastar o painel para ver tudo de uma vez, o Handy virou uma aba fixa e o Code reconhece a linguagem sozinho.',
+      en: 'You can zoom the board out to see everything at once, Handy is now a fixed tab and Code detects the language by itself.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Modo livre, como no Miro: a roda do mouse afasta e aproxima (30% a 100%) widgets e conteúdo juntos, e arrastar o fundo move o painel; o zoom fica guardado na guia', en: 'Free mode, like Miro: the mouse wheel zooms (30% to 100%) widgets and content together, and dragging the background pans; the zoom is kept per tab' } },
+      { tipo: 'melhoria', texto: { pt: 'O Handy agora é uma aba fixa, não mais uma guia', en: 'Handy is now a fixed tab, no longer a tab you create' } },
+      { tipo: 'melhoria', texto: { pt: 'Code descobre a linguagem pelo código e ajusta a extensão do arquivo', en: 'Code detects the language from the code and sets the file extension' } },
+      { tipo: 'melhoria', texto: { pt: 'Removido “Primeiros passos”; as versões passaram a ter dois números (1.9, 2.0…)', en: '“Getting started” removed; versions now use two numbers (1.9, 2.0…)' } },
+    ],
+  },
+  {
+    versao: '1.8',
+    data: '2026-11-12',
+    titulo: { pt: 'Painel mais livre e mais fluido', en: 'A freer, smoother board' },
+    resumo: {
+      pt: 'Arrastar widgets ficou fluido, a guia cresce para os lados como um quadro branco e segurar um widget já entra em edição.',
+      en: 'Dragging widgets is smooth, tabs grow sideways like a whiteboard and holding a widget enters edit mode.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'A guia cresce para a direita, como no Miro: em edição, sobra uma tela vazia ao lado', en: 'Tabs grow to the right, like Miro: in edit mode there is an empty screen alongside' } },
+      { tipo: 'novo', texto: { pt: 'Segure o topo de um widget para entrar em “Editar guia” e já arrastar', en: 'Hold the top of a widget to enter “Edit tab” and start dragging' } },
+      { tipo: 'melhoria', texto: { pt: 'Arrastar e redimensionar widgets ficou fluido, sem engasgos', en: 'Dragging and resizing widgets is now smooth' } },
+      { tipo: 'novo', texto: { pt: 'Contato único ou lista no mesmo widget, com um ícone para trocar', en: 'Single contact or a list in the same widget, with an icon to switch' } },
+      { tipo: 'novo', texto: { pt: '“Nova guia” em grupos, com os modelos novos Programação e Contatos', en: '“New tab” in groups, with the new Programming and Contacts templates' } },
+      { tipo: 'melhoria', texto: { pt: 'Telegram com capa azul do Handy no resumo, mensagens mais caprichadas e menu de comandos', en: 'Telegram summary with Handy’s blue cover, nicer messages and a command menu' } },
+      { tipo: 'melhoria', texto: { pt: 'Início explica os plugins e como montar o painel do seu jeito', en: 'Home explains the plugins and how to arrange your board' } },
+      { tipo: 'melhoria', texto: { pt: 'Aparência reúne tudo de cores e visual (a página Cores foi juntada a ela)', en: 'Appearance brings all colors and looks together (the Colors page merged into it)' } },
+      { tipo: 'melhoria', texto: { pt: 'Código virou Code space; Timer, Contato e Despesas fixas ganharam explicação', en: 'Code is now Code space; Timer, Contact and Fixed expenses got explanations' } },
+    ],
+  },
+  {
+    versao: '1.7',
     data: '2026-11-12',
     titulo: { pt: 'Guias favoritas e lixeira', en: 'Favorite tabs and trash' },
     resumo: {
@@ -90,7 +74,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.3.4',
+    versao: '1.6',
     data: '2026-11-12',
     titulo: { pt: 'Plugins conectados', en: 'Connected plugins' },
     resumo: {
@@ -107,7 +91,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.3.3',
+    versao: '1.5',
     data: '2026-11-12',
     titulo: { pt: 'Dia, semana e mês num widget só', en: 'Day, week and month in one widget' },
     resumo: {
@@ -116,7 +100,7 @@ export const VERSOES: Versao[] = [
     },
     mudancas: [
       { tipo: 'novo', texto: { pt: 'Widget Código, num grupo novo de Programação: uma área no estilo de uma IDE para colar, escrever e guardar código', en: 'Code widget, in a new Programming group: an IDE-style area to paste, write and keep code' } },
-      { tipo: 'novo', texto: { pt: 'Ícone de plugins ao lado do perfil: Google Agenda, Telegram e e-mail para ativar e configurar (as conexões chegam na 0.5)', en: 'Plugins icon next to your profile: Google Calendar, Telegram and e-mail to turn on and set up (connections arrive in 0.5)' } },
+      { tipo: 'novo', texto: { pt: 'Ícone de plugins ao lado do perfil: Google Agenda, Telegram e e-mail para ativar e configurar (as conexões chegaram na 1.6)', en: 'Plugins icon next to your profile: Google Calendar, Telegram and e-mail to turn on and set up (connections arrived in 1.6)' } },
       { tipo: 'novo', texto: { pt: 'Atividades, Despesas, Tarefas e Concluídas e pendentes com Dia, Semana e Mês no mesmo widget, pelo ícone no topo', en: 'Activities, Expenses, Tasks and Done and pending with Day, Week and Month in the same widget, from the icon at the top' } },
       { tipo: 'novo', texto: { pt: 'Semanas e meses com mais atividades: as últimas 8 semanas e os últimos 12 meses', en: 'Busiest weeks and months: the last 8 weeks and the last 12 months' } },
       { tipo: 'novo', texto: { pt: 'Tarefas do mês, num checklist separado por dia', en: 'Tasks of the month, in a checklist split by day' } },
@@ -132,7 +116,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.3.2',
+    versao: '1.4',
     data: '2026-11-12',
     titulo: { pt: 'Novos widgets e guias fixadas', en: 'New widgets and pinned tabs' },
     resumo: {
@@ -149,7 +133,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.3.1',
+    versao: '1.3',
     data: '2026-11-11',
     titulo: { pt: 'Painel que rola e calendário com seis visões', en: 'Scrolling board and a six-view calendar' },
     resumo: {
@@ -168,7 +152,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.3.0',
+    versao: '1.2',
     data: '2026-11-11',
     titulo: { pt: 'Nova estrutura', en: 'New layout' },
     resumo: {
@@ -199,7 +183,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.2.0',
+    versao: '1.1',
     data: '2026-11-05',
     titulo: { pt: 'Aparência e Handy', en: 'Appearance and Handy' },
     resumo: {
@@ -217,7 +201,7 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '0.1.0',
+    versao: '1.0',
     data: '2026-11-04',
     titulo: { pt: 'Primeira versão', en: 'First version' },
     resumo: {
@@ -248,7 +232,7 @@ export interface Etapa {
 /** O que ainda falta para o usuário, na ordem em que deve chegar. */
 export const ETAPAS: Etapa[] = [
   {
-    versao: '0.4',
+    versao: '2.0',
     estado: 'proximo',
     titulo: { pt: 'Sua conta', en: 'Your account' },
     resumo: {
@@ -271,12 +255,12 @@ export const ETAPAS: Etapa[] = [
     ],
   },
   {
-    versao: '0.5',
+    versao: '2.1',
     estado: 'planejado',
     titulo: { pt: 'Plugins, parte 2', en: 'Plugins, part 2' },
     resumo: {
-      pt: 'Google Agenda, Telegram e e-mail já funcionam (0.3.4). O próximo passo é a conversa ir nos dois sentidos.',
-      en: 'Google Calendar, Telegram and e-mail already work (0.3.4). Next, the conversation goes both ways.',
+      pt: 'Google Agenda, Telegram e e-mail já funcionam (1.6). O próximo passo é a conversa ir nos dois sentidos.',
+      en: 'Google Calendar, Telegram and e-mail already work (1.6). Next, the conversation goes both ways.',
     },
     itens: [
       {
@@ -294,7 +278,7 @@ export const ETAPAS: Etapa[] = [
     ],
   },
   {
-    versao: '0.6',
+    versao: '2.2',
     estado: 'planejado',
     titulo: { pt: 'Mais do dia a dia', en: 'More for every day' },
     resumo: { pt: 'Terminar o que a nova estrutura começou e levar as finanças adiante.', en: 'Finish what the new layout started and take finance further.' },

@@ -8,7 +8,6 @@ import type { CategoriaWidget } from '../widgets/registro'
  */
 const TEXTOS = {
   inicio: { pt: 'Início', en: 'Home' },
-  primeirosPassos: { pt: 'Primeiros passos', en: 'Getting started' },
   novidades: { pt: 'Novidades', en: "What's new" },
   roadmap: { pt: 'Roadmap', en: 'Roadmap' },
   plugins: { pt: 'Plugins', en: 'Plugins' },
@@ -88,10 +87,9 @@ export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string 
   finDia: { titulo: 'Expenses', descricao: 'How much was spent in the day, the week or the month' },
   despesasFixas: { titulo: 'Fixed expenses', descricao: 'Monthly bills and days until each is due' },
   timer: { titulo: 'Timer', descricao: 'Countdown to your next task, with a filling bar' },
-  contato: { titulo: 'Contact', descricao: 'Photo, name, nickname and phone of one person; folds down to photo and name' },
-  contatos: { titulo: 'Contact list', descricao: 'Several people, one per row; the arrow opens nickname and phone' },
+  contato: { titulo: 'Contact', descricao: 'One person or a list: photo, name, nickname and phone' },
   finFluxo: { titulo: 'Cash flow', descricao: 'Income and expenses over the last 6 months' },
-  codigo: { titulo: 'Code', descricao: 'An IDE-style area to paste, write and keep code' },
+  codigo: { titulo: 'Code', descricao: 'A space for code, IntelliJ or VS Code style, to paste, write and keep' },
 }
 
 export function useIdioma(): Idioma {

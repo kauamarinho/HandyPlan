@@ -1,4 +1,4 @@
-import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Palette, Plug, SwatchBook, Zap, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Palette, Plug, type LucideIcon } from 'lucide-react'
 import type { ChaveTexto } from '../../lib/i18n'
 import type { NomeRota, Rota } from '../../lib/rota'
 
@@ -14,16 +14,12 @@ interface Link {
 /** Páginas principais, na ordem em que aparecem na barra lateral, no topo e na busca. */
 export const PAGINAS: Link[] = [
   { rota: 'inicio', chave: 'inicio', Icone: House },
-  { rota: 'primeiros-passos', chave: 'primeirosPassos', Icone: Zap },
   { rota: 'novidades', chave: 'novidades', Icone: Megaphone },
   { rota: 'roadmap', chave: 'roadmap', Icone: Compass },
   { rota: 'plugins', chave: 'plugins', Icone: Plug },
-  { rota: 'handy', rotulo: 'Handy', Icone: Hand },
-]
-
-export const FUNDAMENTOS: Link[] = [
-  { rota: 'cores', chave: 'cores', Icone: SwatchBook },
+  // Aparência e Cores falavam da mesma coisa: fica só a Aparência, entre as páginas principais
   { rota: 'aparencia', chave: 'aparencia', Icone: Palette },
+  { rota: 'handy', rotulo: 'Handy', Icone: Hand },
 ]
 
 export const GRAFICOS: Link[] = [
@@ -49,7 +45,7 @@ export function BotaoBusca({ rotulo, onClick, compacto = false, className = '' }
       aria-label={rotulo}
       aria-keyshortcuts="Control+K Meta+K"
       title={compacto ? rotulo : undefined}
-      className={`flex h-10 items-center gap-2.5 overflow-hidden rounded-xl border border-slate-300 text-sm text-slate-500 transition hover:border-slate-400 hover:text-slate-700 ${
+      className={`flex h-10 items-center gap-2.5 overflow-hidden rounded-xl border border-slate-300 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 ${
         compacto ? 'w-10 justify-center' : 'px-3'
       } ${className}`}
     >

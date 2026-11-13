@@ -63,9 +63,59 @@ export const PALETAS = {
     descricao: 'Neutro e minimalista',
     escala: { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a' },
   },
+  ceu: {
+    nome: 'Céu',
+    descricao: 'Azul claro e leve',
+    escala: { 50: '#f0f9ff', 100: '#e0f2fe', 200: '#bae6fd', 300: '#7dd3fc', 400: '#38bdf8', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1', 800: '#075985', 900: '#0c4a6e' },
+  },
+  ciano: {
+    nome: 'Ciano',
+    descricao: 'Frio e nítido',
+    escala: { 50: '#ecfeff', 100: '#cffafe', 200: '#a5f3fc', 300: '#67e8f9', 400: '#22d3ee', 500: '#06b6d4', 600: '#0891b2', 700: '#0e7490', 800: '#155e75', 900: '#164e63' },
+  },
+  lima: {
+    nome: 'Lima',
+    descricao: 'Verde vivo e cítrico',
+    escala: { 50: '#f7fee7', 100: '#ecfccb', 200: '#d9f99d', 300: '#bef264', 400: '#a3e635', 500: '#84cc16', 600: '#65a30d', 700: '#4d7c0f', 800: '#3f6212', 900: '#365314' },
+  },
+  ambar: {
+    nome: 'Âmbar',
+    descricao: 'Dourado quente',
+    escala: { 50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d', 400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309', 800: '#92400e', 900: '#78350f' },
+  },
+  vermelho: {
+    nome: 'Vermelho',
+    descricao: 'Forte e direto',
+    escala: { 50: '#fef2f2', 100: '#fee2e2', 200: '#fecaca', 300: '#fca5a5', 400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c', 800: '#991b1b', 900: '#7f1d1d' },
+  },
+  fucsia: {
+    nome: 'Fúcsia',
+    descricao: 'Magenta intenso',
+    escala: { 50: '#fdf4ff', 100: '#fae8ff', 200: '#f5d0fe', 300: '#f0abfc', 400: '#e879f9', 500: '#d946ef', 600: '#c026d3', 700: '#a21caf', 800: '#86198f', 900: '#701a75' },
+  },
+  roxo: {
+    nome: 'Roxo',
+    descricao: 'Profundo e elegante',
+    escala: { 50: '#faf5ff', 100: '#f3e8ff', 200: '#e9d5ff', 300: '#d8b4fe', 400: '#c084fc', 500: '#a855f7', 600: '#9333ea', 700: '#7e22ce', 800: '#6b21a8', 900: '#581c87' },
+  },
+  terra: {
+    nome: 'Terra',
+    descricao: 'Marrom acinzentado',
+    escala: { 50: '#fafaf9', 100: '#f5f5f4', 200: '#e7e5e4', 300: '#d6d3d1', 400: '#a8a29e', 500: '#78716c', 600: '#57534e', 700: '#44403c', 800: '#292524', 900: '#1c1917' },
+  },
 } satisfies Record<string, Paleta>
 
 export type PaletaId = keyof typeof PALETAS
+
+/** Tonalidade da cor de destaque: quantos tons a escala desloca (-6 = o mais claro, 0 = o padrão, 3 = o mais escuro). */
+export type Tom = number
+export const TOM_MIN = -6
+export const TOM_MAX = 3
+const ORDEM_TONS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const
+export function escalaComTom(escala: Escala, tom: Tom): Escala {
+  const passo = tom
+  return Object.fromEntries(ORDEM_TONS.map((t, i) => [t, escala[ORDEM_TONS[Math.min(9, Math.max(0, i + passo))]]])) as Escala
+}
 
 // ---------- Fundo do site e dos widgets ----------
 
@@ -127,9 +177,9 @@ export function coresDoConjunto(id: ConjuntoCoresId, paleta: PaletaId): readonly
  * Superfícies que não são as padrão (branco/preto) gravam --sup-* e o atributo data-sup, que o index.css
  * transforma em fundo da página, cor dos widgets, bordas e tons neutros.
  */
-export function aplicarAparencia(a: { paleta: PaletaId; superficie: SuperficieId; botaoPaleta: PaletaId | 'destaque'; botaoEstilo: EstiloBotao }) {
+export function aplicarAparencia(a: { paleta: PaletaId; tom: Tom; superficie: SuperficieId; botaoPaleta: PaletaId | 'destaque'; botaoEstilo: EstiloBotao }) {
   const raiz = document.documentElement
-  for (const [tom, hex] of Object.entries(PALETAS[a.paleta].escala)) raiz.style.setProperty(`--paleta-${tom}`, hex)
+  for (const [t, hex] of Object.entries(escalaComTom(PALETAS[a.paleta].escala, a.tom))) raiz.style.setProperty(`--paleta-${t}`, hex)
   const botao = PALETAS[a.botaoPaleta === 'destaque' ? a.paleta : a.botaoPaleta].escala
   for (const tom of [50, 100, 200, 300, 400, 500, 600, 700, 800] as const) raiz.style.setProperty(`--botao-${tom}`, botao[tom])
   raiz.dataset.botoes = a.botaoEstilo
@@ -144,7 +194,7 @@ export function aplicarAparencia(a: { paleta: PaletaId; superficie: SuperficieId
     raiz.style.setProperty('--sup-card', sup.card)
     raiz.style.setProperty('--sup-borda', sup.borda)
   }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PALETAS[a.paleta].escala[600])
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', escalaComTom(PALETAS[a.paleta].escala, a.tom)[600])
 }
 
 // ---------- Personalização do Handy ----------
@@ -232,15 +282,23 @@ export const VISUAL_PADRAO: VisualHandy = {
 }
 
 /** Cor de fundo (sólida, ou o topo do degradê) do Handy: usada também fora do canvas, para emendar sem costura. */
-export function corDoFundo(visual: VisualHandy, paleta: PaletaId): string {
+export function corDoFundo(visual: VisualHandy, paleta: PaletaId, tom: Tom = 0): string {
   const f = FUNDOS[visual.fundo]
-  return f.tipo === 0 ? PALETAS[paleta].escala[600] : f.a
+  return f.tipo === 0 ? escalaComTom(PALETAS[paleta].escala, tom)[600] : f.a
+}
+
+/** Cor escura o bastante para pedir letras brancas por cima (luminância percebida abaixo de ~60%). */
+export function ehCorEscura(hex: string): boolean {
+  const h = hex.replace('#', '')
+  if (h.length !== 6) return false
+  const [r, g, b] = [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16))
+  return (r * 299 + g * 587 + b * 114) / 1000 < 150
 }
 
 /** CSS equivalente ao fundo do render, para áreas ao redor do canvas. */
 export function cssDoFundo(visual: VisualHandy, paleta: PaletaId): string {
   const f = FUNDOS[visual.fundo]
-  return f.tipo === 0 ? PALETAS[paleta].escala[600] : `linear-gradient(${f.a}, ${f.b})`
+  return f.tipo === 0 ? `var(--paleta-600, ${PALETAS[paleta].escala[600]})` : `linear-gradient(${f.a}, ${f.b})`
 }
 
 /** Estrutura do app: barra lateral (padrão) ou barra de navegação no topo. */
@@ -264,6 +322,8 @@ interface Estado {
   alertas: boolean
   definirAlertas: (v: boolean) => void
   paleta: PaletaId
+  tom: Tom
+  definirTom: (t: Tom) => void
   /** Uma superfície para cada modo: o botão de sol/lua alterna entre elas sem perder a escolha */
   superficieClara: SuperficieId
   superficieEscura: SuperficieId
@@ -295,6 +355,8 @@ export const useAparenciaStore = create<Estado>()(
       alertas: true,
       definirAlertas: (alertas) => set({ alertas }),
       paleta: 'azul',
+      tom: 0,
+      definirTom: (tom) => set({ tom }),
       superficieClara: 'branco',
       superficieEscura: 'preto',
       botaoPaleta: 'destaque',
@@ -333,6 +395,7 @@ export const useAparenciaStore = create<Estado>()(
           idioma: s.idioma === 'en' ? 'en' : 'pt',
           alertas: s.alertas !== false,
           paleta: valido(s.paleta, PALETAS, atual.paleta),
+          tom: Number.isInteger(s.tom) && (s.tom as number) >= TOM_MIN && (s.tom as number) <= TOM_MAX ? (s.tom as number) : 0,
           superficieClara: valido(s.superficieClara, SUPERFICIES, atual.superficieClara),
           superficieEscura: valido(s.superficieEscura, SUPERFICIES, atual.superficieEscura),
           botaoPaleta: s.botaoPaleta === 'destaque' ? 'destaque' : valido(s.botaoPaleta, PALETAS, atual.botaoPaleta),

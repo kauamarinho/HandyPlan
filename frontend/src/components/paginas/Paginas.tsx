@@ -1,60 +1,9 @@
-import { Pagina, Secao, useData } from './Base'
-import { Tecla } from '../layout/navegacao'
-import { ATALHOS, ETAPAS, PASSOS, VERSOES, type TipoMudanca } from '../../lib/conteudo'
+import { Pagina, useData } from './Base'
+import { ETAPAS, VERSOES, type TipoMudanca } from '../../lib/conteudo'
 import { useIdioma, useT } from '../../lib/i18n'
 import { PALETAS, SUPERFICIES } from '../../lib/aparencia'
 import { TIPOS_CATALOGO } from '../../lib/catalogo'
 import { MODELOS_VISIVEIS } from '../../stores/guiasStore'
-
-// ---------- Primeiros passos ----------
-
-export function PrimeirosPassos() {
-  const t = useT()
-  const idioma = useIdioma()
-  const en = idioma === 'en'
-  return (
-    <Pagina
-      titulo={t('primeirosPassos')}
-      resumo={en ? 'How to set up your board: create tabs, pick components and arrange everything your way.' : 'Como montar o seu painel: criar guias, escolher componentes e arrumar tudo do seu jeito.'}
-      numeros={[
-        { valor: PASSOS.length, rotulo: en ? 'steps' : 'passos' },
-        { valor: TIPOS_CATALOGO.length, rotulo: en ? 'components' : 'componentes' },
-        { valor: MODELOS_VISIVEIS.length, rotulo: en ? 'templates' : 'modelos' },
-      ]}
-    >
-      <Secao titulo={en ? 'Step by step' : 'Passo a passo'} resumo={en ? 'Six steps, in the order most people follow.' : 'Seis passos, na ordem em que a maioria das pessoas segue.'}>
-        <ol className="space-y-7">
-          {PASSOS.map((p, i) => (
-            <li key={p.titulo.pt} className="flex gap-4">
-              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-900/[0.06] text-sm font-semibold tabular-nums text-slate-600">
-                {i + 1}
-              </span>
-              <div className="min-w-0 pt-1">
-                <h3 className="text-[1.0625rem] font-semibold leading-6 text-slate-900">{p.titulo[idioma]}</h3>
-                <p className="mt-1 max-w-[62ch] text-sm leading-[1.375rem] text-slate-600">{p.texto[idioma]}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </Secao>
-
-      <Secao titulo={en ? 'Shortcuts' : 'Atalhos'}>
-        <dl className="card divide-y divide-slate-200 shadow-none">
-          {ATALHOS.map((a) => (
-            <div key={a.teclas.join('+')} className="flex items-center gap-4 px-5 py-3.5">
-              <dt className="flex w-28 shrink-0 gap-1">
-                {a.teclas.map((k) => (
-                  <Tecla key={k}>{k}</Tecla>
-                ))}
-              </dt>
-              <dd className="text-sm text-slate-700">{a.texto[idioma]}</dd>
-            </div>
-          ))}
-        </dl>
-      </Secao>
-    </Pagina>
-  )
-}
 
 // ---------- Novidades ----------
 

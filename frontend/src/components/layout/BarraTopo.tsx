@@ -2,7 +2,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
-import { BotaoBusca, FUNDAMENTOS, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
+import { BotaoBusca, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
 import { avancarMao } from '../../lib/aparencia'
 import { useCatalogo } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
@@ -24,7 +24,7 @@ export function BarraTopo({ rota, aoBuscar, className = '' }: { rota: Rota; aoBu
   const catalogo = useCatalogo()
 
   return (
-    <div className={`[view-transition-name:barra-navegacao] h-16 shrink-0 items-center gap-2 bg-[var(--shell-lateral)] px-3 ${PAINEL} ${className}`}>
+    <div className={`[view-transition-name:barra-navegacao] lateral h-16 shrink-0 items-center gap-2 bg-[var(--shell-lateral)] px-3 ${PAINEL} ${className}`}>
       <div className="ml-2 mr-4 flex shrink-0 items-center gap-2.5">
         {/* A mãozinha segue o ciclo: daqui vai para "sem barra" e depois para a barra lateral; o nome leva ao Início */}
         <button type="button" onClick={avancarMao} aria-label={t('ocultarMenu')} title={t('ocultarMenu')} className="rounded-md transition-transform hover:scale-105">
@@ -42,7 +42,7 @@ export function BarraTopo({ rota, aoBuscar, className = '' }: { rota: Rota; aoBu
           </button>
         ))}
 
-        <Menu rotulo={t('componentes')} ativo={rota.nome === 'componentes' || rota.nome === 'cores' || rota.nome === 'aparencia' || rota.nome === 'handy'}>
+        <Menu rotulo={t('componentes')} ativo={rota.nome === 'componentes'}>
           {(fechar) => (
             <div className="flex flex-wrap gap-x-6 gap-y-3">
               {catalogo.map((g) => (
@@ -88,26 +88,6 @@ export function BarraTopo({ rota, aoBuscar, className = '' }: { rota: Rota; aoBu
                   </ul>
                 </div>
               ))}
-              <div className="min-w-40">
-                <p className={titulo}>{t('fundamentos')}</p>
-                <ul>
-                  {FUNDAMENTOS.map((l) => (
-                    <li key={l.rota}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          irPara(l.rota)
-                          fechar()
-                        }}
-                        className={opcao}
-                      >
-                        <l.Icone aria-hidden className="size-4 shrink-0 text-slate-500" />
-                        {l.chave ? t(l.chave) : l.rotulo}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </div>
           )}
         </Menu>

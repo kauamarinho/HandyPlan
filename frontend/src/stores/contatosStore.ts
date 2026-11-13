@@ -28,7 +28,12 @@ interface Estado {
   adicionarNaLista: (widgetId: string) => string
   atualizarNaLista: (widgetId: string, id: string, mudanca: Partial<Contato>) => void
   removerDaLista: (widgetId: string, id: string) => void
+  /** id do widget -> se mostra uma pessoa ou a lista (o mesmo widget faz os dois) */
+  modos: Record<string, ModoContato>
+  definirModo: (widgetId: string, modo: ModoContato) => void
 }
+
+export type ModoContato = 'um' | 'lista'
 
 const novoId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()))
 
@@ -47,6 +52,8 @@ export const useContatosStore = create<Estado>()(
         set((s) => ({ listas: { ...s.listas, [widgetId]: (s.listas[widgetId] ?? []).map((c) => (c.id === id ? { ...c, ...mudanca } : c)) } })),
       removerDaLista: (widgetId, id) =>
         set((s) => ({ listas: { ...s.listas, [widgetId]: (s.listas[widgetId] ?? []).filter((c) => c.id !== id) } })),
+      modos: {},
+      definirModo: (widgetId, modo) => set((s) => ({ modos: { ...s.modos, [widgetId]: modo } })),
     }),
     { name: 'handyplan-contatos', version: 1, storage: armazenamentoDoUsuario, skipHydration: true },
   ),

@@ -52,6 +52,60 @@ public class TelegramClient {
                 .retrieve().toBodilessEntity();
     }
 
+    /** Limite de legenda de foto no Telegram (caracteres). */
+    private static final int LEGENDA_MAX = 1024;
+    /** Depois do primeiro envio, o Telegram devolve um id da capa: as próximas mensagens reaproveitam, sem reenviar a imagem. */
+    private volatile String idDaCapa;
+
+    /**
+     * Mensagem com a capa azul do Handy em cima e o texto como legenda. Legenda longa demais vai em seguida,
+     * numa mensagem de texto normal.
+     */
+    public void enviarComCapa(long chatId, String html) {
+        boolean cabe = html.length() <= LEGENDA_MAX;
+        String id = idDaCapa;
+        JsonNode r;
+        if (id != null) {
+            var corpo = new java.util.HashMap<String, Object>(Map.of("chat_id", chatId, "photo", id));
+            if (cabe) corpo.putAll(Map.of("caption", html, "parse_mode", "HTML"));
+            r = http.post().uri("/sendPhoto").body(corpo).retrieve().body(JsonNode.class);
+        } else {
+            var form = new org.springframework.util.LinkedMultiValueMap<String, Object>();
+            form.add("chat_id", String.valueOf(chatId));
+            form.add("photo", new org.springframework.core.io.ByteArrayResource(CapaDoHandy.png()) {
+                @Override
+                public String getFilename() {
+                    return "handy.png";
+                }
+            });
+            if (cabe) {
+                form.add("caption", html);
+                form.add("parse_mode", "HTML");
+            }
+            r = http.post().uri("/sendPhoto").contentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA).body(form).retrieve().body(JsonNode.class);
+            JsonNode fotos = r == null ? null : r.path("result").path("photo");
+            if (fotos != null && fotos.size() > 0) idDaCapa = fotos.get(fotos.size() - 1).path("file_id").asString(null);
+        }
+        if (!cabe) enviar(chatId, html);
+    }
+
+    /** Descrição do bot e o menu de comandos, para quem abre a conversa pela primeira vez. A foto só muda pelo @BotFather. */
+    public void configurarPerfil() {
+        http.post().uri("/setMyShortDescription")
+                .body(Map.of("short_description", "O Handy, seu agente de planejamento: mande uma tarefa e ele anota na sua agenda."))
+                .retrieve().toBodilessEntity();
+        http.post().uri("/setMyDescription")
+                .body(Map.of("description", "Olá! Eu sou o Handy, a mãozinha do seu planejamento.\n\n"
+                        + "Mande uma tarefa do jeito que você fala, como “dentista quinta às 15h”, e eu anoto na sua agenda. "
+                        + "Toda manhã, às 7h, mando o resumo do seu dia.\n\nPara começar, conecte o Telegram em Plugins, no app do Handy."))
+                .retrieve().toBodilessEntity();
+        http.post().uri("/setMyCommands")
+                .body(Map.of("commands", List.of(
+                        Map.of("command", "hoje", "description", "Ver o resumo do seu dia"),
+                        Map.of("command", "sair", "description", "Desconectar o Telegram do Handy"))))
+                .retrieve().toBodilessEntity();
+    }
+
     /** Mensagens de texto novas a partir de {@code offset} (long polling de até 25 s). */
     public List<Mensagem> receber(long offset) {
         JsonNode r = http.get().uri("/getUpdates?timeout=25&allowed_updates=[\"message\"]&offset={o}", offset)

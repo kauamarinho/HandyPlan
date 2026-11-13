@@ -119,11 +119,6 @@ function Componente({ tipo }: { tipo: TipoWidget }) {
       sobre={`${t('componentes')} · ${en ? CATEGORIAS_EN[def.categoria] : CATEGORIAS[def.categoria]}`}
       titulo={titulo}
       resumo={guia?.resumo ?? descricao}
-      numeros={[
-        { valor: `${def.w} × ${def.h}`, rotulo: en ? 'suggested size' : 'tamanho sugerido' },
-        { valor: guia?.comoFunciona.length ?? 0, rotulo: en ? 'steps' : 'passos' },
-        { valor: guia?.pedidos.length ?? 0, rotulo: en ? 'ready requests' : 'pedidos prontos' },
-      ]}
       acoes={
         <>
           <button type="button" className="btn-primary h-11" onClick={() => adicionarComponente(tipo, titulo, idioma)}>

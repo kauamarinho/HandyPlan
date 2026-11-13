@@ -61,7 +61,7 @@ public class ConversaTelegram {
         if (t.equals("/hoje")) return Optional.of(MensagensHandy.telegramResumo(LocalDate.now(fuso), tarefas.hoje(usuarioId)));
 
         AgenteLocal.Resultado r = agente.responder(usuarioId, fuso, t);
-        return Optional.of(MensagensHandy.telegram(r.agendaAlterada() ? "anotado" : "Handy", MensagensHandy.escapar(r.texto())));
+        return Optional.of(r.agendaAlterada() ? MensagensHandy.telegramAnotado(r.texto()) : MensagensHandy.telegram("Handy", MensagensHandy.escapar(r.texto())));
     }
 
     private String vincular(Integracao i, long chatId) {

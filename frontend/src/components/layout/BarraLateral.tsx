@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
 import { AbasGuias } from './AbasGuias'
 import { Lixeira } from './Lixeira'
-import { BotaoBusca, FUNDAMENTOS, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
+import { BotaoBusca, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
 import { useCatalogo } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
 import { irPara, type NomeRota, type Rota } from '../../lib/rota'
@@ -24,9 +24,9 @@ interface Props {
 }
 
 const item = 'flex w-full items-center rounded-xl border border-transparent text-left transition-colors whitespace-nowrap'
-const inativo = 'text-slate-700 hover:bg-[var(--color-white)]/60 hover:text-slate-900'
+const inativo = 'text-slate-700 hover:bg-slate-900/10 hover:text-slate-900'
 // O item ativo é uma pastilha cheia (a cor dos widgets) sobre a barra colorida: destaca em qualquer paleta
-const ativo = 'border-brand-500/50 bg-[var(--color-white)] font-semibold text-slate-900 shadow-sm'
+const ativo = 'border-brand-600/70 bg-[var(--color-white)] font-semibold text-[color:var(--ativo-texto)] shadow-sm'
 
 /**
  * Barra lateral: marca, busca, páginas, as guias da pessoa e as seções de explicação
@@ -64,7 +64,6 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
     </li>
   )
 
-  const fundamentos = FUNDAMENTOS.map((l) => link(l.rota, l.chave ? t(l.chave) : (l.rotulo ?? ''), <l.Icone />, naRota(l, rota), () => ir(l.rota)))
   const graficos = GRAFICOS.map((l) => link(`g-${l.param ?? 'geral'}`, l.chave ? t(l.chave) : (l.rotulo ?? ''), <l.Icone />, naRota(l, rota), () => ir(l.rota, l.param)))
   const componente = (c: { tipo: string; titulo: string; icone: ReactNode }) =>
     link(c.tipo, c.titulo, c.icone, rota.nome === 'componentes' && rota.param === c.tipo, () => ir('componentes', c.tipo))
@@ -73,7 +72,7 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
   return (
     <aside
       aria-label="Handy"
-      className={`[view-transition-name:barra-navegacao] flex shrink-0 flex-col overflow-hidden bg-[var(--shell-lateral)] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${PAINEL} ${
+      className={`[view-transition-name:barra-navegacao] lateral flex shrink-0 flex-col overflow-hidden bg-[var(--shell-lateral)] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${PAINEL} ${
         recolhida ? 'w-[76px]' : 'w-[288px] max-w-[calc(100vw-48px)]'
       } ${className}`}
     >
@@ -145,8 +144,6 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
               })}
             </ul>
             {divisor}
-            <ul className="flex flex-col gap-0.5">{fundamentos}</ul>
-            {divisor}
             <ul className="flex flex-col gap-0.5">{catalogo.flatMap((g) => g.itens).map(componente)}</ul>
             {divisor}
             <ul className="flex flex-col gap-0.5">{graficos.slice(0, 1)}</ul>
@@ -185,10 +182,6 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
                 <Plus aria-hidden className="size-[18px] shrink-0" /> {t('novaGuia')}
               </button>
               <Lixeira classeItem={item} classeInativo={inativo} />
-            </Grupo>
-
-            <Grupo titulo={t('fundamentos')}>
-              <ul className="flex flex-col gap-0.5">{fundamentos}</ul>
             </Grupo>
 
             <Grupo titulo={t('componentes')}>

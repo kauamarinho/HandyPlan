@@ -678,10 +678,36 @@ body {
 
 /* ---------- Barra lateral e barra do topo: seguem o tema, o fundo escolhido e a cor de destaque ---------- */
 :root {
-  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 24%, var(--color-white));
+  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 44%, var(--color-white));
 }
 .dark {
-  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 9%, var(--color-white));
+  --shell-lateral: color-mix(in oklab, var(--paleta-600, #2563eb) 24%, var(--color-white));
+}
+/* Resolvido na raiz: o item ativo da barra (pastilha clara) mantém a letra escura mesmo com a barra de letras brancas */
+:root {
+  --ativo-texto: var(--color-slate-900);
+}
+/* Barra de cor forte (a cor do fundo do Handy): letras e traços em branco */
+/* Barra clara no tema escuro: as letras claras do tema somem sobre ela, então voltam ao preto */
+html.dark[data-lateral='clara'] .lateral {
+  --color-slate-900: #0f172a;
+  --color-slate-700: #334155;
+  --color-slate-600: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-400: #94a3b8;
+  --color-slate-300: #cbd5e1;
+  --color-slate-200: #e2e8f0;
+  color: #0f172a;
+}
+html[data-lateral='escura'] .lateral {
+  --color-slate-900: #fff;
+  --color-slate-700: rgb(255 255 255 / 0.94);
+  --color-slate-600: rgb(255 255 255 / 0.88);
+  --color-slate-500: rgb(255 255 255 / 0.78);
+  --color-slate-400: rgb(255 255 255 / 0.66);
+  --color-slate-300: rgb(255 255 255 / 0.4);
+  --color-slate-200: rgb(255 255 255 / 0.25);
+  color: #fff;
 }
 
 /* ---------- Avisos flutuantes (sonner): pílula de fundo invertido, o tom só no ícone ---------- */

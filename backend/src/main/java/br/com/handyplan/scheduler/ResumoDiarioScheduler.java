@@ -51,7 +51,7 @@ public class ResumoDiarioScheduler {
         if (telegram.disponivel()) {
             for (Integracao i : integracoes.findByTipoAndAtivoTrue(TipoIntegracao.TELEGRAM)) {
                 if (!i.conectado()) continue;
-                tentar(i, () -> telegram.enviar(i.getChatId(),
+                tentar(i, () -> telegram.enviarComCapa(i.getChatId(),
                         MensagensHandy.telegramResumo(LocalDate.now(ZoneId.of(i.getUsuario().getFusoHorario())), tarefas.hoje(i.getUsuario().getId()))));
             }
         }

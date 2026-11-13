@@ -1,133 +1,10 @@
-import { ArrowRight, Moon, PanelLeft, PanelTop, Sun } from 'lucide-react'
+import { Moon, PanelLeft, PanelTop, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { toast } from 'sonner'
 import { CARTAO, Pagina, Secao } from './Base'
 import { Botoes, CoresWidgets, Destaque, Fundo } from '../layout/SeletorPaleta'
 import { Segmentado } from '../ui/Segmentado'
-import { CONJUNTOS_CORES, coresDoConjunto, PALETAS, SUPERFICIES, trocarNavegacao, useAparenciaStore, type ConjuntoCoresId, type PaletaId, type SuperficieId } from '../../lib/aparencia'
-import { CORES } from '../../lib/cores'
-import { irPara } from '../../lib/rota'
+import { CONJUNTOS_CORES, PALETAS, SUPERFICIES, trocarNavegacao, useAparenciaStore } from '../../lib/aparencia'
 import { useGuiasStore } from '../../stores/guiasStore'
-
-const TONS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const
-
-/** Amostra de cor: clicar copia o valor. */
-function Amostra({ cor, rotulo, valor, alta = false }: { cor: string; rotulo: string; valor?: string; alta?: boolean }) {
-  const texto = valor ?? cor
-  return (
-    <button
-      type="button"
-      title={`Copiar ${texto}`}
-      onClick={() => navigator.clipboard?.writeText(texto).then(() => toast.success(`${texto} copiado`), () => undefined)}
-      className="group min-w-0 text-left"
-    >
-      <span className={`block rounded-xl border border-slate-900/10 transition-transform group-hover:-translate-y-0.5 ${alta ? 'h-16' : 'h-12'}`} style={{ background: cor }} />
-      <span className="mt-1.5 block truncate text-xs font-medium text-slate-900">{rotulo}</span>
-      <span className="block truncate font-mono text-[11px] text-slate-500">{texto}</span>
-    </button>
-  )
-}
-
-// ---------- Cores ----------
-
-export function PaginaCores() {
-  const { paleta, coresWidgets } = useAparenciaStore()
-  const paletas = Object.keys(PALETAS) as PaletaId[]
-  const conjuntos = Object.keys(CONJUNTOS_CORES) as ConjuntoCoresId[]
-  const superficies = Object.keys(SUPERFICIES) as SuperficieId[]
-  return (
-    <Pagina
-      largura="larga"
-      sobre="Fundamentos"
-      titulo="Cores"
-      resumo="Todas as cores do Handy num lugar: as paletas de destaque, os tons neutros, os fundos e as cores usadas dentro dos componentes. Clique numa amostra para copiar o valor."
-      numeros={[
-        { valor: paletas.length, rotulo: 'paletas de destaque' },
-        { valor: paletas.length * TONS.length, rotulo: 'tons' },
-        { valor: superficies.length, rotulo: 'fundos' },
-        { valor: conjuntos.length, rotulo: 'conjuntos' },
-      ]}
-      acoes={
-        <button type="button" className="btn-primary h-11" onClick={() => irPara('aparencia')}>
-          Escolher as minhas cores <ArrowRight aria-hidden className="size-4" />
-        </button>
-      }
-      secoes={[
-        { id: 'destaque', rotulo: 'Destaque' },
-        { id: 'neutros', rotulo: 'Neutros' },
-        { id: 'fundos', rotulo: 'Fundos' },
-        { id: 'componentes', rotulo: 'Componentes' },
-      ]}
-    >
-      <Secao id="destaque" titulo="Destaque" resumo="A cor da marca: botões, realces, o dia de hoje e o fundo do Handy. Cada paleta tem dez tons, do mais claro (50) ao mais escuro (900).">
-        <div className="space-y-3">
-          {paletas.map((id) => (
-            <div key={id} className={`p-5 ${CARTAO}`}>
-              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-[0.9375rem] font-semibold text-slate-900">{PALETAS[id].nome}</span>
-                <span className="text-[13px] text-slate-500">{PALETAS[id].descricao}</span>
-                {id === paleta && <span className="rounded-full border border-brand-500/30 bg-brand-500/10 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Em uso</span>}
-              </p>
-              <div className="mt-4 grid grid-cols-5 gap-2.5 md:grid-cols-10">
-                {TONS.map((t) => (
-                  <Amostra key={t} cor={PALETAS[id].escala[t]} rotulo={String(t)} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Secao>
-
-      <Secao id="neutros" titulo="Neutros" resumo="Textos, bordas e superfícies. Mudam sozinhos com o tema: o que é claro no modo claro vira escuro no modo escuro, e as telas não precisam saber disso.">
-        <div className={`grid grid-cols-5 gap-2.5 p-5 md:grid-cols-10 ${CARTAO}`}>
-          {TONS.map((t) => (
-            <Amostra key={t} cor={`var(--color-slate-${t})`} rotulo={String(t)} valor={`slate-${t}`} />
-          ))}
-        </div>
-      </Secao>
-
-      <Secao id="fundos" titulo="Fundos" resumo="Cada fundo são três cores: a página, os componentes e as bordas. Há um conjunto para o modo claro e outro para o escuro.">
-        <div className="grid gap-3 md:grid-cols-2">
-          {superficies.map((id) => {
-            const s = SUPERFICIES[id]
-            return (
-              <div key={id} className={`p-5 ${CARTAO}`}>
-                <p className="flex items-baseline gap-3">
-                  <span className="text-[0.9375rem] font-semibold text-slate-900">{s.nome}</span>
-                  <span className="text-[13px] text-slate-500">Modo {s.modo}</span>
-                </p>
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  <Amostra alta cor={s.pagina} rotulo="Página" valor={s.pagina.startsWith('#') ? s.pagina : 'segue o destaque'} />
-                  <Amostra alta cor={s.card} rotulo="Componente" valor={s.card.startsWith('#') ? s.card : 'segue o destaque'} />
-                  <Amostra alta cor={s.borda} rotulo="Borda" valor={s.borda.startsWith('#') ? s.borda : 'segue o destaque'} />
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </Secao>
-
-      <Secao id="componentes" titulo="Componentes" resumo="As cores das tarefas, dos eventos e dos gráficos. Cada tarefa guarda uma posição; trocar o conjunto recolore tudo sem perder as suas escolhas.">
-        <div className="space-y-3">
-          {conjuntos.map((id) => (
-            <div key={id} className={`p-5 ${CARTAO}`}>
-              <p className="flex items-baseline gap-3">
-                <span className="text-[0.9375rem] font-semibold text-slate-900">{CONJUNTOS_CORES[id].nome}</span>
-                {id === coresWidgets && <span className="rounded-full border border-brand-500/30 bg-brand-500/10 px-2 py-0.5 text-[11px] font-semibold text-brand-700">Em uso</span>}
-              </p>
-              <div className="mt-4 grid grid-cols-4 gap-2.5 sm:grid-cols-7 lg:grid-cols-[repeat(13,minmax(0,1fr))]">
-                {coresDoConjunto(id, paleta).map((hex, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, a posição é a identidade da cor
-                  <Amostra key={i} cor={hex} rotulo={CORES[i]?.nome ?? String(i + 1)} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Secao>
-    </Pagina>
-  )
-}
 
 // ---------- Aparência ----------
 
@@ -151,17 +28,12 @@ export function PaginaAparencia() {
       largura="larga"
       sobre="Fundamentos"
       titulo="Aparência"
-      resumo="Deixe o Handy com a sua cara. Tudo o que você escolher aqui vale na hora, no site inteiro, e fica salvo neste aparelho."
+      resumo="O design do Handy é seu: escolha o tema, a cor de destaque, o estilo dos botões, o fundo e as cores dentro dos componentes. Cada escolha muda o site inteiro na hora e fica salva neste aparelho."
       numeros={[
         { valor: Object.keys(PALETAS).length, rotulo: 'paletas' },
         { valor: Object.keys(SUPERFICIES).length, rotulo: 'fundos' },
         { valor: Object.keys(CONJUNTOS_CORES).length, rotulo: 'conjuntos' },
       ]}
-      acoes={
-        <button type="button" className="btn-secondary h-11 bg-transparent" onClick={() => irPara('cores')}>
-          Ver todas as cores <ArrowRight aria-hidden className="size-4" />
-        </button>
-      }
       secoes={[
         { id: 'geral', rotulo: 'Geral' },
         { id: 'destaque', rotulo: 'Destaque' },
