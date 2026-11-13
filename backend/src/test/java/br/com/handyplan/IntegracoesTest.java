@@ -46,16 +46,49 @@ class IntegracoesTest extends TesteIntegracao {
     }
 
     @Test
-    void ativaOEmailComDestinoEValidaOEndereco() throws Exception {
-        mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"destino\":\"Ana@Exemplo.com\"}"))
+    void ativaOEmailSoParaAContaEValidaOEndereco() throws Exception {
+        mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ativo").value(true))
                 .andExpect(jsonPath("$.conectado").value(true))
-                .andExpect(jsonPath("$.destino").value("ana@exemplo.com"));
+                .andExpect(jsonPath("$.destino").value(EMAIL_TESTE));
+        // O próprio e-mail da conta (em qualquer caixa) é aceito; o de outra pessoa não
+        mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"destino\":\"TESTE@handyplan.local\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"destino\":\"outra@exemplo.com\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ativo").value(false));
         mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true,\"destino\":\"nao-e-email\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(put("/api/integracoes/fax").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void visitanteNaoAtivaOEmail() throws Exception {
+        usuarioTeste.setVisitante(true);
+        usuarios.saveAndFlush(usuarioTeste);
+        try {
+            mvc.perform(put("/api/integracoes/email").contentType(MediaType.APPLICATION_JSON).content("{\"ativo\":true}"))
+                    .andExpect(status().isBadRequest());
+        } finally {
+            usuarioTeste.setVisitante(false);
+            usuarios.saveAndFlush(usuarioTeste);
+        }
+    }
+
+    @Test
+    void codigoDoTelegramVenceEmQuinzeMinutos() {
+        Integracao i = new Integracao();
+        i.setUsuario(usuarioTeste);
+        i.setTipo(TipoIntegracao.TELEGRAM);
+        i.setCodigoVinculo("codigo-vencido");
+        i.setCodigoVinculoExpiraEm(java.time.OffsetDateTime.now().minusMinutes(1));
+        integracoes.save(i);
+        assertThat(conversa.responder(888L, "/start codigo-vencido")).get().asString().contains("link expirado");
+        assertThat(integracoes.findByTipoAndChatId(TipoIntegracao.TELEGRAM, 888L)).isEmpty();
     }
 
     @Test
@@ -69,6 +102,7 @@ class IntegracoesTest extends TesteIntegracao {
         i.setUsuario(usuarioTeste);
         i.setTipo(TipoIntegracao.TELEGRAM);
         i.setCodigoVinculo("codigo-de-teste");
+        i.setCodigoVinculoExpiraEm(java.time.OffsetDateTime.now().plusMinutes(10));
         integracoes.save(i);
 
         // Conversa desconhecida: só explica como conectar

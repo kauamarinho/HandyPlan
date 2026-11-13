@@ -34,7 +34,7 @@ public class TelegramScheduler {
         try {
             telegram.configurarPerfil();
         } catch (RuntimeException e) {
-            log.warn("Telegram: não foi possível configurar o perfil do bot ({})", e.getMessage());
+            log.warn("Telegram: não foi possível configurar o perfil do bot ({})", TelegramClient.semToken(e.getMessage()));
         }
     }
 
@@ -51,11 +51,11 @@ public class TelegramScheduler {
                         else telegram.enviar(m.chatId(), r);
                     });
                 } catch (RuntimeException e) {
-                    log.warn("Telegram: falha ao responder a uma mensagem", e);
+                    log.warn("Telegram: falha ao responder a uma mensagem ({})", TelegramClient.semToken(e.getMessage()));
                 }
             }
         } catch (RuntimeException e) {
-            log.warn("Telegram: falha ao buscar mensagens ({})", e.getMessage());
+            log.warn("Telegram: falha ao buscar mensagens ({})", TelegramClient.semToken(e.getMessage()));
         }
     }
 }

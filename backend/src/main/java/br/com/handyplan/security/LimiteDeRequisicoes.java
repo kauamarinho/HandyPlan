@@ -25,13 +25,25 @@ import java.util.function.LongSupplier;
 public class LimiteDeRequisicoes extends OncePerRequestFilter {
 
     /** Uma regra: até {@code maximo} requisições POST em {@code caminhos} por {@code janela}, por chave. */
-    public record Regra(String nome, List<String> caminhos, int maximo, Duration janela, boolean porUsuario) {
+    public record Regra(String nome, List<String> caminhos, int maximo, Duration janela, boolean porUsuario, boolean global) {
+        /** Regra por IP ({@code porUsuario} falso) ou por usuário logado. */
+        public Regra(String nome, List<String> caminhos, int maximo, Duration janela, boolean porUsuario) {
+            this(nome, caminhos, maximo, janela, porUsuario, false);
+        }
+
+        /** Um teto único para o servidor inteiro, qualquer que seja o IP ou o usuário. */
+        public static Regra global(String nome, List<String> caminhos, int maximo, Duration janela) {
+            return new Regra(nome, caminhos, maximo, janela, false, true);
+        }
     }
 
     public static final List<Regra> PADRAO = List.of(
             new Regra("login", List.of("/api/auth/entrar", "/api/auth/cadastro"), 20, Duration.ofMinutes(15), false),
             new Regra("visitante", List.of("/api/auth/visitante"), 30, Duration.ofMinutes(15), false),
             new Regra("agente", List.of("/api/agente/mensagem"), 30, Duration.ofHours(1), true),
+            // Visitantes são grátis de criar: sem estes dois, um script com vários visitantes multiplicaria o gasto da Claude API
+            new Regra("agente-ip", List.of("/api/agente/mensagem"), 60, Duration.ofHours(1), false),
+            Regra.global("agente-dia", List.of("/api/agente/mensagem"), 2000, Duration.ofDays(1)),
             // Testes dos plugins mandam e-mail e mensagens para fora: sem limite, virariam disparador de spam
             new Regra("plugins", List.of("/api/integracoes/email/teste", "/api/integracoes/telegram/teste", "/api/integracoes/google/teste"),
                     10, Duration.ofHours(1), true));
@@ -83,6 +95,7 @@ public class LimiteDeRequisicoes extends OncePerRequestFilter {
     }
 
     private static String chave(HttpServletRequest req, Regra r) {
+        if (r.global()) return "global";
         if (r.porUsuario()) {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.getPrincipal() instanceof UsuarioAutenticado u) {

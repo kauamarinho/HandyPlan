@@ -12,16 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Handy" />
-    <script>
-      // Evita o clarão branco antes da abertura (só na primeira carga da sessão).
-      try {
-        if (!sessionStorage.getItem('handyplan-abertura')) document.documentElement.classList.add('abrindo')
-        // Já pinta a abertura com a cor de destaque salva, sem passar pelo azul padrão (mesmos tons 600 de lib/aparencia.ts)
-        var tons = { azul: '#2563eb', indigo: '#4f46e5', violeta: '#7c3aed', rosa: '#db2777', coral: '#e11d48', laranja: '#ea580c', esmeralda: '#059669', oceano: '#0d9488', grafite: '#475569' }
-        var salvo = JSON.parse(localStorage.getItem('handyplan-aparencia') || '{}').state || {}
-        if (tons[salvo.paleta]) document.documentElement.style.setProperty('--paleta-600', tons[salvo.paleta])
-      } catch (e) {}
-    </script>
+    <script src="/inicio.js"></script>
     <title>Handy</title>
   </head>
   <body>

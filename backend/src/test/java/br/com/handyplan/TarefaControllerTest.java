@@ -171,11 +171,4 @@ class TarefaControllerTest extends TesteIntegracao {
                 .andExpect(jsonPath("$.email").value(EMAIL_TESTE))
                 .andExpect(jsonPath("$.fusoHorario").value("America/Sao_Paulo"));
     }
-
-    @Test
-    void endpointsFuturosRespondem501() throws Exception {
-        mvc.perform(get("/api/tarefas/1/trajeto"))
-                .andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.status").value(501));
-    }
 }

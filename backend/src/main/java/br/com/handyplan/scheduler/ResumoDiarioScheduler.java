@@ -61,7 +61,7 @@ public class ResumoDiarioScheduler {
         try {
             envio.run();
         } catch (RuntimeException e) {
-            log.warn("Resumo diário: falha no {} do usuário {} ({})", i.getTipo(), i.getUsuario().getId(), e.getMessage());
+            log.warn("Resumo diário: falha no {} do usuário {} ({})", i.getTipo(), i.getUsuario().getId(), TelegramClient.semToken(e.getMessage()));
         }
     }
 }

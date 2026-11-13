@@ -18,6 +18,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -29,6 +30,15 @@ import java.nio.charset.StandardCharsets;
  */
 @Configuration
 public class SecurityConfig {
+
+    /**
+     * Só o próprio site pode carregar scripts, fontes, imagens e conexões. Estilos inline são necessários (o React
+     * posiciona os widgets por style); o script inicial do index.html fica em arquivo próprio para não precisar de
+     * 'unsafe-inline' em scripts. data: e blob: cobrem as imagens que a pessoa envia e a impressão do formulário.
+     */
+    static final String POLITICA_DE_CONTEUDO = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; "
+            + "frame-src 'self' about: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
     @Bean
     SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos,
@@ -54,7 +64,11 @@ public class SecurityConfig {
                         .logoutUrl("/api/auth/sair")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
                 // Só o próprio site pode exibi-lo num iframe (ex.: prévia de celular); outros sites continuam bloqueados.
-                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
+                .headers(h -> h
+                        .frameOptions(f -> f.sameOrigin())
+                        .contentSecurityPolicy(c -> c.policyDirectives(POLITICA_DE_CONTEUDO))
+                        .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(p -> p.policy("camera=(), geolocation=(), payment=(), usb=(), microphone=(self)")))
                 .formLogin(f -> f.disable())
                 .httpBasic(b -> b.disable())
                 .securityContext(s -> s.securityContextRepository(contextos));

@@ -9,6 +9,7 @@ import {
   useTestarPlugin,
   useVincularTelegram,
 } from '../../api/useIntegracoes'
+import { useSessao } from '../../api/useAuth'
 import { mensagemDeErro } from '../../lib/erros'
 import { ChavePlugin, ORDEM_PLUGINS, PLUGINS, SituacaoPlugin } from '../plugins/comum'
 import { CARTAO, Pagina, Secao } from './Base'
@@ -87,7 +88,7 @@ function Acoes({ p, aoAguardarTelegram }: { p: Plugin; aoAguardarTelegram: () =>
   const testar = useTestarPlugin()
   const vincular = useVincularTelegram()
   const google = useConectarGoogle()
-  const [destino, setDestino] = useState(p.destino ?? '')
+  const { data: sessao } = useSessao()
   const erro = (e: unknown) => toast.error(mensagemDeErro(e))
 
   if (!p.disponivel) {
@@ -104,24 +105,24 @@ function Acoes({ p, aoAguardarTelegram }: { p: Plugin; aoAguardarTelegram: () =>
 
   return (
     <div className="flex flex-col justify-center gap-3 rounded-2xl bg-slate-900/[0.03] p-5">
-      {p.tipo === 'email' && (
-        <form
-          className="space-y-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            definir.mutate({ tipo: 'email', ativo: destino.trim() !== '', destino: destino.trim() }, { onSuccess: () => toast.success('E-mail salvo'), onError: erro })
-          }}
-        >
-          <label htmlFor="plugin-email" className="block text-sm font-medium text-slate-700">
-            E-mail que recebe o resumo
-          </label>
-          <div className="flex gap-2">
-            <input id="plugin-email" type="email" value={destino} placeholder="voce@exemplo.com" onChange={(e) => setDestino(e.target.value)} className="input h-10 min-w-0 flex-1" />
-            <button type="submit" disabled={definir.isPending} className="btn-secondary h-10 bg-transparent">
-              Salvar
+      {p.tipo === 'email' && !p.conectado && (
+        <div className="space-y-2">
+          <p className="text-sm text-slate-700">
+            {sessao?.visitante
+              ? 'Crie uma conta para receber o resumo por e-mail.'
+              : `O resumo do dia chega no e-mail da sua conta: ${sessao?.email ?? ''}.`}
+          </p>
+          {!sessao?.visitante && (
+            <button
+              type="button"
+              disabled={definir.isPending}
+              onClick={() => definir.mutate({ tipo: 'email', ativo: true }, { onSuccess: () => toast.success('E-mail ativado'), onError: erro })}
+              className="btn-primary h-11"
+            >
+              Ativar o e-mail
             </button>
-          </div>
-        </form>
+          )}
+        </div>
       )}
 
       {p.tipo === 'telegram' && !p.conectado && (

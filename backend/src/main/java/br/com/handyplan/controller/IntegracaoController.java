@@ -6,6 +6,8 @@ import br.com.handyplan.security.UsuarioAtual;
 import br.com.handyplan.service.integracoes.IntegracaoService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +21,7 @@ import java.util.Map;
 @RequestMapping("/api/integracoes")
 public class IntegracaoController {
 
+    private static final Logger log = LoggerFactory.getLogger(IntegracaoController.class);
     private static final String ESTADO_GOOGLE = "handyplan.google.estado";
 
     private final IntegracaoService service;
@@ -79,6 +82,7 @@ public class IntegracaoController {
                 service.concluirGoogle(atual.id(), code);
                 resultado = "conectado";
             } catch (RuntimeException e) {
+                log.warn("Google Agenda: não foi possível concluir a conexão ({})", e.getMessage());
                 resultado = "erro";
             }
         }

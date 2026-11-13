@@ -37,6 +37,14 @@ public class TelegramClient {
         this.http = RestClient.builder().baseUrl(urlBase + "/bot" + token).requestFactory(fabrica).build();
     }
 
+    /**
+     * O Spring põe a URL inteira nas mensagens de erro de rede, e ela contém o token do bot ("/bot<token>/getUpdates").
+     * Passe por aqui qualquer mensagem de erro do Telegram antes de gravar no log.
+     */
+    public static String semToken(String mensagem) {
+        return mensagem == null ? null : mensagem.replaceAll("/bot[^/\s\"]+/", "/bot***/");
+    }
+
     public boolean disponivel() {
         return !token.isBlank() && !nomeBot.isBlank();
     }

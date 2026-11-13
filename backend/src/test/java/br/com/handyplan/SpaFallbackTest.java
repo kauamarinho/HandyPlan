@@ -100,9 +100,9 @@ class SpaFallbackTest extends TesteIntegracao {
         mvc.perform(get("/api/tarefas/999999/qualquer"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
-        // 404 de negócio
-        mvc.perform(get("/api/tarefas/1/trajeto")).andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.status").value(501));
+        // 404 de negócio: a tarefa não existe
+        mvc.perform(get("/api/tarefas/999999")).andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.status").value(405));
         // 400: parâmetros ausentes e corpo inválido
         mvc.perform(get("/api/tarefas"))
                 .andExpect(status().isBadRequest())

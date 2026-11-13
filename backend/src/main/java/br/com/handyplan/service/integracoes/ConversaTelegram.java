@@ -41,8 +41,8 @@ public class ConversaTelegram {
         if (t.startsWith("/start")) {
             String codigo = t.substring("/start".length()).trim();
             if (codigo.isEmpty()) return Optional.of(MensagensHandy.telegram("olá!", COMO_CONECTAR));
-            return Optional.of(integracoes.findByCodigoVinculo(codigo).map(i -> vincular(i, chatId))
-                    .orElse(MensagensHandy.telegram("link expirado", "Esse link já foi usado. Gere outro em <b>Plugins</b>, no Handy.")));
+            return Optional.of(integracoes.findByCodigoVinculo(codigo).filter(Integracao::codigoValido).map(i -> vincular(i, chatId))
+                    .orElse(MensagensHandy.telegram("link expirado", "Esse link já foi usado ou venceu. Gere outro em <b>Plugins</b>, no Handy.")));
         }
 
         Integracao i = integracoes.findByTipoAndChatId(TipoIntegracao.TELEGRAM, chatId).orElse(null);
@@ -71,6 +71,7 @@ public class ConversaTelegram {
                 .ifPresent(outra -> outra.setChatId(null));
         i.setChatId(chatId);
         i.setCodigoVinculo(null);
+        i.setCodigoVinculoExpiraEm(null);
         i.setAtivo(true);
         String nome = i.getUsuario().getNome();
         String saudacao = nome == null || nome.equals("Visitante") ? "Pronto!" : "Pronto, <b>" + MensagensHandy.escapar(nome.split("\\s+")[0]) + "</b>!";

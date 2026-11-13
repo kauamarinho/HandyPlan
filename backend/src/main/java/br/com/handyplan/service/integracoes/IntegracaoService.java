@@ -20,15 +20,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 
-/** Os plugins de cada usuário: situação, ativar/desativar, conectar e mensagens de teste. */
+/**
+ * Os plugins de cada usuário: situação, ativar/desativar, conectar e mensagens de teste.
+ * Sem transação na classe: e-mail, Telegram e Google são chamadas externas e não devem segurar uma conexão do banco;
+ * cada gravação do repositório já é atômica.
+ */
 @Service
-@Transactional
 public class IntegracaoService {
 
     private static final SecureRandom ALEATORIO = new SecureRandom();
@@ -67,9 +71,17 @@ public class IntegracaoService {
 
     public IntegracaoResponse definir(Long usuarioId, TipoIntegracao tipo, IntegracaoRequest req) {
         Integracao i = obter(usuarioId, tipo);
-        if (tipo == TipoIntegracao.EMAIL && req.destino() != null) {
-            String destino = req.destino().trim().toLowerCase(Locale.ROOT);
-            i.setDestino(destino.isEmpty() ? null : destino);
+        if (tipo == TipoIntegracao.EMAIL) {
+            // O resumo só vai para o e-mail da própria conta: um destino livre viraria disparador de spam pelo SMTP do servidor
+            Usuario u = usuarios.findById(usuarioId).orElseThrow(() -> new NaoEncontradoException("Usuário não encontrado"));
+            if (req.ativo()) {
+                if (u.isVisitante()) throw new RequisicaoInvalidaException("Crie uma conta para receber o resumo por e-mail");
+                String pedido = req.destino() == null ? "" : req.destino().trim().toLowerCase(Locale.ROOT);
+                if (!pedido.isEmpty() && !pedido.equals(u.getEmail())) {
+                    throw new RequisicaoInvalidaException("O resumo só pode ser enviado para o e-mail da sua conta");
+                }
+                i.setDestino(u.getEmail());
+            }
         }
         i.setAtivo(req.ativo());
         return resposta(tipo, integracoes.save(i));
@@ -81,6 +93,7 @@ public class IntegracaoService {
         i.setAtivo(false);
         i.setChatId(null);
         i.setCodigoVinculo(null);
+        i.setCodigoVinculoExpiraEm(null);
         i.setGoogleRefreshToken(null);
         if (tipo == TipoIntegracao.GOOGLE) i.setDestino(null);
         return resposta(tipo, integracoes.save(i));
@@ -91,6 +104,7 @@ public class IntegracaoService {
         exigir(telegram.disponivel(), "O Telegram");
         Integracao i = obter(usuarioId, TipoIntegracao.TELEGRAM);
         i.setCodigoVinculo(codigo());
+        i.setCodigoVinculoExpiraEm(OffsetDateTime.now().plus(Integracao.VALIDADE_DO_CODIGO));
         integracoes.save(i);
         return telegram.linkDeVinculo(i.getCodigoVinculo());
     }
@@ -104,8 +118,10 @@ public class IntegracaoService {
 
     /** Fim do login no Google: guarda o acesso e ativa o plugin. */
     public void concluirGoogle(Long usuarioId, String codigo) {
+        // A troca do código é uma chamada externa: acontece antes de abrir qualquer gravação
+        String refresh = google.trocarCodigo(codigo);
         Integracao i = obter(usuarioId, TipoIntegracao.GOOGLE);
-        i.setGoogleRefreshToken(google.trocarCodigo(codigo));
+        i.setGoogleRefreshToken(refresh);
         i.setDestino("Conta Google");
         i.setAtivo(true);
         integracoes.save(i);

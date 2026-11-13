@@ -40,7 +40,7 @@ export const PLUGINS: Record<TipoPlugin, { nome: string; icone: (classe: string)
     ),
     texto: 'O resumo do seu dia toda manhã, às 7h, com a cara do Handy.',
     teste: 'Enviar e-mail de teste',
-    passos: ['Informe o e-mail que vai receber e salve.', 'Envie um teste para conferir se chegou (veja também o spam).', 'A partir de amanhã, o resumo chega às 7h.'],
+    passos: ['Ative: o resumo vai para o e-mail da sua conta.', 'Envie um teste para conferir se chegou (veja também o spam).', 'A partir de amanhã, o resumo chega às 7h.'],
   },
 }
 

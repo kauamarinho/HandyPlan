@@ -12,7 +12,6 @@ import br.com.handyplan.exception.ApiException;
 import br.com.handyplan.integration.llm.ClienteAnthropic;
 import br.com.handyplan.repository.MensagemAgenteRepository;
 import br.com.handyplan.repository.UsuarioRepository;
-import br.com.handyplan.security.UsuarioAtual;
 import br.com.handyplan.service.TarefaService;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.JsonValue;
@@ -105,36 +104,33 @@ public class AgenteService {
     private final AnthropicClient cliente;
     private final MensagemAgenteRepository mensagens;
     private final UsuarioRepository usuarios;
-    private final UsuarioAtual usuarioAtual;
     private final TarefaService tarefas;
     private final Validator validador;
     private final AgenteLocal local;
 
     public AgenteService(@Value("${handyplan.agente.chave:}") String chave,
                          @Value("${handyplan.agente.url-base:}") String urlBase,
-                         MensagemAgenteRepository mensagens, UsuarioRepository usuarios, UsuarioAtual usuarioAtual,
+                         MensagemAgenteRepository mensagens, UsuarioRepository usuarios,
                          TarefaService tarefas, Validator validador, AgenteLocal local) {
         this.cliente = ClienteAnthropic.criar(chave, urlBase);
         this.mensagens = mensagens;
         this.usuarios = usuarios;
-        this.usuarioAtual = usuarioAtual;
         this.tarefas = tarefas;
         this.validador = validador;
         this.local = local;
     }
 
-    public List<MensagemAgenteResponse> historico() {
-        return recentes(usuarioAtual.id()).stream().map(MensagemAgenteResponse::de).toList();
+    public List<MensagemAgenteResponse> historico(Long usuarioId) {
+        return recentes(usuarioId).stream().map(MensagemAgenteResponse::de).toList();
     }
 
     @Transactional
-    public void limpar() {
-        mensagens.deleteByUsuarioId(usuarioAtual.id());
+    public void limpar(Long usuarioId) {
+        mensagens.deleteByUsuarioId(usuarioId);
     }
 
     /** A conversa só é gravada se o agente responder; em caso de erro a pessoa pode reenviar a mesma mensagem. */
-    public RespostaAgenteResponse conversar(String conteudo) {
-        Long usuarioId = usuarioAtual.id();
+    public RespostaAgenteResponse conversar(Long usuarioId, String conteudo) {
         Turno turno = new Turno(usuarioId, ZoneId.of(usuarios.findById(usuarioId).orElseThrow().getFusoHorario()));
         String resposta;
         if (cliente == null) {

@@ -34,4 +34,19 @@ class LimiteDeRequisicoesJanelaTest {
         limite.registrar("a", regra);
         assertThat(limite.registrar("b", regra)).isZero();
     }
+
+    @Test
+    void regraGlobalContaOServidorTodoEntreIpsDiferentes() throws Exception {
+        var global = LimiteDeRequisicoes.Regra.global("teto", List.of("/api/agente/mensagem"), 2, Duration.ofDays(1));
+        var filtro = new LimiteDeRequisicoes(List.of(global), agora::get);
+        int[] status = new int[3];
+        for (int i = 0; i < 3; i++) {
+            var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/agente/mensagem");
+            req.setRemoteAddr("10.0.0." + i);
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            filtro.doFilter(req, res, new org.springframework.mock.web.MockFilterChain());
+            status[i] = res.getStatus();
+        }
+        assertThat(status).containsExactly(200, 200, 429);
+    }
 }
