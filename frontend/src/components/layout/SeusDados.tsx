@@ -41,8 +41,13 @@ export function SeusDados({ usuarioId }: { usuarioId: number }) {
           <Botao
             className="flex-1"
             onClick={() => {
-              restaurarCopia(usuarioId, pendente)
-              location.reload()
+              try {
+                restaurarCopia(usuarioId, pendente)
+                location.reload()
+              } catch (e) {
+                toast.error(mensagemDeErro(e))
+                setPendente(null)
+              }
             }}
           >
             Substituir

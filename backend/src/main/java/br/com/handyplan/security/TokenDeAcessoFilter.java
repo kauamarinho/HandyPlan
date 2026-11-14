@@ -19,7 +19,9 @@ import java.util.List;
  * Autentica "Authorization: Bearer hp_..." (tokens de acesso pessoais, ex.: o plugin do Obsidian).
  * O token vale só para as tarefas e para /api/me: login, plugins, Handy e a gestão de tokens ficam só com a sessão.
  * Sem cookie não há sessão nem CSRF a considerar; nada fica guardado entre uma requisição e outra.
- * Token inválido (revogado ou inventado) conta contra um limite por IP, contra tentativa de adivinhar.
+ * Token inválido (revogado ou inventado) conta contra um limite por IP, contra tentativa de adivinhar. O IP é o mesmo do
+ * limite de login: atrás de proxy, vem do X-Forwarded-For (server.forward-headers-strategy=native, só de proxies da rede
+ * interna), então cada cliente conta à parte e quem forja o cabeçalho de fora não escolhe o próprio IP.
  */
 public class TokenDeAcessoFilter extends OncePerRequestFilter {
 

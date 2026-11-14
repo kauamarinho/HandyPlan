@@ -88,6 +88,28 @@ function adotarDadosAntigos(nome: string) {
   }
 }
 
+/** Há usuário com dados carregados (nada é lido nem gravado sem ele). */
+export const haUsuarioAtivo = () => usuario !== null
+
+/**
+ * Apaga o conteúdo guardado por widget (texto, tabela, quadro, código…) dos widgets que deixaram de existir. Os stores
+ * guardam esse conteúdo em mapas "id do widget -> conteúdo": tira dos mapas, de todos os stores registrados, as chaves
+ * que são ids de widget removidos. Sem isso o armazenamento do navegador, que é pequeno, enche de dados sem dono.
+ */
+export function removerConteudoDosWidgets(ids: ReadonlySet<string>) {
+  if (ids.size === 0) return
+  for (const s of stores) {
+    const store = s as unknown as { getState: () => Record<string, unknown>; setState: (parcial: Record<string, unknown>) => void }
+    const mudou: Record<string, unknown> = {}
+    for (const [campo, valor] of Object.entries(store.getState())) {
+      if (valor && typeof valor === 'object' && !Array.isArray(valor) && Object.keys(valor).some((chave) => ids.has(chave))) {
+        mudou[campo] = Object.fromEntries(Object.entries(valor).filter(([chave]) => !ids.has(chave)))
+      }
+    }
+    if (Object.keys(mudou).length > 0) store.setState(mudou)
+  }
+}
+
 /** Troca os stores para os dados do usuário (ou zera, com id null, ao sair). */
 export async function usarDadosDoUsuario(id: number | null, opcoes: { adotarAntigos?: boolean } = {}) {
   // Zera a memória sem usuário ativo: o persist grava a cada setState, e gravar o estado vazio

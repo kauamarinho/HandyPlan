@@ -301,6 +301,9 @@ const temaDoSistema = (): Tema =>
 // O Handy não é guia: ele tem a própria aba fixa na barra lateral (página "Handy").
 const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos'), novaGuia('Notas', 'texto')]
 
+/** O Texto inicial de uma área livre é um bloco menor, para sobrar área em volta (o modelo Texto ocupa a tela toda). */
+const blocoDaAreaLivre = (widgets: WidgetPos[]): WidgetPos[] => widgets.map((w) => ({ ...w, w: 0.4, h: 0.45 }))
+
 export const useGuiasStore = create<Estado>()(
   persist(
     (set, get) => {
@@ -358,7 +361,7 @@ export const useGuiasStore = create<Estado>()(
           return { id: novo.id, abaixo }
         },
         restaurarGuia: (guiaId) =>
-          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: doModelo(g.modelo), conexoes: [] } : g)) })),
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: g.livre ? blocoDaAreaLivre(doModelo(g.modelo)) : doModelo(g.modelo), conexoes: [] } : g)) })),
         criarGuia: (nome, modelo) => {
           const g = novaGuia(nome.trim() || MODELOS[modelo].rotulo, modelo)
           set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: modelo === 'branco' }))
@@ -366,8 +369,7 @@ export const useGuiasStore = create<Estado>()(
         criarAreaLivre: () => {
           const n = get().guias.filter((g) => g.livre).length + 1
           const base = novaGuia(`Área livre ${n}`, 'texto')
-          // O Texto inicial é um bloco menor, para sobrar área em volta (o modelo Texto ocupa a tela toda)
-          const g = { ...base, livre: true, widgets: base.widgets.map((w) => ({ ...w, w: 0.4, h: 0.45 })) }
+          const g = { ...base, livre: true, widgets: blocoDaAreaLivre(base.widgets) }
           set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: false }))
         },
         renomearGuia: (guiaId, nome) =>

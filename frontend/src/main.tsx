@@ -2,6 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import { iniciarLimpezaDeConteudo } from './lib/limpezaDeConteudo'
+
+// O que um widget guarda (texto, tabela, código…) some quando ele é removido
+iniciarLimpezaDeConteudo()
 
 // Depois de um deploy, uma aba antiga pede pedaços (chunks) que não existem mais: recarrega uma vez
 // para pegar a versão nova. A marca na sessão evita recarregar em loop se o erro for outro.

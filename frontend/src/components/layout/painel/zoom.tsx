@@ -29,7 +29,9 @@ export function BotaoZoom({ className = '' }: { className?: string }) {
   const t = useT()
   const livre = useZoomPainel((s) => s.livre)
   const alternar = useZoomPainel((s) => s.alternar)
-  const nivel = useZoomPainel((s) => s.niveis[useGuiasStore.getState().ativa] ?? 1)
+  // A guia ativa entra pela assinatura (não por getState dentro do seletor): trocar de guia atualiza a porcentagem
+  const ativa = useGuiasStore((s) => s.ativa)
+  const nivel = useZoomPainel((s) => s.niveis[ativa] ?? 1)
   return (
     <button
       type="button"

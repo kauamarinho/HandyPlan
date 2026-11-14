@@ -15,17 +15,32 @@ type Aba = 'diagrama' | 'codigo'
 
 let contador = 0
 
+/** Os desenhos esperam a vez: o Mermaid tem uma configuração global (o tema), e dois desenhos ao mesmo tempo a atropelariam. */
+let fila: Promise<unknown> = Promise.resolve()
+
 /**
  * Desenha o código num diagrama. O Mermaid é pesado: só carrega quando o primeiro diagrama aparece, e no modo
  * "strict" (sem HTML nem scripts dentro do diagrama). Devolve o SVG ou lança o erro de sintaxe do código.
  */
-async function desenhar(codigo: string, escuro: boolean): Promise<string> {
-  const { default: mermaid } = await import('mermaid')
-  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: escuro ? 'dark' : 'default', fontFamily: 'inherit' })
-  // parse antes: com erro de sintaxe, o render deixaria um desenho de erro solto na página
-  await mermaid.parse(codigo)
-  const { svg } = await mermaid.render(`diagrama-${contador++}`, codigo)
-  return svg
+function desenhar(codigo: string, escuro: boolean): Promise<string> {
+  const tarefa = async () => {
+    const { default: mermaid } = await import('mermaid')
+    // O tema vai junto de cada desenho, dentro da vez dele na fila
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: escuro ? 'dark' : 'default', fontFamily: 'inherit' })
+    // parse antes: com erro de sintaxe, o render deixaria um desenho de erro solto na página
+    await mermaid.parse(codigo)
+    const id = `diagrama-${contador++}`
+    try {
+      return (await mermaid.render(id, codigo)).svg
+    } finally {
+      // O Mermaid cria um elemento temporário no body e nem sempre o tira quando o desenho falha
+      document.getElementById(id)?.remove()
+      document.getElementById(`d${id}`)?.remove()
+    }
+  }
+  const resultado = fila.then(tarefa)
+  fila = resultado.catch(() => undefined)
+  return resultado
 }
 
 /**

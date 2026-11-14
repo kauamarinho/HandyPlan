@@ -55,16 +55,18 @@ export function lerLinha(linha: string, agora: Date): NovaTarefa | null {
   const titulo = texto.replace(/\s+/g, ' ').trim()
   if (!titulo) return null
 
-  const base = data ? new Date(data[0], data[1] - 1, data[2]) : new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())
-  if (hora) {
-    base.setHours(hora[0], hora[1], 0, 0)
-  } else {
+  const duracaoMin = Math.min(1440, Math.max(1, duracao))
+  if (!data && !hora) {
+    // Próxima hora cheia, com a data junto: às 23h30 é 0h de amanhã, não 0h de hoje (que já passou)
     const proxima = new Date(agora)
     proxima.setMinutes(0, 0, 0)
     proxima.setHours(proxima.getHours() + 1)
-    base.setHours(data ? 9 : proxima.getHours(), 0, 0, 0)
+    return { titulo, inicio: proxima, duracaoMin }
   }
-  return { titulo, inicio: base, duracaoMin: Math.min(1440, Math.max(1, duracao)) }
+  const base = data ? new Date(data[0], data[1] - 1, data[2]) : new Date(agora.getFullYear(), agora.getMonth(), agora.getDate())
+  if (hora) base.setHours(hora[0], hora[1], 0, 0)
+  else base.setHours(9, 0, 0, 0)
+  return { titulo, inicio: base, duracaoMin }
 }
 
 /** A tarefa como linha de lista de tarefas, com a marca que liga a linha ao Handy. */

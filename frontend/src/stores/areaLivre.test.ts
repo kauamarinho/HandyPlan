@@ -30,6 +30,20 @@ describe('áreas livres (o conjunto "Modo livre")', () => {
     expect(useGuiasStore.getState().guias.find((g) => g.id === id)?.livre).toBe(true)
   })
 
+  it('restaurar uma área livre mantém o bloco inicial menor, e uma guia comum ocupa a tela toda', () => {
+    const s = useGuiasStore.getState()
+    s.criarAreaLivre()
+    const id = useGuiasStore.getState().ativa
+    useGuiasStore.getState().adicionarWidgetEm(id, 'lista', 4, 4, 1, 0)
+    useGuiasStore.getState().restaurarGuia(id)
+    const livre = useGuiasStore.getState().guias.find((g) => g.id === id)!
+    expect(livre.widgets).toHaveLength(1)
+    expect(livre.widgets[0]).toMatchObject({ tipo: 'texto', w: 0.4, h: 0.45 })
+    const notas = useGuiasStore.getState().guias.find((g) => g.nome === 'Notas')!
+    useGuiasStore.getState().restaurarGuia(notas.id)
+    expect(useGuiasStore.getState().guias.find((g) => g.id === notas.id)!.widgets[0]).toMatchObject({ w: 1, h: 1 })
+  })
+
   it('ligar e desligar setas: conectar ignora repetidas e a si mesmo, e remover o widget remove a seta', () => {
     const s = useGuiasStore.getState()
     s.criarAreaLivre()

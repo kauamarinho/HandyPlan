@@ -18,6 +18,11 @@ describe('lerLinha', () => {
     expect(t.duracaoMin).toBe(60)
   })
 
+  it('às 23h30, sem data nem hora, vai para a 0h de amanhã (e não para a 0h de hoje, que já passou)', () => {
+    const t = lerLinha('- [ ] Tomar remédio', new Date(2026, 10, 14, 23, 30))!
+    expect(t.inicio).toEqual(new Date(2026, 10, 15, 0, 0))
+  })
+
   it('só a hora: hoje naquela hora; só a data: às 9h', () => {
     expect(lerLinha('Treino 7:00', agora)!.inicio).toEqual(new Date(2026, 10, 14, 7, 0))
     expect(lerLinha('Mercado @2026-11-15', agora)!.inicio).toEqual(new Date(2026, 10, 15, 9, 0))

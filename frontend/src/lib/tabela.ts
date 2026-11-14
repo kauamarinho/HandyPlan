@@ -91,11 +91,29 @@ export function renomearColuna(t: Tabela, id: string, nome: string): Tabela {
   return { ...t, colunas: t.colunas.map((c) => (c.id === id ? { ...c, nome: nome.slice(0, 40) } : c)) }
 }
 
-/** Troca o tipo da coluna. Os valores só ficam se ainda fazem sentido (senão a coluna começa vazia). */
+/** O valor de uma célula depois de a coluna mudar de tipo: fica o que ainda faz sentido, o resto esvazia. */
+function converterValor(valor: string, de: Coluna, para: TipoColuna): string {
+  if (!valor) return ''
+  switch (para) {
+    case 'texto':
+      // Status vira o nome da opção; caixa de seleção não tem texto
+      if (de.tipo === 'status') return de.opcoes?.find((o) => o.id === valor)?.nome ?? ''
+      return de.tipo === 'caixa' ? '' : valor
+    case 'numero':
+      return de.tipo !== 'status' && de.tipo !== 'caixa' && valor.trim() !== '' && Number.isFinite(Number(valor)) ? valor : ''
+    case 'data':
+      return /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : ''
+    case 'caixa':
+      return de.tipo === 'texto' && /^(1|sim|x)$/i.test(valor.trim()) ? '1' : ''
+    default:
+      return ''
+  }
+}
+
+/** Troca o tipo da coluna, convertendo os valores que ainda fazem sentido (o resto fica vazio). */
 export function mudarTipoColuna(t: Tabela, id: string, tipo: TipoColuna): Tabela {
   const antiga = t.colunas.find((c) => c.id === id)
   if (!antiga || antiga.tipo === tipo) return t
   const colunas = t.colunas.map((c) => (c.id === id ? { ...c, tipo, opcoes: tipo === 'status' ? (c.opcoes ?? opcoesPadrao()) : undefined } : c))
-  const manter = (tipo === 'texto' && antiga.tipo !== 'status') || (tipo === 'numero' && antiga.tipo === 'texto')
-  return { ...t, colunas, linhas: manter ? t.linhas : t.linhas.map((l) => ({ ...l, celulas: { ...l.celulas, [id]: '' } })) }
+  return { ...t, colunas, linhas: t.linhas.map((l) => ({ ...l, celulas: { ...l.celulas, [id]: converterValor(l.celulas[id] ?? '', antiga, tipo) } })) }
 }

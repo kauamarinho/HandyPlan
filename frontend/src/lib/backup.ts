@@ -5,6 +5,17 @@
 const PREFIXO = 'handyplan-'
 const MAX_BYTES = 25 * 1024 * 1024
 
+/**
+ * Os stores que uma cópia pode trazer (os que guardam dados do usuário no navegador). O que não está aqui é ignorado ao
+ * restaurar: uma cópia antiga ou mexida à mão não grava chaves que o app não conhece.
+ */
+export const STORES_DA_COPIA: ReadonlySet<string> = new Set(
+  [
+    'blocos', 'calendario', 'codigos', 'contatos', 'cores', 'diagramas', 'eventos', 'financas', 'fixas', 'graficos-widget',
+    'guias', 'imagens', 'kanban', 'matriz', 'periodos-widget', 'tabelas', 'textos',
+  ].map((n) => PREFIXO + n),
+)
+
 export interface Copia {
   app: 'handyplan'
   versao: 1
@@ -47,24 +58,44 @@ export function lerCopia(texto: string): Copia {
   if (c?.app !== 'handyplan' || c.versao !== 1 || typeof c.dados !== 'object' || c.dados === null) {
     throw new Error('Esse arquivo não é uma cópia do Handy.')
   }
+  const dados: Record<string, string> = {}
   for (const [nome, valor] of Object.entries(c.dados)) {
-    // Só stores do próprio app, e cada valor precisa ser um JSON válido (é como o app os grava)
     if (!nome.startsWith(PREFIXO) || nome.includes(':') || typeof valor !== 'string') throw new Error('A cópia tem dados que o Handy não reconhece.')
+    let guardado: unknown
     try {
-      JSON.parse(valor)
+      guardado = JSON.parse(valor)
     } catch {
       throw new Error('A cópia está corrompida.')
     }
+    if (!STORES_DA_COPIA.has(nome)) continue
+    // Cada store é gravado como { state, version }: sem isso o app não consegue ler de volta
+    const estado = (guardado as { state?: unknown } | null)?.state
+    if (typeof estado !== 'object' || estado === null) throw new Error('A cópia tem dados que o Handy não reconhece.')
+    dados[nome] = valor
   }
-  return c as Copia
+  return { ...(c as Copia), dados }
 }
 
-/** Substitui os dados do usuário pelos da cópia. Devolve quantos itens foram restaurados. */
+/**
+ * Substitui os dados do usuário pelos da cópia. Devolve quantos itens foram restaurados. Se o armazenamento do
+ * navegador não comportar a cópia, tudo volta ao que era antes e o erro avisa (nada se perde pela metade).
+ */
 export function restaurarCopia(id: number, copia: Copia, storage: Storage = localStorage): number {
-  for (const k of chavesDe(id, storage)) storage.removeItem(k)
-  const itens = Object.entries(copia.dados)
-  for (const [nome, valor] of itens) storage.setItem(nome + sufixo(id), valor)
-  return itens.length
+  const antigos = chavesDe(id, storage).map((k) => [k, storage.getItem(k)] as const)
+  const novos = Object.entries(copia.dados).map(([nome, valor]) => [nome + sufixo(id), valor] as const)
+  try {
+    for (const [k] of antigos) storage.removeItem(k)
+    for (const [k, v] of novos) storage.setItem(k, v)
+  } catch {
+    try {
+      for (const [k] of novos) storage.removeItem(k)
+      for (const [k, v] of antigos) if (v !== null) storage.setItem(k, v)
+    } catch {
+      // se nem a volta couber, não há mais o que fazer aqui
+    }
+    throw new Error('A cópia não coube no armazenamento do navegador. Seus dados continuam como estavam.')
+  }
+  return novos.length
 }
 
 /** Apaga os dados do usuário deste aparelho (para computador compartilhado). */
