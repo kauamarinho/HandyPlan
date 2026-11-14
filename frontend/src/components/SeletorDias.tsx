@@ -17,7 +17,7 @@ export function SeletorDias({ valor, onChange }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dias da semana">
+<div className="flex flex-wrap gap-1.5" role="group" aria-label="Dias da semana">
       {DIAS.map((d) => {
         const on = ativos.includes(d.sigla)
         return (

@@ -82,7 +82,7 @@ export function Texto({ className = '', widgetId = 'texto' }: { className?: stri
                     auto
                   </button>
                   {CORES_TEXTO.map((c) => (
-                    <button
+<button
                       key={c}
                       type="button"
                       role="radio"

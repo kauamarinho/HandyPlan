@@ -13,8 +13,8 @@ export default defineConfig(({ mode }) => {
     server: { port: porta, strictPort: true },
     preview: { port: porta, strictPort: true },
     build: {
-      // O único pedaço acima de 500 kB é o editor de anotações (Tiptap), que já carrega sob demanda.
-      chunkSizeWarningLimit: 700,
+      // Os pedaços grandes são do Mermaid (widget Diagrama), que só carrega quando o primeiro diagrama aparece
+      chunkSizeWarningLimit: 1600,
       rolldownOptions: {
         output: {
           // Bibliotecas em pedaços próprios: mudam pouco, então ficam em cache entre um deploy e outro.

@@ -21,6 +21,34 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.0',
+    data: '2026-11-13',
+    titulo: { pt: 'Painel pelo teclado e cópia dos seus dados', en: 'Keyboard control and a copy of your data' },
+    resumo: {
+      pt: 'Dá para mover e redimensionar widgets só com o teclado, baixar e restaurar uma cópia dos seus dados e apagar tudo de um aparelho compartilhado.',
+      en: 'You can move and resize widgets with the keyboard only, download and restore a copy of your data and wipe a shared device.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Na edição da guia, a alça de cada widget aceita setas (mover) e Shift + setas (redimensionar)', en: 'In tab editing, each widget handle accepts arrow keys (move) and Shift + arrows (resize)' } },
+      { tipo: 'novo', texto: { pt: 'No menu da conta: baixar uma cópia dos seus dados, restaurar de uma cópia e sair apagando os dados do aparelho', en: 'In the account menu: download a copy of your data, restore from a copy and sign out wiping the device' } },
+      { tipo: 'melhoria', texto: { pt: 'A Lixeira fica afastada das guias, com o espaço de duas abas; nova aba Notas só com o widget Texto (o antigo editor de Notas saiu)', en: 'The Trash sits apart from the tabs, with room for two tabs; new Notes tab with just the Text widget (the old Notes editor is gone)' } },
+      { tipo: 'novo', texto: { pt: 'Plugin do Obsidian (pasta obsidian-handy): tarefas de hoje nas notas, criar tarefa por uma linha e concluir pelas caixas marcadas; token de acesso só para tarefas, em Plugins', en: 'Obsidian plugin (obsidian-handy folder): today’s tasks in your notes, create a task from a line and complete by checked boxes; access token for tasks only, in Plugins' } },
+      { tipo: 'novo', texto: { pt: 'Widgets Tabela, Kanban e Matriz, como no Miro: a Tabela com colunas de tipo (texto, número, data, status, caixa), o Kanban com cartões que se arrastam entre colunas e a Matriz (urgente × importante) com itens que se arrastam entre células', en: 'Table, Kanban and Matrix widgets, like Miro: a Table with typed columns (text, number, date, status, checkbox), a Kanban with cards you drag between columns and a Matrix (urgent × important) with items you drag between cells' } },
+      { tipo: 'novo', texto: { pt: 'Modo livre mais Miro: área bem maior, também para a esquerda e para cima, zoom de 10% a 100% e mover a área segurando o botão direito do mouse; segurar um widget por 0,15 s entra na edição', en: 'Free mode more like Miro: a much larger area, also to the left and upwards, zoom from 10% to 100% and moving around by holding the right mouse button; holding a widget for 0.15 s enters editing' } },
+      { tipo: 'novo', texto: { pt: 'No modo livre, clique num widget e arraste um dos quatro losangos (menores agora) até outro para ligar com uma seta azul que sai e chega nos lados escolhidos; soltando no vazio, o Handy sugere widgets para criar', en: 'In free mode, click a widget and drag a diamond to another one to link them with a blue arrow; dropping on empty space suggests widgets to create' } },
+      { tipo: 'novo', texto: { pt: 'Widget Diagrama: você escreve o código (Mermaid) e ele desenha fluxograma, sequência, classes ou linha do tempo, com modelos para começar', en: 'Diagram widget: you write the code (Mermaid) and it draws a flowchart, sequence, class diagram or timeline, with templates to start' } },
+      { tipo: 'novo', texto: { pt: 'Novo conjunto “Modo livre” na barra lateral: áreas livres, que são sempre estilo Miro (sem o ícone do modo livre). Nas outras guias o ícone continua ligando e desligando', en: 'New “Free mode” set in the sidebar: free areas, which are always Miro-style (without the free-mode icon). In the other tabs the icon still turns it on and off' } },
+      { tipo: 'melhoria', texto: { pt: 'Editar guia sem o botão Adicionar widget (os widgets entram pela página de cada componente e pelas setas); o ícone do modo livre ficou entre Nova tarefa e Editar guia', en: 'Edit tab without the Add widget button (widgets come from each component page and from the arrows); the free-mode icon now sits between New task and Edit tab' } },
+      { tipo: 'melhoria', texto: { pt: 'Cabeçalho mais limpo: Aparência, modo noturno e Plugins saíram dos ícones do topo e ficam só nas abas; “Aparência” virou “Geral” e perdeu a parte de Estrutura (a troca continua nos ícones do topo)', en: 'Cleaner header: Appearance, night mode and Plugins left the top icons and live only in the tabs; “Appearance” became “General” and lost the Layout section (the switch is still in the top icons)' } },
+      { tipo: 'melhoria', texto: { pt: 'No modo livre a área cresce junto com os widgets: sobram sempre 2 telas além do mais afastado, em qualquer lado', en: 'In free mode the area grows with the widgets: 2 screens are always left beyond the farthest one, on any side' } },
+      { tipo: 'novo', texto: { pt: 'Soltar um widget fora da primeira tela liga o modo livre sozinho: o zoom se afasta devagar e o fundo de pontos aparece; a guia continua em Guias', en: 'Dropping a widget outside the first screen turns free mode on by itself: the zoom eases out and the dotted background fades in; the tab stays in Tabs' } },
+      { tipo: 'melhoria', texto: { pt: 'Cabeçalho: Adicionar widget voltou, entre Nova tarefa e Editar guia, e o ícone do modo livre ficou depois de Editar guia; no modo livre, Restaurar padrão não mexe mais no zoom', en: 'Header: Add widget is back, between New task and Edit tab, and the free-mode icon now comes after Edit tab; in free mode, Restore default no longer touches the zoom' } },
+      { tipo: 'melhoria', texto: { pt: 'Plugins agora é uma seção da página Geral (que ganhou um ícone de engrenagem); o seletor de idioma saiu do cabeçalho e fica só em Geral', en: 'Plugins is now a section of the General page (which got a gear icon); the language selector left the header and lives only in General' } },
+      { tipo: 'melhoria', texto: { pt: 'Aviso quando o navegador não consegue salvar (armazenamento cheio ou bloqueado)', en: 'Warning when the browser cannot save (storage full or blocked)' } },
+      { tipo: 'melhoria', texto: { pt: 'Segurança: política de conteúdo (CSP), e-mail só para a sua conta e tokens dos plugins cifrados no servidor', en: 'Security: content policy (CSP), e-mail only to your account and plugin tokens encrypted on the server' } },
+    ],
+  },
+  {
     versao: '1.9',
     data: '2026-11-12',
     titulo: { pt: 'Zoom no painel e Handy sempre à mão', en: 'Board zoom and Handy always at hand' },
@@ -29,7 +57,7 @@ export const VERSOES: Versao[] = [
       en: 'You can zoom the board out to see everything at once, Handy is now a fixed tab and Code detects the language by itself.',
     },
     mudancas: [
-      { tipo: 'novo', texto: { pt: 'Modo livre, como no Miro: a roda do mouse afasta e aproxima (30% a 100%) widgets e conteúdo juntos, e arrastar o fundo move o painel; o zoom fica guardado na guia', en: 'Free mode, like Miro: the mouse wheel zooms (30% to 100%) widgets and content together, and dragging the background pans; the zoom is kept per tab' } },
+      { tipo: 'novo', texto: { pt: 'Modo livre, como no Miro: a roda do mouse afasta e aproxima (10% a 100%) widgets e conteúdo juntos; o zoom fica guardado na guia', en: 'Free mode, like Miro: the mouse wheel zooms (10% to 100%) widgets and content together; the zoom is kept per tab' } },
       { tipo: 'melhoria', texto: { pt: 'O Handy agora é uma aba fixa, não mais uma guia', en: 'Handy is now a fixed tab, no longer a tab you create' } },
       { tipo: 'melhoria', texto: { pt: 'Code descobre a linguagem pelo código e ajusta a extensão do arquivo', en: 'Code detects the language from the code and sets the file extension' } },
       { tipo: 'melhoria', texto: { pt: 'Removido “Primeiros passos”; as versões passaram a ter dois números (1.9, 2.0…)', en: '“Getting started” removed; versions now use two numbers (1.9, 2.0…)' } },
@@ -232,7 +260,7 @@ export interface Etapa {
 /** O que ainda falta para o usuário, na ordem em que deve chegar. */
 export const ETAPAS: Etapa[] = [
   {
-    versao: '2.0',
+    versao: '2.1',
     estado: 'proximo',
     titulo: { pt: 'Sua conta', en: 'Your account' },
     resumo: {
@@ -255,7 +283,7 @@ export const ETAPAS: Etapa[] = [
     ],
   },
   {
-    versao: '2.1',
+    versao: '2.2',
     estado: 'planejado',
     titulo: { pt: 'Plugins, parte 2', en: 'Plugins, part 2' },
     resumo: {
@@ -278,7 +306,7 @@ export const ETAPAS: Etapa[] = [
     ],
   },
   {
-    versao: '2.2',
+    versao: '2.3',
     estado: 'planejado',
     titulo: { pt: 'Mais do dia a dia', en: 'More for every day' },
     resumo: { pt: 'Terminar o que a nova estrutura começou e levar as finanças adiante.', en: 'Finish what the new layout started and take finance further.' },

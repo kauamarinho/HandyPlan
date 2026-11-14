@@ -3,8 +3,10 @@ import { LogIn, LogOut, UserPlus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSair, useSessao } from '../../api/useAuth'
+import { apagarDadosDoAparelho } from '../../lib/backup'
 import { useUiStore } from '../../stores/uiStore'
 import { Botao } from '../ui/Botao'
+import { SeusDados } from './SeusDados'
 
 /**
  * Ícone do usuário. Visitante (sem login): oferece Entrar ou Criar conta, que abrem a janela de login.
@@ -15,6 +17,7 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
   const sair = useSair()
   const abrirLogin = useUiStore((s) => s.abrirLogin)
   const [aberto, setAberto] = useState(false)
+  const [confirmaApagar, setConfirmaApagar] = useState(false)
   if (!usuario) return null
   const visitante = usuario.visitante
   const inicial = usuario.nome.trim().charAt(0).toUpperCase() || '?'
@@ -42,7 +45,7 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          className="surgir z-[60] w-64 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/10"
+          className="surgir z-[60] w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/10"
         >
           {visitante ? (
             <>
@@ -58,6 +61,7 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
                   Criar conta
                 </Botao>
               </div>
+              <SeusDados usuarioId={usuario.id} />
             </>
           ) : (
             <>
@@ -84,6 +88,36 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
               >
                 Sair
               </Botao>
+              <SeusDados usuarioId={usuario.id} />
+              {confirmaApagar ? (
+                <div className="mt-3 space-y-2 rounded-xl bg-red-500/10 p-3">
+                  <p className="text-xs leading-relaxed text-slate-700">Sair e apagar deste aparelho guias, anotações, finanças e arquivos? Sem uma cópia baixada, não dá para recuperar.</p>
+                  <div className="flex gap-2">
+                    <Botao
+                      className="flex-1 !bg-red-600 hover:!bg-red-700"
+                      onClick={() =>
+                        sair.mutate(undefined, {
+                          onSettled: () => {
+                            apagarDadosDoAparelho(usuario.id)
+                            setConfirmaApagar(false)
+                            setAberto(false)
+                            toast.message('Você saiu e os dados deste aparelho foram apagados')
+                          },
+                        })
+                      }
+                    >
+                      Apagar e sair
+                    </Botao>
+                    <Botao variante="secundario" className="flex-1" onClick={() => setConfirmaApagar(false)}>
+                      Cancelar
+                    </Botao>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setConfirmaApagar(true)} className="mt-3 w-full text-center text-xs text-slate-500 underline-offset-2 hover:text-red-600 hover:underline">
+                  Sair e apagar os dados deste aparelho
+                </button>
+              )}
             </>
           )}
         </Popover.Content>

@@ -1,9 +1,10 @@
-import { Moon, PanelLeft, PanelTop, Sun } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Moon, Sun } from 'lucide-react'
+import { useEffect, type ReactNode } from 'react'
 import { CARTAO, Pagina, Secao } from './Base'
 import { Botoes, CoresWidgets, Destaque, Fundo } from '../layout/SeletorPaleta'
+import { SecoesPlugins } from './PaginaPlugins'
 import { Segmentado } from '../ui/Segmentado'
-import { CONJUNTOS_CORES, PALETAS, SUPERFICIES, trocarNavegacao, useAparenciaStore } from '../../lib/aparencia'
+import { CONJUNTOS_CORES, PALETAS, SUPERFICIES, useAparenciaStore } from '../../lib/aparencia'
 import { useGuiasStore } from '../../stores/guiasStore'
 
 // ---------- Aparência ----------
@@ -20,29 +21,34 @@ function Painel({ titulo, texto, children }: { titulo: string; texto: string; ch
   )
 }
 
-export function PaginaAparencia() {
+export function PaginaAparencia({ secao }: { secao?: string }) {
   const tema = useGuiasStore((s) => s.tema)
-  const { navegacao, idioma, alertas } = useAparenciaStore()
+  const { idioma, alertas } = useAparenciaStore()
+  // #/aparencia/plugins abre a página já na seção dos plugins
+  useEffect(() => {
+    if (secao) document.getElementById(secao)?.scrollIntoView({ block: 'start' })
+  }, [secao])
   return (
     <Pagina
       largura="larga"
       sobre="Fundamentos"
-      titulo="Aparência"
-      resumo="O design do Handy é seu: escolha o tema, a cor de destaque, o estilo dos botões, o fundo e as cores dentro dos componentes. Cada escolha muda o site inteiro na hora e fica salva neste aparelho."
+      titulo="Geral"
+      resumo="O Handy do seu jeito: o tema, o idioma, a cor de destaque, o estilo dos botões, o fundo, as cores dentro dos componentes e os plugins. Cada escolha vale na hora e fica salva neste aparelho."
       numeros={[
         { valor: Object.keys(PALETAS).length, rotulo: 'paletas' },
         { valor: Object.keys(SUPERFICIES).length, rotulo: 'fundos' },
         { valor: Object.keys(CONJUNTOS_CORES).length, rotulo: 'conjuntos' },
       ]}
       secoes={[
-        { id: 'geral', rotulo: 'Geral' },
+        { id: 'geral', rotulo: 'Preferências' },
         { id: 'destaque', rotulo: 'Destaque' },
         { id: 'botoes', rotulo: 'Botões' },
         { id: 'fundo', rotulo: 'Fundo' },
         { id: 'componentes', rotulo: 'Componentes' },
+        { id: 'plugins', rotulo: 'Plugins' },
       ]}
     >
-      <Secao id="geral" titulo="Geral">
+      <Secao id="geral" titulo="Preferências">
         <div className="space-y-3">
           <Painel titulo="Tema" texto="Claro para o dia, escuro para a noite. Cada tema lembra o próprio fundo.">
             <Segmentado
@@ -58,24 +64,7 @@ export function PaginaAparencia() {
             />
             <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
               {tema === 'escuro' ? <Moon aria-hidden className="size-3.5" /> : <Sun aria-hidden className="size-3.5" />}
-              O botão de sol e lua, no topo, faz a mesma troca.
-            </p>
-          </Painel>
-          <Painel titulo="Estrutura" texto="Onde fica a navegação: numa barra lateral ou numa barra no topo. No celular ela vira um menu.">
-            <Segmentado
-              rotulo="Estrutura"
-              tamanho="m"
-              valor={navegacao}
-              onChange={(v) => trocarNavegacao(v)}
-              opcoes={[
-                { valor: 'lateral', rotulo: 'Barra lateral' },
-                { valor: 'topo', rotulo: 'Barra no topo' },
-              ]}
-              className="w-fit"
-            />
-            <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
-              {navegacao === 'lateral' ? <PanelLeft aria-hidden className="size-3.5" /> : <PanelTop aria-hidden className="size-3.5" />}
-              A barra lateral também recolhe, pela seta na borda dela.
+              A escolha vale para o site inteiro e fica salva neste aparelho.
             </p>
           </Painel>
           <Painel titulo="Alertas do dia" texto="Avisos no topo do painel sobre as tarefas de hoje: azul para o que ainda vem, amarelo quando está chegando a hora, vermelho quando passou.">
@@ -127,6 +116,8 @@ export function PaginaAparencia() {
           <CoresWidgets />
         </div>
       </Secao>
+
+      <SecoesPlugins />
     </Pagina>
   )
 }

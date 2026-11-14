@@ -13,6 +13,7 @@ class CabecalhosDeSegurancaTest extends TesteIntegracao {
         mvc.perform(get("/api/tarefas/hoje"))
                 .andExpect(header().string("Content-Security-Policy", containsString("script-src 'self'")))
                 .andExpect(header().string("Content-Security-Policy", containsString("object-src 'none'")))
+                .andExpect(header().string("Content-Security-Policy", containsString("https://fonts.gstatic.com")))
                 .andExpect(header().string("Content-Security-Policy", containsString("frame-ancestors 'self'")))
                 .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
                 .andExpect(header().exists("Permissions-Policy"))

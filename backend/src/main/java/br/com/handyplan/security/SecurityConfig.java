@@ -1,6 +1,7 @@
 package br.com.handyplan.security;
 
 import br.com.handyplan.repository.UsuarioRepository;
+import br.com.handyplan.service.TokenAcessoService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -22,6 +23,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Login por sessão (cookie JSESSIONID). O front é uma SPA: o CSRF usa o cookie XSRF-TOKEN,
@@ -33,24 +35,28 @@ public class SecurityConfig {
 
     /**
      * Só o próprio site pode carregar scripts, fontes, imagens e conexões. Estilos inline são necessários (o React
-     * posiciona os widgets por style); o script inicial do index.html fica em arquivo próprio para não precisar de
+     * posiciona os widgets por style) e o Google Fonts entrega as fontes do widget Texto (folha de estilos e arquivos); o script inicial do index.html fica em arquivo próprio para não precisar de
      * 'unsafe-inline' em scripts. data: e blob: cobrem as imagens que a pessoa envia e a impressão do formulário.
      */
-    static final String POLITICA_DE_CONTEUDO = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            + "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; "
+    static final String POLITICA_DE_CONTEUDO = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            + "img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; media-src 'self' data: blob:; connect-src 'self'; "
             + "frame-src 'self' about: blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos,
+    SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos, TokenAcessoService tokensDeAcesso,
                                 @Value("${handyplan.limites.ativo:true}") boolean limitesAtivos) throws Exception {
         if (limitesAtivos) {
             // Depois da autorização: quem não está logado recebe 401 antes de gastar o limite de alguém
             http.addFilterAfter(new LimiteDeRequisicoes(LimiteDeRequisicoes.PADRAO, System::currentTimeMillis),
                     AuthorizationFilter.class);
         }
+        // Token de acesso pessoal (ex.: plugin do Obsidian): só tarefas, sem sessão. Vem antes da autorização.
+        http.addFilterBefore(new TokenDeAcessoFilter(tokensDeAcesso, new LimiteDeRequisicoes(List.of(), System::currentTimeMillis)),
+                AuthorizationFilter.class);
         http
                 .cors(Customizer.withDefaults())
-                .csrf(c -> c.spa())
+                // Quem usa token não depende de cookie, então o CSRF (que protege o cookie) não se aplica a essas requisições
+                .csrf(c -> c.spa().ignoringRequestMatchers(TokenDeAcessoFilter::temToken))
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/**").authenticated()

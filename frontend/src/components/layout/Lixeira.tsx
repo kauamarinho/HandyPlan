@@ -17,8 +17,12 @@ export function Lixeira({ classeItem, classeInativo }: { classeItem: string; cla
   const [aberta, setAberta] = useState(false)
   const [apagando, setApagando] = useState<string | 'tudo' | null>(null)
 
+  // A Lixeira só aparece quando há guia excluída
+  if (lixeira.length === 0) return null
+
   return (
-    <div>
+    // mt-10: o espaço de uma aba (40 px) separa a Lixeira das guias
+    <div className="mt-10">
       <button type="button" aria-expanded={aberta} onClick={() => setAberta(!aberta)} className={`${classeItem} h-10 gap-3 px-[13px] text-sm font-medium ${classeInativo}`}>
         <Trash2 aria-hidden className="size-[18px] shrink-0" />
         <span className="flex-1 text-left">Lixeira</span>

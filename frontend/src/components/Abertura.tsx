@@ -56,7 +56,7 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
   }, [])
 
   return (
-    <div
+<div
       role="presentation"
       onClick={encerrar}
       className={`abertura fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[var(--paleta-600,#2563eb)] transition-opacity ease-out ${saindo ? 'opacity-0' : ''}`}

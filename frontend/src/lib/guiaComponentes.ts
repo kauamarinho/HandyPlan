@@ -56,6 +56,57 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     pedidos: [],
     combina: ['finResumo', 'finLancamentos', 'finDia'],
   },
+  tabela: {
+    resumo: 'Linhas e colunas como no Miro: cada coluna tem um tipo (texto, número, data, status ou caixa de seleção).',
+    comoFunciona: [
+      { titulo: 'Monte as colunas', texto: 'Toque no nome de uma coluna para renomear; passe o mouse para escolher o tipo ou removê-la. Em "+ Coluna" entra outra.' },
+      { titulo: 'Preencha as linhas', texto: 'Cada célula se edita no lugar. Status é uma escolha (A fazer, Em andamento, Completo) e a data abre o calendário do navegador.' },
+    ],
+    faca: 'Use para o que tem vários itens com situação: tarefas de um projeto, leituras, orçamento de uma viagem.',
+    evite: 'Não é uma planilha: não tem fórmulas. Para somar valores, use os widgets de Finanças.',
+    dica: 'No modo livre, ligue a Tabela a outros widgets com uma seta (o losango do widget selecionado).',
+    pedidos: [],
+    combina: ['kanban', 'matriz', 'texto'],
+  },
+  diagrama: {
+    resumo: 'Você escreve o código e o widget desenha o diagrama: fluxograma, sequência, classes, linha do tempo e outros, na sintaxe do Mermaid.',
+    comoFunciona: [
+      { titulo: 'Comece por um modelo', texto: 'Na aba Código, os botões Fluxograma, Sequência, Classes e Linha do tempo trazem um exemplo para você editar.' },
+      { titulo: 'O desenho acompanha o código', texto: 'Na aba Diagrama o desenho se refaz um instante depois de você parar de digitar. Se o código tiver um erro, o widget mostra onde.' },
+      { titulo: 'Fica salvo', texto: 'O código de cada widget é guardado sozinho neste navegador. O desenho acompanha o tema claro ou escuro.' },
+    ],
+    faca: 'Use para explicar um processo, planejar o fluxo de um estudo ou mapear as etapas de um projeto.',
+    evite: 'Diagramas muito grandes ficam pequenos no widget: divida em dois ou aumente o tamanho dele.',
+    dica: 'No modo livre, ligue o Diagrama a um Texto ou a uma Tabela com uma seta.',
+    pedidos: [],
+    combina: ['texto', 'kanban', 'codigo'],
+  },
+  kanban: {
+    resumo: 'Colunas com cartões, como o Kanban do Miro: o que está por fazer, em andamento e completo.',
+    comoFunciona: [
+      { titulo: 'Cartões nas colunas', texto: 'Em "+ Cartão" você escreve uma ideia ou tarefa; o texto se edita no próprio cartão.' },
+      { titulo: 'Arraste entre colunas', texto: 'Segure um cartão e solte em outra coluna, ou antes de outro cartão para escolher a ordem.' },
+      { titulo: 'Colunas à sua maneira', texto: 'Renomeie, troque a cor ou remova colunas (os cartões vão para a primeira) e acrescente outras em "+ Coluna".' },
+    ],
+    faca: 'Use para acompanhar o andamento de um projeto, de estudos ou de uma lista de pendências.',
+    evite: 'Ele não cria tarefas na agenda; para isso, use os widgets de Tarefas ou peça ao Handy.',
+    dica: 'No modo livre, ligue o Kanban a uma Tabela ou a um Texto com uma seta.',
+    pedidos: [],
+    combina: ['tabela', 'matriz', 'texto'],
+  },
+  matriz: {
+    resumo: 'Uma grade de linhas por colunas. Já vem como a matriz de Eisenhower: urgente e importante, para decidir o que fazer primeiro.',
+    comoFunciona: [
+      { titulo: 'Itens nas células', texto: 'Em "+ Item" de cada célula você escreve o que se encaixa ali; edite o texto no próprio item.' },
+      { titulo: 'Arraste entre células', texto: 'Solte o item em outra célula quando a situação mudar (o que era importante deixou de ser urgente, por exemplo).' },
+      { titulo: 'Nomes e tamanho', texto: 'Renomeie linhas e colunas para outra matriz (esforço × impacto, por exemplo) e acrescente até quatro de cada.' },
+    ],
+    faca: 'Use para priorizar: comece pelo que é importante e urgente, planeje o importante e não urgente.',
+    evite: 'Poucas células com muitos itens perdem a clareza: se uma ficar cheia, divida o assunto.',
+    dica: 'Renomeando as colunas para "Esforço baixo / alto" e as linhas para "Impacto alto / baixo", vira a matriz de priorização de ideias.',
+    pedidos: [],
+    combina: ['kanban', 'tabela', 'texto'],
+  },
   codigo: {
     resumo: 'Um espaço para código no estilo de uma IDE (IntelliJ ou VS Code): para colar um trecho que você está estudando, escrever e deixar guardado.',
     comoFunciona: [

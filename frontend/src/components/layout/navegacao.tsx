@@ -1,4 +1,4 @@
-import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Palette, Plug, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Settings, type LucideIcon } from 'lucide-react'
 import type { ChaveTexto } from '../../lib/i18n'
 import type { NomeRota, Rota } from '../../lib/rota'
 
@@ -16,9 +16,8 @@ export const PAGINAS: Link[] = [
   { rota: 'inicio', chave: 'inicio', Icone: House },
   { rota: 'novidades', chave: 'novidades', Icone: Megaphone },
   { rota: 'roadmap', chave: 'roadmap', Icone: Compass },
-  { rota: 'plugins', chave: 'plugins', Icone: Plug },
   // Aparência e Cores falavam da mesma coisa: fica só a Aparência, entre as páginas principais
-  { rota: 'aparencia', chave: 'aparencia', Icone: Palette },
+  { rota: 'aparencia', chave: 'aparencia', Icone: Settings },
   { rota: 'handy', rotulo: 'Handy', Icone: Hand },
 ]
 

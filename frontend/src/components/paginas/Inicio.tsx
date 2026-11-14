@@ -120,7 +120,7 @@ function PluginsDoHandy({ en }: { en: boolean }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="btn-secondary mt-6 h-11 bg-transparent" onClick={() => irPara('plugins')}>
+      <button type="button" className="btn-secondary mt-6 h-11 bg-transparent" onClick={() => irPara('aparencia', 'plugins')}>
         <Plug aria-hidden className="size-4" /> {en ? 'Connect plugins' : 'Conectar os plugins'}
       </button>
     </section>

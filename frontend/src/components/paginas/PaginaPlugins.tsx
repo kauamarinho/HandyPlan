@@ -12,10 +12,14 @@ import {
 import { useSessao } from '../../api/useAuth'
 import { mensagemDeErro } from '../../lib/erros'
 import { ChavePlugin, ORDEM_PLUGINS, PLUGINS, SituacaoPlugin } from '../plugins/comum'
-import { CARTAO, Pagina, Secao } from './Base'
+import { CARTAO, Secao } from './Base'
+import { SecaoObsidian } from './SecaoObsidian'
 
-/** Página Plugins: onde se conecta e configura Google Agenda, Telegram e e-mail. O ícone do cabeçalho só liga e desliga. */
-export function PaginaPlugins() {
+/**
+ * Os plugins (Google Agenda, Telegram, e-mail e o token do Obsidian): são seções da página Geral. O ícone de plugins
+ * do cabeçalho saiu; ligar, desligar, conectar e configurar é aqui.
+ */
+export function SecoesPlugins() {
   // Enquanto o Telegram espera o "Começar" no bot, a página confere a cada 3 s
   const [aguardandoTelegram, setAguardandoTelegram] = useState(false)
   const { data, isLoading, isError } = usePlugins(aguardandoTelegram)
@@ -29,23 +33,21 @@ export function PaginaPlugins() {
   }, [aguardandoTelegram, plugins])
 
   return (
-    <Pagina
-      titulo="Plugins"
-      resumo="Leve o Handy para onde você já está: as tarefas no Google Agenda, a agenda pelo Telegram e o resumo do dia por e-mail. Conecte aqui; depois, liga e desliga também pelo ícone ao lado do seu perfil."
-      numeros={[
-        { valor: plugins.filter((p) => p.conectado).length, rotulo: 'conectados' },
-        { valor: plugins.filter((p) => p.conectado && p.ativo).length, rotulo: 'ligados' },
-        { valor: '7h', rotulo: 'resumo do dia' },
-      ]}
-      secoes={ORDEM_PLUGINS.map((t) => ({ id: t, rotulo: PLUGINS[t].nome }))}
-    >
-      {isLoading && <p className="pt-10 text-slate-500">Carregando os plugins…</p>}
-      {isError && <p className="pt-10 text-red-600">Não foi possível carregar os plugins. Recarregue a página.</p>}
+    <>
+      <Secao
+        id="plugins"
+        titulo="Plugins"
+        resumo={`Leve o Handy para onde você já está: as tarefas no Google Agenda, a agenda pelo Telegram e o resumo do dia por e-mail. ${plugins.filter((p) => p.conectado).length} conectados, ${plugins.filter((p) => p.conectado && p.ativo).length} ligados.`}
+      >
+        {isLoading && <p className="text-slate-500">Carregando os plugins…</p>}
+        {isError && <p className="text-red-600">Não foi possível carregar os plugins. Recarregue a página.</p>}
+      </Secao>
       {ORDEM_PLUGINS.map((tipo) => {
         const p = plugins.find((x) => x.tipo === tipo)
         return p ? <SecaoPlugin key={tipo} p={p} aoAguardarTelegram={() => setAguardandoTelegram(true)} /> : null
       })}
-    </Pagina>
+      <SecaoObsidian />
+    </>
   )
 }
 
@@ -104,7 +106,7 @@ function Acoes({ p, aoAguardarTelegram }: { p: Plugin; aoAguardarTelegram: () =>
   }
 
   return (
-    <div className="flex flex-col justify-center gap-3 rounded-2xl bg-slate-900/[0.03] p-5">
+    <div className="flex flex-col justify-center gap-3 self-center rounded-2xl bg-slate-900/[0.03] p-5">
       {p.tipo === 'email' && !p.conectado && (
         <div className="space-y-2">
           <p className="text-sm text-slate-700">
@@ -132,6 +134,7 @@ function Acoes({ p, aoAguardarTelegram }: { p: Plugin; aoAguardarTelegram: () =>
           onClick={() =>
             vincular.mutate(undefined, {
               onSuccess: (link) => {
+                if (!link.startsWith('https://t.me/')) return erro(new Error('Link inesperado do servidor'))
                 window.open(link, '_blank', 'noopener')
                 aoAguardarTelegram()
                 toast.message('Abra o bot no Telegram e toque em “Começar”', { description: 'A conexão aparece aqui sozinha.' })
@@ -149,7 +152,7 @@ function Acoes({ p, aoAguardarTelegram }: { p: Plugin; aoAguardarTelegram: () =>
         <button
           type="button"
           disabled={google.isPending}
-          onClick={() => google.mutate(undefined, { onSuccess: (url) => window.location.assign(url), onError: erro })}
+          onClick={() => google.mutate(undefined, { onSuccess: (url) => (url.startsWith('https://accounts.google.com/') ? window.location.assign(url) : erro(new Error('Link inesperado do servidor'))), onError: erro })}
           className="btn-primary h-11"
         >
           Conectar com o Google

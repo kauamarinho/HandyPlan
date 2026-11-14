@@ -33,9 +33,9 @@ describe('guia com mais de uma tela', () => {
     expect(telasDe(guia())).toBe(1)
   })
 
-  it('as guias padrão são Planejamento, Finanças e Gráficos (o Handy tem aba fixa, não é guia)', () => {
+  it('as guias padrão são Planejamento, Finanças, Gráficos e Notas (o Handy tem aba fixa, não é guia)', () => {
     const nomes = useGuiasStore.getInitialState().guias.map((g) => g.nome)
-    expect(nomes).toEqual(['Planejamento', 'Finanças', 'Gráficos'])
+    expect(nomes).toEqual(['Planejamento', 'Finanças', 'Gráficos', 'Notas'])
     const graficos = useGuiasStore.getInitialState().guias.find((g) => g.modelo === 'graficos')!
     // todos os tipos de gráfico aparecem na guia: colunas, barras, rosca, linha e radar
     expect(new Set(graficos.widgets.map((w) => w.opcoes?.grafico))).toEqual(new Set(['barras', 'rosca', 'colunas', 'linha', 'radar']))

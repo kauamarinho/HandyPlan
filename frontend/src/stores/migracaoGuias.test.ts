@@ -24,7 +24,7 @@ describe('migração das guias', () => {
     const { guias, ativa } = useGuiasStore.getState()
 
     // A guia Handy (só com o chat dele) também sai: na v11 o Handy virou aba fixa
-    expect(guias.map((g) => g.nome)).toEqual(['Planejamento', 'Finanças', 'Meus estudos', 'Gráficos'])
+    expect(guias.map((g) => g.nome)).toEqual(['Planejamento', 'Finanças', 'Meus estudos', 'Gráficos', 'Notas'])
     // a guia ativa era a Catálogo, que saiu: passa para a primeira
     expect(guias.some((g) => g.id === ativa)).toBe(true)
     expect(guias.find((g) => g.nome === 'Gráficos')!.widgets.length).toBeGreaterThanOrEqual(6)
@@ -56,5 +56,16 @@ describe('migração das guias', () => {
       ['c', 'finDia', { periodo: 'semana' }],
       ['d', 'tarefasDiarias', undefined],
     ])
+  })
+
+  it('v12: contas existentes ganham a aba Notas, só com o widget Texto, uma única vez', async () => {
+    const antigas: Guia[] = [guia('Minha', 'branco', [])]
+    localStorage.setItem('handyplan-guias:u44', JSON.stringify({ state: { guias: antigas, ativa: 'g-Minha', tema: 'claro' }, version: 11 }))
+
+    await usarDadosDoUsuario(44)
+    const notas = useGuiasStore.getState().guias.filter((g) => g.nome === 'Notas')
+    expect(notas).toHaveLength(1)
+    expect(notas[0].widgets.map((w) => w.tipo)).toEqual(['texto'])
+    expect(useGuiasStore.getState().guias.map((g) => g.nome)).toEqual(['Minha', 'Notas'])
   })
 })

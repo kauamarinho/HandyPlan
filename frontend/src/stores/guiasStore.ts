@@ -1,12 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { Lado } from '../lib/conexoes'
 import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
 
 /** Os modelos são descritos em células de uma grade 12x12, mas o layout guardado é livre: frações (0..1) do painel. */
-const COLS = 12
+export const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'tabela' | 'kanban' | 'matriz' | 'diagrama' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo'
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos' | 'codigo' | 'contatos'
 
 /**
@@ -27,6 +28,18 @@ export interface WidgetPos extends Geometria {
   opcoes?: Record<string, string>
 }
 
+/** Uma seta de um widget para outro (modo livre). */
+export interface Conexao {
+  id: string
+  /** id do widget de onde a seta sai */
+  de: string
+  /** id do widget para onde ela aponta */
+  para: string
+  /** Lados onde a seta sai e chega; sem eles (setas antigas), vale o caminho mais curto */
+  ladoDe?: Lado
+  ladoPara?: Lado
+}
+
 export interface Guia {
   id: string
   nome: string
@@ -37,6 +50,10 @@ export interface Guia {
   favorita?: boolean
   /** A ordem é a pilha: o último fica por cima. */
   widgets: WidgetPos[]
+  /** Setas entre widgets, desenhadas no modo livre */
+  conexoes?: Conexao[]
+  /** Área livre: uma guia que é sempre uma área estilo Miro (zoom, setas, espaço em todos os lados) */
+  livre?: boolean
 }
 
 /** Quantas telas os widgets da guia ocupam (no mínimo 1). A altura nunca é guardada: vem dos widgets. */
@@ -247,6 +264,11 @@ interface Estado {
   /** Aplica a geometria e leva o widget para a frente (fim da pilha). */
   definirGeometria: (guiaId: string, id: string, g: Geometria) => void
   removerWidget: (guiaId: string, id: string) => void
+  /** Liga um widget a outro com uma seta (ignora ligar a si mesmo e setas repetidas). */
+  conectar: (guiaId: string, de: string, para: string, ladoDe?: Lado, ladoPara?: Lado) => void
+  desconectar: (guiaId: string, conexaoId: string) => void
+  /** Cria um widget numa posição (em telas, canto superior esquerdo) e devolve o id. w e h em células, como adicionarWidget. */
+  adicionarWidgetEm: (guiaId: string, tipo: TipoWidget, w: number, h: number, x: number, y: number) => string | null
   /**
    * Coloca o widget no primeiro espaço livre, no tamanho sugerido. Se a guia estiver cheia, ela ganha mais uma tela
    * abaixo e o widget vai para lá. Devolve o id do widget novo e se foi preciso aumentar a guia.
@@ -254,6 +276,8 @@ interface Estado {
   adicionarWidget: (guiaId: string, tipo: TipoWidget, w: number, h: number) => { id: string; abaixo: boolean } | null
   restaurarGuia: (guiaId: string) => void
   criarGuia: (nome: string, modelo: ModeloId) => void
+  /** Cria uma área livre, já com um widget Texto, e a abre. */
+  criarAreaLivre: () => void
   renomearGuia: (guiaId: string, nome: string) => void
   excluirGuia: (guiaId: string) => void
   /** Fixa ou solta a guia (fixada não é excluída) */
@@ -275,7 +299,7 @@ const temaDoSistema = (): Tema =>
 
 // Guias de quem abre o app pela primeira vez. Os outros modelos (Início, Listas, Catálogo…) continuam em "Nova guia".
 // O Handy não é guia: ele tem a própria aba fixa na barra lateral (página "Handy").
-const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos')]
+const guiasIniciais = () => [novaGuia('Planejamento', 'planejamento'), novaGuia('Finanças', 'financas'), novaGuia('Gráficos', 'graficos'), novaGuia('Notas', 'texto')]
 
 export const useGuiasStore = create<Estado>()(
   persist(
@@ -300,8 +324,27 @@ export const useGuiasStore = create<Estado>()(
           })),
         removerWidget: (guiaId, id) =>
           set((s) => ({
-            guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: g.widgets.filter((w) => w.id !== id) } : g)),
+            guias: s.guias.map((g) =>
+              g.id === guiaId ? { ...g, widgets: g.widgets.filter((w) => w.id !== id), conexoes: g.conexoes?.filter((c) => c.de !== id && c.para !== id) } : g,
+            ),
           })),
+        conectar: (guiaId, de, para, ladoDe, ladoPara) =>
+          set((s) => ({
+            guias: s.guias.map((g) => {
+              if (g.id !== guiaId || de === para) return g
+              const existe = (g.conexoes ?? []).some((c) => c.de === de && c.para === para)
+              const validos = g.widgets.some((w) => w.id === de) && g.widgets.some((w) => w.id === para)
+              return existe || !validos ? g : { ...g, conexoes: [...(g.conexoes ?? []), { id: novoId(), de, para, ladoDe, ladoPara }] }
+            }),
+          })),
+        desconectar: (guiaId, conexaoId) =>
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, conexoes: g.conexoes?.filter((c) => c.id !== conexaoId) } : g)) })),
+        adicionarWidgetEm: (guiaId, tipo, w, h, x, y) => {
+          if (!get().guias.some((g) => g.id === guiaId)) return null
+          const novo: WidgetPos = { id: novoId(), tipo, x: Math.max(0, x), y: Math.max(0, y), w: w / COLS, h: h / LINHAS }
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: [...g.widgets, novo] } : g)) }))
+          return novo.id
+        },
         adicionarWidget: (guiaId, tipo, w, h) => {
           const guia = get().guias.find((g) => g.id === guiaId)
           if (!guia) return null
@@ -315,10 +358,17 @@ export const useGuiasStore = create<Estado>()(
           return { id: novo.id, abaixo }
         },
         restaurarGuia: (guiaId) =>
-          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: doModelo(g.modelo) } : g)) })),
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: doModelo(g.modelo), conexoes: [] } : g)) })),
         criarGuia: (nome, modelo) => {
           const g = novaGuia(nome.trim() || MODELOS[modelo].rotulo, modelo)
           set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: modelo === 'branco' }))
+        },
+        criarAreaLivre: () => {
+          const n = get().guias.filter((g) => g.livre).length + 1
+          const base = novaGuia(`Área livre ${n}`, 'texto')
+          // O Texto inicial é um bloco menor, para sobrar área em volta (o modelo Texto ocupa a tela toda)
+          const g = { ...base, livre: true, widgets: base.widgets.map((w) => ({ ...w, w: 0.4, h: 0.45 })) }
+          set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: false }))
         },
         renomearGuia: (guiaId, nome) =>
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, nome } : g)) })),
@@ -367,7 +417,7 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 11,
+      version: 12,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema, lixeira: recentes(s.lixeira) }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
@@ -434,6 +484,10 @@ export const useGuiasStore = create<Estado>()(
           const restantes = p.guias.filter((g) => !soHandy(g))
           p.guias = restantes.length > 0 ? restantes : guiasIniciais()
           if (!p.guias.some((g) => g.id === p.ativa)) p.ativa = p.guias[0].id
+        }
+        if (versao < 12) {
+          // v12: aba Notas, só com o widget Texto (as outras guias ficam como estão)
+          if (!p.guias.some((g) => g.modelo === 'texto' && g.nome === 'Notas')) p.guias.push(novaGuia('Notas', 'texto'))
         }
         return p
       },

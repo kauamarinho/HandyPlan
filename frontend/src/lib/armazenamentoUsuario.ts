@@ -1,3 +1,4 @@
+import { toast } from 'sonner'
 import { createJSONStorage, type StateStorage } from 'zustand/middleware'
 
 /**
@@ -8,6 +9,16 @@ import { createJSONStorage, type StateStorage } from 'zustand/middleware'
 let usuario: number | null = null
 
 const chave = (nome: string) => `${nome}:u${usuario}`
+
+let avisou = false
+function avisarQueNaoSalvou() {
+  if (avisou) return
+  avisou = true
+  toast.error('Não consegui salvar no navegador', {
+    description: 'O armazenamento está cheio ou bloqueado: o que você mudar agora se perde ao recarregar. Apague arquivos ou imagens grandes.',
+    duration: 12000,
+  })
+}
 
 const local: StateStorage = {
   getItem: (nome) => {
@@ -23,7 +34,8 @@ const local: StateStorage = {
     try {
       localStorage.setItem(chave(nome), valor)
     } catch {
-      // armazenamento cheio ou bloqueado: o app segue funcionando só em memória
+      // armazenamento cheio ou bloqueado: o app segue só em memória, e a pessoa precisa saber que não está salvando
+      avisarQueNaoSalvou()
     }
   },
   removeItem: (nome) => {

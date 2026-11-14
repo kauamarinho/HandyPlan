@@ -9,11 +9,14 @@ import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
  */
 export function AbasGuias({
   vertical = false,
+  livres = false,
   destacar = true,
   aoEscolher,
   aoAtiva,
 }: {
   vertical?: boolean
+  /** true: as áreas livres (o conjunto "Modo livre"); false: as guias comuns */
+  livres?: boolean
   /** false: nenhuma guia aparece como ativa (ex.: com uma página de leitura aberta) */
   destacar?: boolean
   /** Chamado depois de escolher uma guia (ex.: para voltar ao painel) */
@@ -23,6 +26,7 @@ export function AbasGuias({
 }) {
   const { guias, ativa, editando } = useGuiasStore()
   const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
+  const lista = guias.filter((g) => !!g.livre === livres)
   const [confirmando, setConfirmando] = useState<string | null>(null)
   const arrastou = useRef(false)
 
@@ -33,15 +37,21 @@ export function AbasGuias({
     return () => clearTimeout(t)
   }, [confirmando])
 
+  if (lista.length === 0) return null
+
   return (
     <Reorder.Group
       as="ul"
       axis={vertical ? 'y' : 'x'}
-      values={guias}
-      onReorder={(nova: Guia[]) => useGuiasStore.getState().reordenarGuias(nova.map((g) => g.id))}
+      values={lista}
+      // Reordena só este conjunto: as guias do outro ficam onde estavam
+      onReorder={(nova: Guia[]) => {
+        const fila = [...nova]
+        useGuiasStore.getState().reordenarGuias(guias.map((g) => (!!g.livre === livres ? (fila.shift() as Guia) : g).id))
+      }}
       className={vertical ? 'flex flex-col gap-0.5' : 'flex items-center gap-1'}
     >
-      {guias.map((g) => {
+      {lista.map((g) => {
         const ativo = destacar && g.id === ativaId
         const renomeando = editando && ativo
         const pedindo = confirmando === g.id
@@ -49,6 +59,8 @@ export function AbasGuias({
           <Reorder.Item
             as="li"
             key={g.id}
+            // O mesmo layoutId nos dois conjuntos faz a aba deslizar de Guias para Modo livre, em vez de sumir e aparecer
+            layoutId={`aba-${g.id}`}
             value={g}
             // Renomeando, o arraste atrapalharia a seleção do texto
             dragListener={!renomeando && !pedindo}

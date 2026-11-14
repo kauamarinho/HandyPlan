@@ -55,7 +55,7 @@ function Cenarios() {
       {(Object.keys(FUNDOS) as FundoId[]).map((id) => {
         const ativo = visual.fundo === id
         return (
-          <button
+<button
             key={id}
             type="button"
             role="radio"

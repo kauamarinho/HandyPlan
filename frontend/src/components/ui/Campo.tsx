@@ -12,7 +12,7 @@ export function Campo({
   children: ReactNode
 }) {
   return (
-    <label className="block">
+<label className="block">
       <span className="label">{rotulo}</span>
       {children}
       {dica && !erro && <span className="mt-1 block text-xs text-slate-500">{dica}</span>}

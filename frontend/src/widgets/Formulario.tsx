@@ -158,7 +158,7 @@ export function Formulario({ className = '', widgetId = 'formulario' }: { classN
       ) : (
         <div className="space-y-4 pb-1">
           {f.campos.map((c) => (
-            <label key={c.id} className="block">
+<label key={c.id} className="block">
               <span className="label">{c.rotulo}</span>
               {c.tipo === 'longo' ? (
                 <textarea className="input min-h-24 resize-y" value={f.respostas[c.id] ?? ''} onChange={(e) => responder(c.id, e.target.value)} />

@@ -76,7 +76,7 @@ export function ChavePlugin({ p, aoIrConectar }: { p: Plugin; aoIrConectar?: () 
       onClick={() => {
         if (!p.conectado || !p.disponivel) {
           aoIrConectar?.()
-          irPara('plugins')
+          irPara('aparencia', 'plugins')
           return
         }
         definir.mutate({ tipo: p.tipo, ativo: !p.ativo }, { onError: (e) => toast.error(mensagemDeErro(e)) })

@@ -15,6 +15,7 @@ interface Props {
   recolhida: boolean
   aoBuscar: () => void
   aoNovaGuia: () => void
+  aoNovaAreaLivre: () => void
   /** Depois de navegar (no celular, fecha a gaveta) */
   aoNavegar: () => void
   aoExpandir: () => void
@@ -33,7 +34,7 @@ const ativo = 'border-brand-600/70 bg-[var(--color-white)] font-semibold text-[c
  * (fundamentos, componentes e gráficos). Clicar num componente abre a página que o explica;
  * é de lá que ele vai para uma guia. Recolhida, mostra só os ícones.
  */
-export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar, aoExpandir, aoOcultar, className = '' }: Props) {
+export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaAreaLivre, aoNavegar, aoExpandir, aoOcultar, className = '' }: Props) {
   const t = useT()
   const catalogo = useCatalogo()
   const { guias, ativa } = useGuiasStore()
@@ -182,6 +183,13 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNavegar,
                 <Plus aria-hidden className="size-[18px] shrink-0" /> {t('novaGuia')}
               </button>
               <Lixeira classeItem={item} classeInativo={inativo} />
+            </Grupo>
+
+            <Grupo titulo={t('modoLivre')}>
+              <AbasGuias vertical livres destacar={rota.nome === 'painel'} aoEscolher={() => ir('painel')} />
+              <button type="button" onClick={aoNovaAreaLivre} className={`${item} mt-0.5 h-10 gap-3 px-[13px] text-sm font-medium ${inativo}`}>
+                <Plus aria-hidden className="size-[18px] shrink-0" /> {t('novaAreaLivre')}
+              </button>
             </Grupo>
 
             <Grupo titulo={t('componentes')}>

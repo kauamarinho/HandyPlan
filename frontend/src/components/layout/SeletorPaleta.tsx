@@ -1,5 +1,4 @@
-import * as Popover from '@radix-ui/react-popover'
-import { Check, ChevronRight, Palette } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
   CONJUNTOS_CORES,
@@ -16,56 +15,10 @@ import {
   TOM_MIN,
 } from '../../lib/aparencia'
 import { useGuiasStore } from '../../stores/guiasStore'
-import { Segmentado } from '../ui/Segmentado'
-import { irPara } from '../../lib/rota'
-
-type Aba = 'destaque' | 'botoes'
-
-/** Botão de design do cabeçalho: paleta de destaque, botões, fundo dos widgets e cores dentro dos widgets. */
-export function SeletorPaleta({ className = '' }: { className?: string }) {
-  const [aba, setAba] = useState<Aba>('destaque')
-  return (
-    <Popover.Root>
-      <Popover.Trigger type="button" aria-label="Aparência" title="Aparência" className={className}>
-        <Palette aria-hidden className="size-4" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className="surgir z-[60] w-[23rem] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl shadow-slate-900/10"
-        >
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold">Aparência</p>
-              <p className="text-xs text-slate-500">As mudanças valem na hora, no site inteiro.</p>
-            </div>
-            <Popover.Close onClick={() => irPara('aparencia')} className="shrink-0 rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900">
-              Abrir página
-            </Popover.Close>
-          </div>
-          <Segmentado
-            rotulo="Seção da aparência"
-            valor={aba}
-            onChange={setAba}
-            opcoes={[
-              { valor: 'destaque', rotulo: 'Destaque' },
-              { valor: 'botoes', rotulo: 'Botões' },
-            ]}
-            className="mb-4 [&>div]:grid [&>div]:grid-cols-2"
-          />
-          {aba === 'destaque' && <Destaque />}
-          {aba === 'botoes' && <Botoes />}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  )
-}
 
 function Opcao({ ativo, onClick, titulo, children }: { ativo: boolean; onClick: () => void; titulo: string; children: ReactNode }) {
   return (
-    <button
+<button
       type="button"
       role="radio"
       aria-checked={ativo}
@@ -199,7 +152,7 @@ export function Botoes() {
             Igual ao destaque
           </button>
           {(Object.keys(PALETAS) as PaletaId[]).map((id) => (
-            <button
+<button
               key={id}
               type="button"
               role="radio"

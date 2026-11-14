@@ -1,5 +1,4 @@
-import * as Popover from '@radix-ui/react-popover'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Globe, Languages, LayoutGrid, Menu, Moon, PanelLeft, PanelTop, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Languages, LayoutGrid, Menu, Moon, PanelLeft, PanelTop, Pencil, Plus, RotateCcw, Sun } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { FormTarefa } from '../FormTarefa'
@@ -11,7 +10,6 @@ import { PaginaAparencia } from '../paginas/Fundamentos'
 import { PaginaGraficos } from '../paginas/Graficos'
 import { Inicio } from '../paginas/Inicio'
 import { Novidades, Roadmap } from '../paginas/Paginas'
-import { PaginaPlugins } from '../paginas/PaginaPlugins'
 import { AbasGuias } from './AbasGuias'
 import { AlertasDoDia } from './AlertasDoDia'
 import { BarraLateral } from './BarraLateral'
@@ -19,19 +17,20 @@ import { BarraTopo } from './BarraTopo'
 import { LogoIcone } from '../Logo'
 import { Busca, type ItemBusca } from './Busca'
 import { EscolherWidget } from './EscolherWidget'
-import { MenuPlugins } from './MenuPlugins'
 import { MenuUsuario } from './MenuUsuario'
+import { useRetornoGoogle } from '../../lib/useRetornoGoogle'
 import { GRAFICOS, PAGINAS, PAINEL } from './navegacao'
-import { BotaoZoom, Painel, useZoomPainel } from './Painel'
-import { SeletorPaleta } from './SeletorPaleta'
-import { avancarMao, trocarNavegacao, useAparenciaStore, type Idioma } from '../../lib/aparencia'
+import { Painel } from './Painel'
+import { BotaoZoom, useZoomPainel } from './painel/zoom'
+import { avancarMao, trocarNavegacao, useAparenciaStore } from '../../lib/aparencia'
 import { TIPOS_CATALOGO, useCatalogo, useNomesWidgets } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
 import { irPara, useRota } from '../../lib/rota'
 import { useMidia } from '../../lib/useCelular'
-import { MODELOS, MODELOS_VISIVEIS, useGuiasStore, type ModeloId, type TipoWidget } from '../../stores/guiasStore'
+import { useGuiasStore, type TipoWidget } from '../../stores/guiasStore'
+import { WIDGETS } from '../../widgets/registro'
 import { useUiStore } from '../../stores/uiStore'
-import { CATEGORIAS, WIDGETS, type CategoriaWidget } from '../../widgets/registro'
+import { NovaGuia } from './NovaGuia'
 
 // A conversa em tela cheia traz o Handy em WebGL: só carrega quando a aba abre.
 const HandyChat = lazy(() => import('../../widgets/HandyChat').then((m) => ({ default: m.HandyChat })))
@@ -41,13 +40,13 @@ const controle =
   'flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-3 text-sm font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900'
 const soIcone = `${controle} w-9 !px-0`
 
-const IDIOMAS: Record<Idioma, string> = { pt: 'Português', en: 'English' }
 
 /**
  * Estrutura do app em painéis flutuantes: barra lateral (ou barra no topo) + painel principal.
  * Em telas menores que 1024 px a barra lateral vira uma gaveta, aberta pelo botão de menu.
  */
 export function AppLayout() {
+  useRetornoGoogle()
   const t = useT()
   const rota = useRota()
   const abrirNova = useUiStore((s) => s.abrirNovaTarefa)
@@ -219,6 +218,11 @@ export function AppLayout() {
             setGaveta(false)
             setNovaGuia(true)
           }}
+          aoNovaAreaLivre={() => {
+            setGaveta(false)
+            useGuiasStore.getState().criarAreaLivre()
+            irPara('painel')
+          }}
           aoNavegar={() => setGaveta(false)}
           aoExpandir={() => useAparenciaStore.getState().alternarLateral()}
           aoOcultar={avancarMao}
@@ -260,6 +264,8 @@ export function AppLayout() {
           {abasNoTopo ? (
             <nav aria-label={t('guias')} className="order-last flex w-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto md:flex-1">
               <AbasGuias aoAtiva={alternarFoco} />
+              {guias.some((g) => g.livre) && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-slate-300" />}
+              <AbasGuias livres aoAtiva={alternarFoco} />
               <button type="button" onClick={() => setNovaGuia(true)} aria-label={t('novaGuia')} title={t('novaGuia')} className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-900/5 hover:text-slate-900">
                 <Plus aria-hidden className="size-4" />
               </button>
@@ -295,10 +301,7 @@ export function AppLayout() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {editando && noPainel ? (
               <>
-                <BotaoZoom className={`${controle} max-md:hidden`} />
-                <button type="button" className={controle} onClick={() => setEscolherWidget(true)}>
-                  <LayoutGrid aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('adicionarWidget')}</span>
-                </button>
+                {!guia.livre && <BotaoZoom className={`${controle} max-md:hidden`} />}
                 <button type="button" className={controle} onClick={() => setRestaurar(true)}>
                   <RotateCcw aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('restaurarPadrao')}</span>
                 </button>
@@ -314,10 +317,13 @@ export function AppLayout() {
                       <Plus aria-hidden className="size-4" />
                       <span className="hidden sm:inline">{t('novaTarefa')}</span>
                     </button>
+                    <button type="button" className={`${controle} max-md:hidden`} onClick={() => setEscolherWidget(true)}>
+                      <LayoutGrid aria-hidden className="size-4" /> <span className="hidden xl:inline">{t('adicionarWidget')}</span>
+                    </button>
                     <button type="button" className={`${controle} max-md:hidden`} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
                       <Pencil aria-hidden className="size-4" /> <span className="hidden xl:inline">{t('editarGuia')}</span>
                     </button>
-                    <BotaoZoom className={`${controle} max-md:hidden`} />
+                    {!guia.livre && <BotaoZoom className={`${controle} max-md:hidden`} />}
                   </>
                 )}
 
@@ -340,40 +346,6 @@ export function AppLayout() {
                   ))}
                 </div>
 
-                <Popover.Root>
-                  <Popover.Trigger type="button" aria-label={`${t('idioma')}: ${IDIOMAS[idioma]}`} title={t('idioma')} className={`${controle} gap-1 !px-2.5`}>
-                    <Globe aria-hidden className="size-4 max-sm:hidden" />
-                    <span className="text-[13px] font-semibold uppercase">{idioma}</span>
-                    <ChevronDown aria-hidden className="size-3.5 text-slate-400" />
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="surgir z-[60] w-44 rounded-2xl border border-slate-300 bg-white p-1.5 shadow-[var(--shell-sombra)]">
-                      {(Object.keys(IDIOMAS) as Idioma[]).map((i) => (
-                        <Popover.Close
-                          key={i}
-                          onClick={() => useAparenciaStore.getState().definirIdioma(i)}
-                          className="flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-sm font-medium text-slate-700 transition-colors hover:bg-slate-900/5 hover:text-slate-900"
-                        >
-                          <span className="w-6 text-xs font-semibold uppercase text-slate-500">{i}</span>
-                          <span className="flex-1">{IDIOMAS[i]}</span>
-                          {idioma === i && <Check aria-hidden className="size-4" />}
-                        </Popover.Close>
-                      ))}
-                    </Popover.Content>
-                  </Popover.Portal>
-                </Popover.Root>
-
-                <SeletorPaleta className={soIcone} />
-                <button
-                  type="button"
-                  className={soIcone}
-                  onClick={() => useGuiasStore.getState().alternarTema()}
-                  aria-label={tema === 'escuro' ? t('temaClaro') : t('temaEscuro')}
-                  title={tema === 'escuro' ? t('temaClaro') : t('temaEscuro')}
-                >
-                  {tema === 'escuro' ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
-                </button>
-                <MenuPlugins className={soIcone} />
                 <MenuUsuario className="!size-9" />
               </>
             )}
@@ -400,10 +372,9 @@ export function AppLayout() {
             {rota.nome === 'inicio' && <Inicio />}
             {rota.nome === 'novidades' && <Novidades />}
             {rota.nome === 'roadmap' && <Roadmap />}
-            {rota.nome === 'plugins' && <PaginaPlugins />}
             {rota.nome === 'componentes' && <PaginaComponentes tipo={rota.param} />}
             {rota.nome === 'graficos' && <PaginaGraficos secao={rota.param} />}
-            {rota.nome === 'aparencia' && <PaginaAparencia />}
+            {rota.nome === 'aparencia' && <PaginaAparencia secao={rota.param} />}
           </main>
         )}
       </div>
@@ -413,6 +384,10 @@ export function AppLayout() {
       <ModalLogin />
       <ConfirmarExclusaoTarefa />
       <NovaGuia aberto={novaGuia} onFechar={() => setNovaGuia(false)} />
+
+      <Modal aberto={escolherWidget} titulo={t('adicionarWidget')} onFechar={() => setEscolherWidget(false)}>
+        <EscolherWidget aoEscolher={adicionar} />
+      </Modal>
       {busca && <Busca itens={itensBusca} onFechar={() => setBusca(false)} />}
       <Confirmar
         aberto={restaurar}
@@ -423,111 +398,12 @@ export function AppLayout() {
         perigo
         onConfirmar={() => {
           useGuiasStore.getState().restaurarGuia(guia.id)
-          useZoomPainel.getState().definirNivel(guia.id, 1)
+          // No modo livre o zoom que a pessoa escolheu fica como está
+          if (!guia.livre && !useZoomPainel.getState().livre) useZoomPainel.getState().definirNivel(guia.id, 1)
         }}
         onFechar={() => setRestaurar(false)}
       />
-
-      <Modal aberto={escolherWidget} titulo={t('adicionarWidget')} onFechar={() => setEscolherWidget(false)}>
-        <EscolherWidget aoEscolher={adicionar} />
-      </Modal>
     </div>
   )
 }
 
-/** Grupo de cada modelo no "Nova guia": os mesmos grupos do "Adicionar widget", mais "Para começar". */
-const GRUPO_DO_MODELO: Record<ModeloId, string> = {
-  branco: 'comecar',
-  catalogo: 'comecar',
-  inicio: 'agenda',
-  planejamento: 'agenda',
-  meuDia: 'agenda',
-  listas: 'tarefas',
-  graficos: 'analise',
-  texto: 'conteudo',
-  imagem: 'conteudo',
-  contatos: 'conteudo',
-  anotacoes: 'conteudo',
-  codigo: 'programacao',
-  financas: 'financas',
-  handy: 'ia',
-}
-const GRUPOS_DE_MODELOS = [{ id: 'comecar', nome: 'Para começar' }, ...(Object.keys(CATEGORIAS) as CategoriaWidget[]).map((id) => ({ id, nome: CATEGORIAS[id] }))]
-  .map((g) => ({ ...g, modelos: MODELOS_VISIVEIS.filter((m) => GRUPO_DO_MODELO[m] === g.id) }))
-  .filter((g) => g.modelos.length > 0)
-
-/** Os modelos de guia em grupos que abrem e fecham, como no "Adicionar widget"; abre com o grupo do modelo escolhido. */
-function EscolherModelo({ valor, aoEscolher }: { valor: ModeloId; aoEscolher: (m: ModeloId) => void }) {
-  const [abertos, setAbertos] = useState<string[]>(() => [GRUPO_DO_MODELO[valor]])
-  const alternar = (id: string) => setAbertos((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
-  return (
-    <div className="space-y-2">
-      {GRUPOS_DE_MODELOS.map((g) => {
-        const aberto = abertos.includes(g.id)
-        return (
-          <section key={g.id} className="overflow-hidden rounded-2xl border border-slate-200">
-            <button type="button" aria-expanded={aberto} onClick={() => alternar(g.id)} className="flex h-11 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-slate-900/[0.04]">
-              <span className="flex-1 text-[0.9375rem] font-semibold text-slate-900">{g.nome}</span>
-              <span className="rounded-full bg-slate-900/[0.06] px-2 py-0.5 text-[11px] font-medium tabular-nums text-slate-600">{g.modelos.length}</span>
-              <ChevronDown aria-hidden className={`size-4 text-slate-500 transition-transform duration-200 ${aberto ? '' : '-rotate-90'}`} />
-            </button>
-            <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${aberto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-              <ul className={`min-h-0 space-y-1.5 overflow-hidden px-2 ${aberto ? 'pb-2' : 'invisible'}`}>
-                {g.modelos.map((id) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      aria-pressed={valor === id}
-                      onClick={() => aoEscolher(id)}
-                      className={`w-full rounded-xl border px-3 py-2.5 text-left transition-colors ${valor === id ? 'border-brand-500 bg-brand-500/10' : 'border-transparent hover:bg-brand-500/10'}`}
-                    >
-                      <span className="block text-sm font-semibold text-slate-900">{MODELOS[id].rotulo}</span>
-                      <span className="block text-xs text-slate-500">{MODELOS[id].descricao}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        )
-      })}
-    </div>
-  )
-}
-
-function NovaGuia({ aberto, onFechar }: { aberto: boolean; onFechar: () => void }) {
-  const t = useT()
-  const [nome, setNome] = useState('')
-  const [modelo, setModelo] = useState<ModeloId>('branco')
-
-  function criar() {
-    useGuiasStore.getState().criarGuia(nome, modelo)
-    setNome('')
-    setModelo('branco')
-    onFechar()
-    irPara('painel')
-  }
-
-  return (
-    <Modal aberto={aberto} titulo={t('novaGuia')} onFechar={onFechar}>
-      <div className="space-y-4">
-        <input
-          className="input"
-          autoFocus
-          maxLength={24}
-          placeholder="Nome (ex.: Estudos, Trabalho)"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && criar()}
-        />
-        <div>
-          <span className="label">Começar com</span>
-          <EscolherModelo valor={modelo} aoEscolher={setModelo} />
-        </div>
-        <button type="button" className="btn-primary w-full" onClick={criar}>
-          Criar guia
-        </button>
-      </div>
-    </Modal>
-  )
-}

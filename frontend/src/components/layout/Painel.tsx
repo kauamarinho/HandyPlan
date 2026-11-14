@@ -1,77 +1,42 @@
-import { GripVertical, Move, X } from 'lucide-react'
-import { memo, Suspense, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { flushSync } from 'react-dom'
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import { WIDGETS } from '../../widgets/registro'
 import { useCelular } from '../../lib/useCelular'
-import { LimiteErro } from '../ui/LimiteErro'
-import { colunasDe, LIMITE, telasDe, useGuiasStore, type Geometria, type WidgetPos } from '../../stores/guiasStore'
+import { useT } from '../../lib/i18n'
+import { ladoMaisPerto, ladoOposto, pontoDoLado, widgetEm, type Lado, type Ponto } from '../../lib/conexoes'
+import { origemDoQuadro, SOBRA_LIVRE } from '../../lib/origem'
+import { COLS, colunasDe, LIMITE, telasDe, useGuiasStore, type Geometria, type TipoWidget } from '../../stores/guiasStore'
+import { WIDGETS } from '../../widgets/registro'
+import { Conexoes, type LigacaoEmCurso } from './painel/Conexoes'
+import { ItemWidget, type Iniciar, type Ligar } from './painel/ItemWidget'
+import { MenuSugestoes } from './painel/MenuSugestoes'
+import { PainelCelular } from './painel/PainelCelular'
+import { entre, useZoomPainel, ZOOM_MAX, ZOOM_MIN } from './painel/zoom'
 
-const entre = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+export { BotaoZoom, useZoomPainel } from './painel/zoom'
 
-/**
- * Alças de redimensionamento: a área de toque (invisível, generosa) e a barrinha visível dentro dela.
- * Bordas têm uma barra no meio; cantos, uma barra em "L". Só aparecem com o mouse sobre o componente.
- */
-const ALCAS: { modo: string; area: string; barra: string }[] = [
-  { modo: 'n', area: 'inset-x-8 -top-2 h-4 cursor-ns-resize', barra: 'left-1/2 top-1/2 h-[5px] w-12 -translate-x-1/2 -translate-y-1/2 rounded-full' },
-  { modo: 's', area: 'inset-x-8 -bottom-2 h-4 cursor-ns-resize', barra: 'left-1/2 top-1/2 h-[5px] w-12 -translate-x-1/2 -translate-y-1/2 rounded-full' },
-  { modo: 'w', area: 'inset-y-8 -left-2 w-4 cursor-ew-resize', barra: 'left-1/2 top-1/2 h-12 w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full' },
-  { modo: 'e', area: 'inset-y-8 -right-2 w-4 cursor-ew-resize', barra: 'left-1/2 top-1/2 h-12 w-[5px] -translate-x-1/2 -translate-y-1/2 rounded-full' },
-  // Cantos: uma barra dobrada em "L" que segue a curva do canto do componente
-  { modo: 'nw', area: '-left-2 -top-2 size-7 cursor-nwse-resize', barra: 'left-[5px] top-[5px] size-5 rounded-tl-[14px] border-l-[5px] border-t-[5px]' },
-  { modo: 'ne', area: '-right-2 -top-2 size-7 cursor-nesw-resize', barra: 'right-[5px] top-[5px] size-5 rounded-tr-[14px] border-r-[5px] border-t-[5px]' },
-  { modo: 'sw', area: '-bottom-2 -left-2 size-7 cursor-nesw-resize', barra: 'bottom-[5px] left-[5px] size-5 rounded-bl-[14px] border-b-[5px] border-l-[5px]' },
-  { modo: 'se', area: '-bottom-2 -right-2 size-7 cursor-nwse-resize', barra: 'bottom-[5px] right-[5px] size-5 rounded-br-[14px] border-b-[5px] border-r-[5px]' },
-]
+/** No modo livre o quadro ganha, no mínimo, esta área (em telas, de largura e de altura): espaço para se espalhar, como no Miro. */
+const AREA_LIVRE = 6
+
+/** Aplica um zoom mantendo parado o ponto (mx, my) da área visível, em px: o que está sob ele continua sob ele. */
+function zoomAncorado(caixa: HTMLElement, guiaId: string, depois: number, mx: number, my: number) {
+  const antes = useZoomPainel.getState().niveis[guiaId] ?? 1
+  const px = (caixa.scrollLeft + mx) / antes
+  const py = (caixa.scrollTop + my) / antes
+  flushSync(() => useZoomPainel.getState().definirNivel(guiaId, depois))
+  const nivel = useZoomPainel.getState().niveis[guiaId] ?? 1
+  caixa.scrollLeft = px * nivel - mx
+  caixa.scrollTop = py * nivel - my
+}
+
+/** A área padrão é a primeira tela (o que se vê no zoom padrão). Soltar um widget fora dela liga o modo livre; esta é a tolerância, em telas. */
+const FOLGA_AREA_PADRAO = 0.001
+/** A passagem para o modo livre afasta o zoom até este nível, devagar (DURACAO_TRANSICAO ms), para a pessoa ver a área crescer. */
+const ZOOM_DA_TRANSICAO = 0.55
+const DURACAO_TRANSICAO = 800
 
 /** Perto da borda do painel (px), arrastar um widget faz o painel rolar. */
 const BORDA_ROLAGEM = 56
-/** Segurar o topo de um widget por esse tempo (ms) entra em "Editar guia" e já começa a arrastar. */
-const SEGURAR_MS = 350
-/** Faixa do topo do widget (px) que vale como "pegador", como a barra de edição. */
-const TOPO_PEGADOR = 56
-const INTERATIVO = 'button, a, input, textarea, select, label, [role="switch"], [role="combobox"], [contenteditable="true"]'
-
-type Iniciar = (ponto: { clientX: number; clientY: number }, w: WidgetPos, modo: string) => void
-
-/**
- * Modo livre, como no Miro: a roda do mouse afasta e aproxima (de 30% a 100%) e arrastar o fundo move o painel.
- * O afastamento é guardado por guia: ao sair do modo livre a guia fica exatamente como a pessoa deixou.
- */
-const ZOOM_MIN = 0.3
-const ZOOM_MAX = 1
-export const useZoomPainel = create<{ livre: boolean; niveis: Record<string, number>; alternar: () => void; definirNivel: (guiaId: string, n: number) => void }>()(
-  persist(
-    (set) => ({
-      livre: false,
-      niveis: {},
-      alternar: () => set((s) => ({ livre: !s.livre })),
-      definirNivel: (guiaId, n) => set((s) => ({ niveis: { ...s.niveis, [guiaId]: Math.round(entre(n, ZOOM_MIN, ZOOM_MAX) * 100) / 100 } })),
-    }),
-    { name: 'handyplan-zoom', partialize: (s) => ({ niveis: s.niveis }) },
-  ),
-)
-
-/** O ícone do modo livre; ligado, mostra o zoom da guia. */
-export function BotaoZoom({ className = '' }: { className?: string }) {
-  const livre = useZoomPainel((s) => s.livre)
-  const alternar = useZoomPainel((s) => s.alternar)
-  const nivel = useZoomPainel((s) => s.niveis[useGuiasStore.getState().ativa] ?? 1)
-  return (
-    <button
-      type="button"
-      aria-pressed={livre}
-      onClick={alternar}
-      title={livre ? 'Sair do modo livre (o painel fica como você deixou)' : 'Modo livre: a roda do mouse afasta e aproxima, e arrastar o fundo move o painel'}
-      className={`${className} ${livre ? 'border-brand-500 bg-brand-500/10 text-brand-700' : ''}`}
-    >
-      <Move aria-hidden className="size-4" />
-      <span className={livre ? 'tabular-nums' : 'hidden xl:inline'}>{livre ? `${Math.round(nivel * 100)}%` : 'Modo livre'}</span>
-    </button>
-  )
-}
 
 /**
  * Painel de widgets da guia ativa. O layout é livre (posição e tamanho contínuos, sem grade nem encaixe).
@@ -90,15 +55,72 @@ export function Painel() {
   const rotulo = useRef<HTMLSpanElement | null>(null)
   const [arrastandoId, setArrastandoId] = useState<string | null>(null)
   const celular = useCelular()
-  // Telas ocupadas pelos widgets, mais uma vazia abaixo (e, editando, uma à direita)
-  const telas = telasDe(guia) + 1
-  const colunas = colunasDe(guia) + (editando ? 1 : 0)
+  const [selecionado, setSelecionado] = useState<string | null>(null)
+  const [conexaoSel, setConexaoSel] = useState<string | null>(null)
+  const [ligacao, setLigacao] = useState<(LigacaoEmCurso & { sobre: string | null }) | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; de: string; tipoDe: TipoWidget; lado: Lado; tela: Ponto } | null>(null)
+  // Tamanho de uma "tela" (a área visível) em pixels: as setas são desenhadas nessa medida
+  const [tam, setTam] = useState({ w: 1000, h: 600 })
+  const panou = useRef(false)
+  // Nas áreas livres (guias do conjunto "Modo livre") é sempre assim; nas outras, só com o ícone ligado
+  const livreLigado = useZoomPainel((st) => st.livre)
+  const livre = !!guia.livre || livreLigado
+  // O quadro se estende também para a esquerda e para cima (posições negativas): origem é quanto, em telas
+  const origem = useMemo(() => origemDoQuadro(guia.widgets, livre), [guia.widgets, livre])
+  // Telas ocupadas pelos widgets, mais uma vazia abaixo (e, editando, uma à direita); no modo livre, no mínimo AREA_LIVRE
+  // (no modo livre sobram SOBRA_LIVRE telas além do widget mais afastado: a área cresce com eles)
+  const telas = origem.y + Math.max(telasDe(guia) + (livre ? SOBRA_LIVRE : 1), livre ? AREA_LIVRE : 0)
+  const colunas = origem.x + Math.max(colunasDe(guia) + (livre ? SOBRA_LIVRE : editando ? 1 : 0), livre ? AREA_LIVRE : 0)
   const guiaDoZoom = guia.id
-  const livre = useZoomPainel((st) => st.livre)
   const zoom = useZoomPainel((st) => st.niveis[guia.id] ?? 1)
   // Os handlers leem os valores mais novos (ex.: segurar para editar acrescenta a coluna da direita no meio do gesto)
-  const medidas = useRef({ telas, colunas, zoom })
-  medidas.current = { telas, colunas, zoom }
+  const t = useT()
+  const medidas = useRef({ telas, colunas, origem, zoom, livre, daTela: t('daTela'), dica: t('soltarParaModoLivre') })
+  medidas.current = { telas, colunas, origem, zoom, livre, daTela: t('daTela'), dica: t('soltarParaModoLivre') }
+
+  useEffect(() => {
+    const caixa = rolagem.current
+    if (!caixa || typeof ResizeObserver === 'undefined') return
+    const obs = new ResizeObserver(() => setTam({ w: caixa.clientWidth, h: caixa.clientHeight }))
+    obs.observe(caixa)
+    setTam({ w: caixa.clientWidth, h: caixa.clientHeight })
+    return () => obs.disconnect()
+  }, [celular])
+
+  // Ligar o modo livre desloca a origem do quadro: a rolagem acompanha, e o que estava à vista continua à vista
+  const origemAnterior = useRef(origem)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a origem muda
+  useEffect(() => {
+    const caixa = rolagem.current
+    const antes = origemAnterior.current
+    origemAnterior.current = origem
+    if (!caixa) return
+    caixa.scrollLeft += (origem.x - antes.x) * caixa.clientWidth * medidas.current.zoom
+    caixa.scrollTop += (origem.y - antes.y) * caixa.clientHeight * medidas.current.zoom
+  }, [origem.x, origem.y])
+
+  // Sair do modo livre (ou trocar de guia) tira a seleção, o menu e a seta em curso
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reage ao modo livre e à guia
+  useEffect(() => {
+    setSelecionado(null)
+    setConexaoSel(null)
+    setMenu(null)
+    setLigacao(null)
+  }, [livre, guia.id])
+
+  // Delete apaga a seta selecionada
+  useEffect(() => {
+    if (!conexaoSel) return
+    const tecla = (e: KeyboardEvent) => {
+      const digitando = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !digitando) {
+        useGuiasStore.getState().desconectar(guia.id, conexaoSel)
+        setConexaoSel(null)
+      }
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [conexaoSel, guia.id])
 
   // Zoom ligado: a roda do mouse afasta e aproxima, mantendo parado o ponto sob o cursor (como num mapa)
   useEffect(() => {
@@ -110,18 +132,21 @@ export function Painel() {
       const depois = entre(antes * (e.deltaY < 0 ? 1.1 : 1 / 1.1), ZOOM_MIN, ZOOM_MAX)
       if (depois === antes) return
       const r = caixa.getBoundingClientRect()
-      const mx = e.clientX - r.left
-      const my = e.clientY - r.top
-      const px = (caixa.scrollLeft + mx) / antes
-      const py = (caixa.scrollTop + my) / antes
-      flushSync(() => useZoomPainel.getState().definirNivel(guiaDoZoom, depois))
-      const nivel = useZoomPainel.getState().niveis[guiaDoZoom] ?? 1
-      caixa.scrollLeft = px * nivel - mx
-      caixa.scrollTop = py * nivel - my
+      zoomAncorado(caixa, guiaDoZoom, depois, e.clientX - r.left, e.clientY - r.top)
     }
     caixa.addEventListener('wheel', aoRolar, { passive: false })
     return () => caixa.removeEventListener('wheel', aoRolar)
   }, [livre, guiaDoZoom])
+
+  // O modo livre é só da guia onde foi ligado: ao trocar de guia (ou sair do painel) volta ao modo padrão.
+  // O zoom, esse sim, fica guardado na guia que a pessoa ajustou.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda só quando a guia muda; a limpeza desliga o modo livre
+  useEffect(
+    () => () => {
+      useZoomPainel.setState({ livre: false })
+    },
+    [guia.id],
+  )
 
   // Widget novo: o painel rola até ele (pode ter ido para uma tela mais abaixo)
   const quantos = useRef(guia.widgets.length)
@@ -130,17 +155,48 @@ export function Painel() {
     const antes = quantos.current
     quantos.current = guia.widgets.length
     if (guia.widgets.length <= antes || !rolagem.current) return
+    // No modo livre o widget nasce onde a pessoa soltou a seta, já à vista: não rola
+    if (useZoomPainel.getState().livre) return
     const novo = guia.widgets[guia.widgets.length - 1]
-    const alturaTela = rolagem.current.clientHeight
-    rolagem.current.scrollTo({ top: Math.max(0, novo.y * alturaTela - 24), behavior: 'smooth' })
+    const alturaTela = rolagem.current.clientHeight * medidas.current.zoom
+    rolagem.current.scrollTo({ top: Math.max(0, (novo.y + medidas.current.origem.y) * alturaTela - 24), behavior: 'smooth' })
   }, [guia.widgets.length])
   // biome-ignore lint/correctness/useExhaustiveDependencies: ao trocar de guia
   useEffect(() => {
     quantos.current = guia.widgets.length
-    rolagem.current?.scrollTo({ top: 0, left: 0 })
+    // Ao abrir a guia, a vista fica no ponto (0, 0): numa área livre isso é depois da folga à esquerda e acima
+    const caixa = rolagem.current
+    const { origem: o, zoom: z } = medidas.current
+    caixa?.scrollTo({ left: o.x * caixa.clientWidth * z, top: o.y * caixa.clientHeight * z })
   }, [guia.id])
 
   const guiaId = guia.id
+  const emTransicao = useRef(0)
+  // Empurrar os widgets além da área liga o modo livre, com o zoom se afastando devagar
+  const irParaModoLivre = useRef(() => {})
+  irParaModoLivre.current = () => {
+    const caixa = rolagem.current
+    // Liga o modo livre (o mesmo do ícone): a guia continua em Guias e sai dele ao trocar de guia, como sempre
+    useZoomPainel.setState({ livre: true })
+    toast.message(t('foiParaModoLivre'), { description: t('foiParaModoLivreTexto') })
+    if (!caixa) return
+    const de = useZoomPainel.getState().niveis[guiaId] ?? 1
+    const para = Math.min(de, ZOOM_DA_TRANSICAO)
+    if (para === de) return
+    const inicio = performance.now()
+    const passo = (agora: number) => {
+      const p = Math.min(1, (agora - inicio) / DURACAO_TRANSICAO)
+      const suave = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2
+      zoomAncorado(caixa, guiaId, de + (para - de) * suave, caixa.clientWidth / 2, caixa.clientHeight / 2)
+      emTransicao.current = p < 1 ? requestAnimationFrame(passo) : 0
+    }
+    emTransicao.current = requestAnimationFrame(passo)
+  }
+  // Sair do painel no meio da transição não deixa o zoom continuar mudando
+  useEffect(() => () => cancelAnimationFrame(emTransicao.current), [])
+
+  // Os widgets na posição do quadro (com a origem somada): é onde as setas são desenhadas
+  const deslocados = useMemo(() => guia.widgets.map((w) => ({ ...w, x: w.x + origem.x, y: w.y + origem.y })), [guia.widgets, origem.x, origem.y])
   const iniciar = useCallback<Iniciar>(
     (ponto, w, modo) => {
       const caixa = rolagem.current
@@ -159,6 +215,9 @@ export function Painel() {
       let atual: Geometria = orig
       let pendente: PointerEvent | null = null
       let quadro = 0
+      // Fora do modo livre, soltar o widget fora da primeira tela liga o modo livre (a guia continua em Guias)
+      const podeIrParaLivre = !medidas.current.livre
+      let foraDaArea = false
       setArrastandoId(w.id)
 
       const aplicar = () => {
@@ -172,32 +231,34 @@ export function Painel() {
         if (ev.clientX > r.right - BORDA_ROLAGEM) caixa.scrollLeft += 14
         else if (ev.clientX < r.left + BORDA_ROLAGEM) caixa.scrollLeft -= 14
 
-        const { telas: t, colunas: c } = medidas.current
+        const { telas: t, colunas: c, origem: o } = medidas.current
         const dx = (ev.clientX + caixa.scrollLeft - x0) / larguraTela
         const dy = (ev.clientY + caixa.scrollTop - y0) / alturaTela
         const n = { ...orig }
         if (modo === 'mover') {
-          n.x = entre(orig.x + dx, 0, c - orig.w)
-          n.y = entre(orig.y + dy, 0, t - orig.h)
+          n.x = entre(orig.x + dx, -o.x, c - o.x - orig.w)
+          n.y = entre(orig.y + dy, -o.y, t - o.y - orig.h)
           // Só transform: a placa de vídeo move o widget sem recalcular o layout
           el.style.transform = `translate3d(${(n.x - orig.x) * larguraBase}px, ${(n.y - orig.y) * alturaBase}px, 0)`
         } else {
-          if (modo.includes('e')) n.w = entre(orig.w + dx, LIMITE.minW, c - orig.x)
-          if (modo.includes('s')) n.h = entre(orig.h + dy, LIMITE.minH, t - orig.y)
+          if (modo.includes('e')) n.w = entre(orig.w + dx, LIMITE.minW, c - o.x - orig.x)
+          if (modo.includes('s')) n.h = entre(orig.h + dy, LIMITE.minH, t - o.y - orig.y)
           if (modo.includes('w')) {
-            n.x = entre(orig.x + dx, 0, orig.x + orig.w - LIMITE.minW)
+            n.x = entre(orig.x + dx, -o.x, orig.x + orig.w - LIMITE.minW)
             n.w = orig.x + orig.w - n.x
           }
           if (modo.includes('n')) {
-            n.y = entre(orig.y + dy, 0, orig.y + orig.h - LIMITE.minH)
+            n.y = entre(orig.y + dy, -o.y, orig.y + orig.h - LIMITE.minH)
             n.h = orig.y + orig.h - n.y
           }
-          el.style.left = `${(n.x / c) * 100}%`
-          el.style.top = `${(n.y / t) * 100}%`
+          el.style.left = `${((n.x + o.x) / c) * 100}%`
+          el.style.top = `${((n.y + o.y) / t) * 100}%`
           el.style.width = `${(n.w / c) * 100}%`
           el.style.height = `${(n.h / t) * 100}%`
         }
-        if (rotulo.current) rotulo.current.textContent = `${Math.round(n.w * 100)}% × ${Math.round(n.h * 100)}% da tela`
+        // Moveu ou redimensionou e a nova geometria sai da primeira tela
+        foraDaArea = podeIrParaLivre && (n.x !== orig.x || n.y !== orig.y || n.w !== orig.w || n.h !== orig.h) && (n.x < -FOLGA_AREA_PADRAO || n.y < -FOLGA_AREA_PADRAO || n.x + n.w > 1 + FOLGA_AREA_PADRAO || n.y + n.h > 1 + FOLGA_AREA_PADRAO)
+        if (rotulo.current) rotulo.current.textContent = foraDaArea ? medidas.current.dica : `${Math.round(n.w * 100)}% × ${Math.round(n.h * 100)}% ${medidas.current.daTela}`
         atual = n
       }
       const mover = (ev: PointerEvent) => {
@@ -215,6 +276,7 @@ export function Painel() {
           setArrastandoId(null)
         })
         el.style.transform = ''
+        if (foraDaArea) irParaModoLivre.current()
       }
       window.addEventListener('pointermove', mover)
       window.addEventListener('pointerup', fim)
@@ -222,6 +284,64 @@ export function Painel() {
     },
     [guiaId],
   )
+
+  /** Puxar a seta de um losango: soltando sobre outro widget liga os dois; soltando no vazio, oferece criar um novo. */
+  const ligar = useCallback<Ligar>(
+    (e, w, lado) => {
+      e.preventDefault()
+      e.stopPropagation()
+      const caixa = rolagem.current
+      if (!caixa) return
+      const W = caixa.clientWidth
+      const H = caixa.clientHeight
+      const o = medidas.current.origem
+      const noQuadro = (g: Geometria): Geometria => ({ ...g, x: g.x + o.x, y: g.y + o.y })
+      const inicio = pontoDoLado(noQuadro(w), lado, W, H)
+      const paraTela = (ev: { clientX: number; clientY: number }): Ponto => {
+        const r = caixa.getBoundingClientRect()
+        const z = medidas.current.zoom
+        return { x: (ev.clientX - r.left + caixa.scrollLeft) / z / W, y: (ev.clientY - r.top + caixa.scrollTop) / z / H }
+      }
+      const widgetsAgora = () => useGuiasStore.getState().guias.find((g) => g.id === guiaId)?.widgets ?? []
+      const x0 = e.clientX
+      const y0 = e.clientY
+      let moveu = false
+      const mover = (ev: PointerEvent) => {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) moveu = true
+        const p = paraTela(ev)
+        setLigacao({ inicio, lado, fim: { x: p.x * W, y: p.y * H }, sobre: widgetEm(widgetsAgora(), p.x - o.x, p.y - o.y, w.id)?.id ?? null })
+      }
+      const fim = (ev: PointerEvent) => {
+        window.removeEventListener('pointermove', mover)
+        window.removeEventListener('pointerup', fim)
+        window.removeEventListener('pointercancel', fim)
+        setLigacao(null)
+        if (!moveu || ev.type === 'pointercancel') return
+        const p = paraTela(ev)
+        const alvo = widgetEm(widgetsAgora(), p.x - o.x, p.y - o.y, w.id)
+        if (alvo) useGuiasStore.getState().conectar(guiaId, w.id, alvo.id, lado, ladoMaisPerto(noQuadro(alvo), { x: p.x * W, y: p.y * H }, W, H))
+        else setMenu({ x: ev.clientX, y: ev.clientY, de: w.id, tipoDe: w.tipo, lado, tela: { x: p.x - o.x, y: p.y - o.y } })
+      }
+      window.addEventListener('pointermove', mover)
+      window.addEventListener('pointerup', fim)
+      window.addEventListener('pointercancel', fim)
+    },
+    [guiaId],
+  )
+
+  /** Escolheu uma sugestão: cria o widget onde a seta foi solta e liga o de origem a ele. */
+  function criarDoMenu(tipo: TipoWidget) {
+    if (!menu) return
+    const def = WIDGETS[tipo]
+    const x = Math.max(-origem.x, Math.min(menu.tela.x, colunas - origem.x - def.w / COLS))
+    const y = Math.max(-origem.y, Math.min(menu.tela.y, telas - origem.y - def.h / COLS))
+    const novo = useGuiasStore.getState().adicionarWidgetEm(guiaId, tipo, def.w, def.h, x, y)
+    if (novo) {
+      useGuiasStore.getState().conectar(guiaId, menu.de, novo, menu.lado, ladoOposto(menu.lado))
+      setSelecionado(novo)
+    }
+    setMenu(null)
+  }
 
   const registrar = useCallback((id: string, el: HTMLDivElement | null) => {
     if (el) elementos.current.set(id, el)
@@ -231,57 +351,96 @@ export function Painel() {
   // No celular o layout livre não cabe: os widgets viram uma coluna rolável, na ordem de leitura (de cima para baixo).
   if (celular) return <PainelCelular widgets={guia.widgets} />
 
-  // Modo livre: arrastar o fundo move o painel (as mãos do Miro); sobre um widget, o clique segue normal
-  function panoramica(e: ReactPointer<HTMLDivElement>) {
+  // Modo livre, como no Miro: segurar o botão direito (ou o do meio) e arrastar move a área. Clicar no fundo tira a seleção.
+  function panoramica(e: React.PointerEvent<HTMLDivElement>) {
     const caixa = rolagem.current
-    if (!livre || !caixa || e.button !== 0 || (e.target as HTMLElement).closest('[data-widget]')) return
+    if (!caixa || !livre) return
+    if (e.button === 0 && !(e.target as HTMLElement).closest('[data-widget]')) {
+      setSelecionado(null)
+      setConexaoSel(null)
+    }
+    if (e.button !== 2 && e.button !== 1) return
+    e.preventDefault()
+    panou.current = false
     let x = e.clientX
     let y = e.clientY
+    caixa.style.cursor = 'grabbing'
     const mover = (ev: PointerEvent) => {
+      if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) > 4) panou.current = true
       caixa.scrollLeft -= ev.clientX - x
       caixa.scrollTop -= ev.clientY - y
       x = ev.clientX
       y = ev.clientY
     }
     const fim = () => {
+      caixa.style.cursor = ''
       window.removeEventListener('pointermove', mover)
       window.removeEventListener('pointerup', fim)
+      window.removeEventListener('pointercancel', fim)
     }
     window.addEventListener('pointermove', mover)
     window.addEventListener('pointerup', fim)
+    window.addEventListener('pointercancel', fim)
   }
 
   return (
-    <div ref={rolagem} onPointerDown={panoramica} className={`h-full min-h-0 overflow-auto overscroll-contain rounded-[20px] ${livre ? 'cursor-grab active:cursor-grabbing' : ''}`}>
+    <div
+      ref={rolagem}
+      onPointerDown={panoramica}
+      // O botão do meio não pode ativar a rolagem automática do navegador; e o menu do botão direito só some se houve arrasto
+      onMouseDown={(e) => livre && e.button === 1 && e.preventDefault()}
+      onContextMenu={(e) => {
+        if (panou.current) {
+          e.preventDefault()
+          panou.current = false
+        }
+      }}
+      className="h-full min-h-0 overflow-auto overscroll-contain rounded-[20px]"
+    >
       {/* O quadro tem "telas" vezes a altura visível e "colunas" vezes a largura */}
       <div
         className={`relative min-h-0 rounded-[20px] transition-colors duration-300 ${editando ? 'painel-editando' : ''}`}
         // zoom (e não transform: scale) muda o layout de verdade: as barras de rolagem acompanham, e o conteúdo dos widgets
         // diminui (ou cresce) junto com eles, como no Miro
         // (a porcentagem do pai já vem dividida pelo zoom: multiplicar de volta deixa o quadro com colunas × a largura real)
-        style={{ height: `${telas * 100 * zoom}%`, width: `${colunas * 100 * zoom}%`, zoom }}
+        style={
+          {
+          height: `${telas * 100 * zoom}%`,
+          width: `${colunas * 100 * zoom}%`,
+          zoom,
+          '--z': zoom,
+          } as React.CSSProperties
+        }
       >
+        {/* Fundo de pontos, como a área do Miro: aparece devagar ao entrar no modo livre */}
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute inset-0 rounded-[20px] transition-opacity duration-1000 ${livre ? 'opacity-100' : 'opacity-0'}`}
+          style={{ backgroundImage: 'radial-gradient(circle, rgb(100 116 139 / 0.3) 1.3px, transparent 1.3px)', backgroundSize: '32px 32px' }}
+        />
         {guia.widgets.length === 0 && (
           <div
             className="absolute left-0 top-0 flex items-center justify-center rounded-[20px] border-2 border-dashed border-slate-300 text-sm text-slate-500"
-            style={{ height: `${100 / telas}%`, width: `${100 / colunas}%` }}
+            style={{ left: `${(origem.x / colunas) * 100}%`, top: `${(origem.y / telas) * 100}%`, height: `${100 / telas}%`, width: `${100 / colunas}%` }}
           >
-            Guia vazia. Use “Editar guia” e depois “Adicionar widget”.
+            {t('guiaVazia')}
           </div>
         )}
         {/* Editando, linhas tracejadas marcam onde começa cada tela, abaixo e à direita */}
         {editando &&
+          !livre &&
           Array.from({ length: telas - 1 }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: as linhas de tela são sempre as mesmas, em ordem fixa
             <div key={`tela-${i + 2}`} aria-hidden className="pointer-events-none absolute inset-x-3 border-t border-dashed border-slate-400/60" style={{ top: `${((i + 1) / telas) * 100}%` }}>
-              <span className="absolute -top-2.5 left-3 rounded-full bg-[var(--shell-canvas)] px-2 text-[11px] text-slate-500">Tela {i + 2}</span>
+              <span className="absolute -top-2.5 left-3 rounded-full bg-[var(--shell-canvas)] px-2 text-[11px] text-slate-500">{t('telaN')} {i + 2}</span>
             </div>
           ))}
         {editando &&
+          !livre &&
           Array.from({ length: colunas - 1 }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: as linhas de coluna são sempre as mesmas, em ordem fixa
             <div key={`coluna-${i + 2}`} aria-hidden className="pointer-events-none absolute inset-y-3 border-l border-dashed border-slate-400/60" style={{ left: `${((i + 1) / colunas) * 100}%` }}>
-              <span className="absolute left-2 top-2 whitespace-nowrap rounded-full bg-[var(--shell-canvas)] px-2 text-[11px] text-slate-500">Arraste para cá →</span>
+              <span className="absolute left-2 top-2 whitespace-nowrap rounded-full bg-[var(--shell-canvas)] px-2 text-[11px] text-slate-500">{t('arrasteParaCa')}</span>
             </div>
           ))}
         {guia.widgets.map((w) => (
@@ -291,167 +450,39 @@ export function Painel() {
             guiaId={guiaId}
             telas={telas}
             colunas={colunas}
+            origemX={origem.x}
+            origemY={origem.y}
             editando={editando}
             arrastando={arrastandoId === w.id}
+            livre={livre}
+            selecionado={selecionado === w.id}
+            alvo={ligacao?.sobre === w.id}
+            selecionar={setSelecionado}
+            ligar={ligar}
             iniciar={iniciar}
             registrar={registrar}
             rotulo={arrastandoId === w.id ? rotulo : undefined}
           />
         ))}
+        <Conexoes
+          widgets={deslocados}
+          conexoes={guia.conexoes ?? []}
+          larguraTela={tam.w}
+          alturaTela={tam.h}
+          ocultarDe={arrastandoId}
+          selecionada={conexaoSel}
+          aoSelecionar={setConexaoSel}
+          aoApagar={(id) => {
+            useGuiasStore.getState().desconectar(guiaId, id)
+            setConexaoSel(null)
+          }}
+          rotuloApagar={t('apagarSeta')}
+          emCurso={ligacao}
+          zoom={zoom}
+        />
       </div>
+      {menu && <MenuSugestoes x={menu.x} y={menu.y} origem={menu.tipoDe} aoEscolher={criarDoMenu} aoFechar={() => setMenu(null)} />}
     </div>
   )
 }
 
-/**
- * Um widget no painel. Memorizado: arrastar um widget não redesenha os outros.
- * Fora da edição, segurar o topo dele por SEGURAR_MS entra em "Editar guia" e já começa a arrastar.
- */
-const ItemWidget = memo(function ItemWidget({
-  w,
-  guiaId,
-  telas,
-  colunas,
-  editando,
-  arrastando,
-  iniciar,
-  registrar,
-  rotulo,
-}: {
-  w: WidgetPos
-  guiaId: string
-  telas: number
-  colunas: number
-  editando: boolean
-  arrastando: boolean
-  iniciar: Iniciar
-  registrar: (id: string, el: HTMLDivElement | null) => void
-  rotulo?: React.RefObject<HTMLSpanElement | null>
-}) {
-  const def = WIDGETS[w.tipo]
-  const ref = useCallback((el: HTMLDivElement | null) => registrar(w.id, el), [registrar, w.id])
-
-  function pegar(e: ReactPointer, modo: string) {
-    if (e.button !== 0) return
-    e.preventDefault()
-    e.stopPropagation()
-    iniciar(e, w, modo)
-  }
-
-  /** Segurar o topo do widget (fora da edição) liga a edição e começa a arrastar, sem ir ao botão "Editar guia". */
-  function segurar(e: ReactPointer<HTMLDivElement>) {
-    if (editando || e.button !== 0 || e.pointerType === 'touch') return
-    if ((e.target as HTMLElement).closest(INTERATIVO)) return
-    if (e.clientY - e.currentTarget.getBoundingClientRect().top > TOPO_PEGADOR) return
-    let ponto = { clientX: e.clientX, clientY: e.clientY }
-    const inicio = ponto
-    const cancelar = () => {
-      clearTimeout(espera)
-      window.removeEventListener('pointermove', acompanhar)
-      window.removeEventListener('pointerup', cancelar)
-      window.removeEventListener('pointercancel', cancelar)
-    }
-    const acompanhar = (ev: PointerEvent) => {
-      ponto = { clientX: ev.clientX, clientY: ev.clientY }
-      // Mexeu antes do tempo: era seleção de texto ou rolagem, não um "segurar"
-      if (Math.hypot(ev.clientX - inicio.clientX, ev.clientY - inicio.clientY) > 6) cancelar()
-    }
-    const espera = setTimeout(() => {
-      cancelar()
-      window.getSelection()?.removeAllRanges()
-      flushSync(() => useGuiasStore.getState().definirEdicao(true))
-      iniciar(ponto, w, 'mover')
-    }, SEGURAR_MS)
-    window.addEventListener('pointermove', acompanhar)
-    window.addEventListener('pointerup', cancelar)
-    window.addEventListener('pointercancel', cancelar)
-  }
-
-  return (
-    <div
-      ref={ref}
-      data-widget
-      className={`absolute p-1.5 ${arrastando ? 'will-change-transform' : ''}`}
-      style={{
-        left: `${(w.x / colunas) * 100}%`,
-        top: `${(w.y / telas) * 100}%`,
-        width: `${(w.w / colunas) * 100}%`,
-        height: `${(w.h / telas) * 100}%`,
-        zIndex: arrastando ? 20 : undefined,
-      }}
-    >
-      <div
-        onPointerDown={segurar}
-        className={`widget-moldura relative h-full min-h-0 rounded-[20px] ${editando ? 'editando' : ''} ${arrastando ? 'arrastando' : ''}`}
-      >
-        <div className={`h-full min-h-0 transition duration-300 ${editando ? 'pointer-events-none opacity-55 saturate-50' : ''}`}>
-          <LimiteErro titulo={def.titulo}>
-            <Suspense fallback={<div className="card h-full animate-pulse" />}>
-              <def.Componente className="h-full" widgetId={w.id} opcoes={w.opcoes} />
-            </Suspense>
-          </LimiteErro>
-        </div>
-
-        {editando && (
-          <>
-            <div
-              onPointerDown={(e) => pegar(e, 'mover')}
-              className="barra-edicao absolute inset-x-0 top-0 flex h-10 cursor-grab touch-none select-none items-center gap-2 rounded-t-[20px] border-b border-slate-200 bg-white px-3 text-sm font-semibold active:cursor-grabbing"
-            >
-              <GripVertical aria-hidden className="size-4 text-slate-400" />
-              <span aria-hidden className="flex text-brand-600 [&>svg]:size-4">{def.icone}</span>
-              <span className="min-w-0 flex-1 truncate">{def.titulo}</span>
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => useGuiasStore.getState().removerWidget(guiaId, w.id)}
-                aria-label={`Remover ${def.titulo}`}
-                className="flex size-6 items-center justify-center rounded-md text-slate-500 transition hover:bg-red-50 hover:text-red-600"
-              >
-                <X aria-hidden className="size-4" />
-              </button>
-            </div>
-            {arrastando && (
-              <span ref={rotulo} className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium tabular-nums text-white">
-                {Math.round(w.w * 100)}% × {Math.round(w.h * 100)}% da tela
-              </span>
-            )}
-            {ALCAS.map((a) => (
-              <div key={a.modo} onPointerDown={(e) => pegar(e, a.modo)} className={`alca group/alca absolute z-10 touch-none ${a.area}`}>
-                <span aria-hidden className={`absolute ${a.modo.length === 2 ? 'border-brand-500' : 'bg-brand-500'} ${a.barra}`} />
-              </div>
-            ))}
-          </>
-        )}
-      </div>
-    </div>
-  )
-})
-
-function PainelCelular({ widgets }: { widgets: WidgetPos[] }) {
-  const ordem = [...widgets].sort((a, b) => a.y - b.y || a.x - b.x)
-  if (ordem.length === 0)
-    return (
-      <div className="flex h-full items-center justify-center rounded-[20px] border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-        Guia vazia. Adicione widgets pelo computador ou crie uma guia a partir de um modelo.
-      </div>
-    )
-  return (
-    <div className="h-full space-y-3 overflow-y-auto overscroll-contain pb-6">
-      {ordem.map((w) => {
-        const def = WIDGETS[w.tipo]
-        // Altura proporcional à do layout do computador, dentro de limites confortáveis para o polegar
-        const altura = Math.round(Math.min(620, Math.max(340, w.h * 900)))
-        return (
-          <div key={w.id} style={{ height: altura }}>
-            <LimiteErro titulo={def.titulo}>
-              <Suspense fallback={<div className="card h-full animate-pulse" />}>
-                <def.Componente className="h-full" widgetId={w.id} opcoes={w.opcoes} />
-              </Suspense>
-            </LimiteErro>
-          </div>
-        )
-      })}
-    </div>
-  )
-}

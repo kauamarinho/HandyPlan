@@ -1,5 +1,5 @@
 import { lazy, type ComponentType, type ReactNode } from 'react'
-import { CodeXml, TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FolderTree, Hand, List, ListChecks, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
+import { Columns3, Grid2x2, Workflow, Table2, CodeXml, TrendingDown, Contact, Timer as TimerIcon, Calendar, CircleCheckBig, CalendarDays, CalendarClock, CalendarRange, ChartLine, ChartPie, ClipboardList, FolderTree, Hand, List, ListChecks, Paperclip, Receipt, SquareCheck, Trophy, Type, Wallet, Image as ImageIcon } from 'lucide-react'
 import { Calendario } from './Calendario'
 import { Semana } from './Semana'
 import { TarefasDiarias } from './TarefasDiarias'
@@ -14,6 +14,11 @@ import { DespesasFixas } from './DespesasFixas'
 import { Timer } from './Timer'
 import { Contato } from './Contato'
 import { Codigo } from './Codigo'
+import { Tabela } from './Tabela'
+import { Kanban } from './Kanban'
+import { Matriz } from './Matriz'
+// O Mermaid só carrega quando o primeiro diagrama aparece
+const Diagrama = lazy(() => import('./Diagrama').then((m) => ({ default: m.Diagrama })))
 import { Despesas, FinCategorias, FinFluxo, FinLancamentos, FinResumo } from './Financas'
 import type { TipoWidget } from '../stores/guiasStore'
 
@@ -70,5 +75,9 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   timer: { titulo: 'Timer', icone: <TimerIcon />, descricao: 'Contagem da próxima tarefa, com uma barra que enche', categoria: 'tarefas', w: 5, h: 2, Componente: Timer },
   contato: { titulo: 'Contato', icone: <Contact />, descricao: 'Uma pessoa ou uma lista: foto, nome, apelido e telefone', categoria: 'conteudo', w: 3, h: 6, Componente: Contato },
   tarefas: { titulo: 'Todas as tarefas', icone: <ListChecks />, descricao: 'Lista completa com filtro de status', categoria: 'tarefas', w: 6, h: 6, Componente: ListaTarefas },
+  tabela: { titulo: 'Tabela', icone: <Table2 />, descricao: 'Linhas e colunas com texto, números, datas, status e caixas de seleção', categoria: 'conteudo', w: 7, h: 7, Componente: Tabela },
+  kanban: { titulo: 'Kanban', icone: <Columns3 />, descricao: 'Colunas com cartões que se arrastam: a fazer, em andamento, completo', categoria: 'conteudo', w: 8, h: 7, Componente: Kanban },
+  matriz: { titulo: 'Matriz', icone: <Grid2x2 />, descricao: 'Uma grade de linhas por colunas, como a matriz de urgente e importante', categoria: 'conteudo', w: 6, h: 7, Componente: Matriz },
+  diagrama: { titulo: 'Diagrama', icone: <Workflow />, descricao: 'Escreva o código (Mermaid) e veja o fluxograma, a sequência ou a linha do tempo', categoria: 'programacao', w: 7, h: 7, Componente: Diagrama },
   codigo: { titulo: 'Code', icone: <CodeXml />, descricao: 'Um espaço para código, no estilo do IntelliJ ou do VS Code, para colar, escrever e guardar', categoria: 'programacao', w: 7, h: 8, Componente: Codigo },
 }

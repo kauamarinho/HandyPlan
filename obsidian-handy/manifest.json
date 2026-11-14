@@ -1,0 +1,9 @@
+{
+  "id": "handy-tarefas",
+  "name": "Handy",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Veja as tarefas de hoje do Handy nas suas notas e crie tarefas escrevendo uma linha.",
+  "author": "HandyPlan",
+  "isDesktopOnly": false
+}

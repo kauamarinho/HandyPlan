@@ -34,8 +34,8 @@ const COMENTARIOS: Record<Linguagem, string> = {
   python: String.raw`#[^\n]*`,
   sql: String.raw`--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)`,
   shell: String.raw`#[^\n]*`,
-  json: String.raw`(?!)`,
-  texto: String.raw`(?!)`,
+  json: '(?!)',
+  texto: '(?!)',
 }
 
 const STRING = String.raw`"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\x60(?:\\.|[^\x60\\])*\x60?`

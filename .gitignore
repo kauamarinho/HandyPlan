@@ -39,3 +39,7 @@ build/
 /backend/src/main/resources/static/
 /frontend/dist/
 /frontend/node_modules/
+
+# Plugin do Obsidian: dependências e o arquivo gerado pelo build
+obsidian-handy/node_modules/
+obsidian-handy/main.js
