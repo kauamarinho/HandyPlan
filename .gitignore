@@ -43,3 +43,5 @@ build/
 # Plugin do Obsidian: dependências e o arquivo gerado pelo build
 obsidian-handy/node_modules/
 obsidian-handy/main.js
+
+obsidian-handy/
