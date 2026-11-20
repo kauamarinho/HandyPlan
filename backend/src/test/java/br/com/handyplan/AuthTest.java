@@ -71,10 +71,13 @@ class AuthTest extends TesteIntegracao {
         anonimo.perform(post("/api/auth/entrar").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + email + "\",\"senha\":\"errada-123\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.mensagem").value("E-mail ou senha incorretos"));
+                .andExpect(jsonPath("$.mensagem").value("Senha incorreta"))
+                .andExpect(jsonPath("$.campos.senha").value("Senha incorreta"));
         anonimo.perform(post("/api/auth/entrar").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"ninguem@exemplo.com\",\"senha\":\"qualquer-1\"}"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.mensagem").value("Não existe conta com esse e-mail"))
+                .andExpect(jsonPath("$.campos.email").value("Não existe conta com esse e-mail"));
     }
 
     @Test

@@ -44,7 +44,7 @@ public class AuthController {
 
     @PostMapping("/entrar")
     public UsuarioResponse entrar(@Valid @RequestBody EntrarRequest req, HttpServletRequest http, HttpServletResponse res) {
-        return logar(auth.entrar(req), http, res);
+        return logar(auth.entrar(req, http.getRemoteAddr()), http, res);
     }
 
     /** Sem corpo (ou com credenciais inválidas) cria um visitante novo; com e-mail e chave, retoma o do navegador. */

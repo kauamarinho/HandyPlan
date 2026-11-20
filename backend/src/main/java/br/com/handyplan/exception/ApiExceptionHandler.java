@@ -27,9 +27,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    @ExceptionHandler(MuitasTentativasException.class)
+    ResponseEntity<Object> aoExcederTentativas(MuitasTentativasException ex) {
+        return ResponseEntity.status(ex.getStatus()).contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getSegundosAteLiberar()))
+                .body(new ErroResponse(ex.getStatus().value(), ex.getMessage(), ex.getCampos()));
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Object> aoFalharNegocio(ApiException ex) {
-        return resposta(ex.getStatus(), ex.getMessage(), Map.of());
+        return resposta(ex.getStatus(), ex.getMessage(), ex.getCampos());
     }
 
     @ExceptionHandler(Exception.class)

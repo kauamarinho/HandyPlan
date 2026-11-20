@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { forwardRef, useState, type ComponentPropsWithoutRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -105,13 +106,7 @@ function Formulario({ modo, aoTerminar }: { modo: ModoLogin; aoTerminar: () => v
         <input className="input" type="email" autoComplete="email" autoFocus={!cadastro} placeholder="voce@exemplo.com" {...register('email')} />
       </Campo>
       <Campo rotulo="Senha" erro={errors.senha?.message} dica={cadastro ? 'Pelo menos 8 caracteres.' : undefined}>
-        <input
-          className="input"
-          type="password"
-          autoComplete={cadastro ? 'new-password' : 'current-password'}
-          placeholder="••••••••"
-          {...register('senha')}
-        />
+        <CampoSenha cadastro={cadastro} {...register('senha')} />
       </Campo>
       <Botao type="submit" className="group w-full" carregando={pendente}>
         {cadastro ? 'Criar conta' : 'Entrar'}
@@ -120,3 +115,32 @@ function Formulario({ modo, aoTerminar }: { modo: ModoLogin; aoTerminar: () => v
     </form>
   )
 }
+
+const CampoSenha = forwardRef<HTMLInputElement, { cadastro: boolean } & ComponentPropsWithoutRef<'input'>>(
+  function CampoSenha({ cadastro, ...props }, ref) {
+    const [visivel, setVisivel] = useState(false)
+    const Icone = visivel ? EyeOff : Eye
+    return (
+      <div className="relative">
+        <input
+          ref={ref}
+          className="input pr-11"
+          type={visivel ? 'text' : 'password'}
+          aria-label="Senha"
+          autoComplete={cadastro ? 'new-password' : 'current-password'}
+          placeholder="••••••••"
+          {...props}
+        />
+        <button
+          type="button"
+          aria-label={visivel ? 'Ocultar senha' : 'Mostrar senha'}
+          aria-pressed={visivel}
+          onClick={() => setVisivel((v) => !v)}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-brand-500/60"
+        >
+          <Icone aria-hidden className="size-4" />
+        </button>
+      </div>
+    )
+  },
+)

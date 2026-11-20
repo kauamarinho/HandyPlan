@@ -6,6 +6,7 @@ import br.com.handyplan.dto.EntrarRequest;
 import br.com.handyplan.exception.ConflitoException;
 import br.com.handyplan.exception.NaoAutenticadoException;
 import br.com.handyplan.repository.UsuarioRepository;
+import br.com.handyplan.security.EsperaPorConta;
 import br.com.handyplan.security.UsuarioAutenticado;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -34,12 +36,14 @@ public class AuthService {
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder senhas;
-    /** Hash de uma senha qualquer: compara mesmo quando o e-mail não existe, para o tempo de resposta não revelar contas. */
+    private final EsperaPorConta espera;
+    /** Hash de uma senha qualquer: compara mesmo quando o e-mail não existe, para o tempo de resposta ser o mesmo nos dois casos. */
     private final String hashFalso;
 
-    public AuthService(UsuarioRepository usuarios, PasswordEncoder senhas) {
+    public AuthService(UsuarioRepository usuarios, PasswordEncoder senhas, EsperaPorConta espera) {
         this.usuarios = usuarios;
         this.senhas = senhas;
+        this.espera = espera;
         this.hashFalso = senhas.encode(UUID.randomUUID().toString());
     }
 
@@ -84,14 +88,22 @@ public class AuthService {
     }
 
     @Transactional
-    public Usuario entrar(EntrarRequest req) {
-        Usuario u = usuarios.findByEmail(normalizar(req.email()))
+    public Usuario entrar(EntrarRequest req, String ip) {
+        String email = normalizar(req.email());
+        String conta = email + "|" + ip;
+        espera.reservarTentativa(conta);
+        Usuario u = usuarios.findByEmail(email)
                 .filter(x -> !x.isVisitante() && x.getSenhaHash() != null)
                 .orElse(null);
         boolean confere = senhas.matches(req.senha(), u != null ? u.getSenhaHash() : hashFalso);
-        if (u == null || !confere) {
-            throw new NaoAutenticadoException("E-mail ou senha incorretos");
+        if (u == null) {
+            throw new NaoAutenticadoException("Não existe conta com esse e-mail",
+                    Map.of("email", "Não existe conta com esse e-mail"));
         }
+        if (!confere) {
+            throw new NaoAutenticadoException("Senha incorreta", Map.of("senha", "Senha incorreta"));
+        }
+        espera.registrarAcerto(conta);
         u.setUltimoAcesso(OffsetDateTime.now());
         return u;
     }
