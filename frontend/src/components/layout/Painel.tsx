@@ -113,7 +113,7 @@ export function Painel() {
     if (!conexaoSel) return
     const tecla = (e: KeyboardEvent) => {
       const digitando = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !digitando) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !digitando && !document.querySelector('[role="dialog"]')) {
         useGuiasStore.getState().desconectar(guia.id, conexaoSel)
         setConexaoSel(null)
       }
@@ -472,11 +472,6 @@ export function Painel() {
           ocultarDe={arrastandoId}
           selecionada={conexaoSel}
           aoSelecionar={setConexaoSel}
-          aoApagar={(id) => {
-            useGuiasStore.getState().desconectar(guiaId, id)
-            setConexaoSel(null)
-          }}
-          rotuloApagar={t('apagarSeta')}
           emCurso={ligacao}
           zoom={zoom}
         />

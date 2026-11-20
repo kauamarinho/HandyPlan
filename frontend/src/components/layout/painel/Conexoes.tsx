@@ -1,4 +1,3 @@
-import { X } from 'lucide-react'
 import { curva, setaEntre, type Lado, type Ponto } from '../../../lib/conexoes'
 import type { Conexao, WidgetPos } from '../../../stores/guiasStore'
 
@@ -14,7 +13,7 @@ const COR = '#2563eb'
 
 /**
  * As setas do modo livre, desenhadas por cima do quadro (em pixels do quadro, antes do zoom: o zoom do painel escala
- * tudo junto). Clicar numa seta a seleciona e mostra o botão de apagar; Delete também apaga.
+ * tudo junto). Clicar numa seta a seleciona; Delete também apaga.
  */
 export function Conexoes({
   widgets,
@@ -24,8 +23,6 @@ export function Conexoes({
   ocultarDe,
   selecionada,
   aoSelecionar,
-  aoApagar,
-  rotuloApagar,
   emCurso,
   zoom,
 }: {
@@ -37,8 +34,6 @@ export function Conexoes({
   ocultarDe: string | null
   selecionada: string | null
   aoSelecionar: (id: string | null) => void
-  aoApagar: (id: string) => void
-  rotuloApagar: string
   emCurso: LigacaoEmCurso | null
   /** Zoom do painel: espessura e pontas são divididas por ele para a seta ter o mesmo tamanho em qualquer zoom */
   zoom: number
@@ -51,7 +46,6 @@ export function Conexoes({
     return [{ c, seta: setaEntre(de, para, larguraTela, alturaTela, c.ladoDe && c.ladoPara ? [c.ladoDe, c.ladoPara] : undefined) }]
   })
   const temporaria = emCurso ? curva(emCurso.inicio, emCurso.lado, emCurso.fim, null) : null
-  const apagavel = setas.find((s) => s.c.id === selecionada)
 
   return (
     <div aria-hidden={setas.length === 0 && !temporaria} className="pointer-events-none absolute inset-0 z-10">
@@ -80,18 +74,6 @@ export function Conexoes({
         ))}
         {temporaria && <path d={temporaria.d} fill="none" stroke={COR} strokeWidth={2.5 / zoom} strokeDasharray={`${6 / zoom} ${5 / zoom}`} strokeLinecap="round" markerEnd="url(#ponta-handy)" />}
       </svg>
-      {apagavel && (
-        <button
-          type="button"
-          aria-label={rotuloApagar}
-          title={rotuloApagar}
-          onClick={() => aoApagar(apagavel.c.id)}
-          className="pointer-events-auto absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--color-white)] text-red-600 shadow-md ring-1 ring-slate-200 hover:bg-red-50"
-          style={{ left: apagavel.seta.meio.x, top: apagavel.seta.meio.y, scale: 1 / zoom }}
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      )}
     </div>
   )
 }
