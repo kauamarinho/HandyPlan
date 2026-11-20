@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
 import type { Quadro } from '../lib/kanban'
-import type { Matriz } from '../lib/matriz'
+import { normalizarMatriz, type Matriz } from '../lib/matriz'
 
 interface EstadoKanban {
   /** widgetId -> quadro */
@@ -34,7 +34,21 @@ export const useMatrizStore = create<EstadoMatriz>()(
       matrizes: {},
       definir: (widgetId, matriz) => set((s) => ({ matrizes: { ...s.matrizes, [widgetId]: matriz } })),
     }),
-    { name: 'handyplan-matriz', version: 1, storage: armazenamentoDoUsuario, skipHydration: true },
+    {
+      name: 'handyplan-matriz',
+      version: 2,
+      storage: armazenamentoDoUsuario,
+      skipHydration: true,
+      migrate: (salvo) => {
+        const brutas = (salvo as { matrizes?: Record<string, unknown> } | null)?.matrizes ?? {}
+        const matrizes: Record<string, Matriz> = {}
+        for (const [id, bruta] of Object.entries(brutas)) {
+          const matriz = normalizarMatriz(bruta)
+          if (matriz) matrizes[id] = matriz
+        }
+        return { matrizes } as EstadoMatriz
+      },
+    },
   ),
 )
 

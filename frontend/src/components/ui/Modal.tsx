@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 interface ModalProps {
   aberto: boolean
@@ -29,7 +30,7 @@ export function Modal({ aberto, titulo, sobre, onFechar, largura = 'normal', chi
 
   if (!aberto) return null
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <button type="button" tabIndex={-1} aria-label="Fechar" className="absolute inset-0 cursor-default bg-black/50 backdrop-blur-[2px]" onClick={onFechar} />
       <div
@@ -49,7 +50,8 @@ export function Modal({ aberto, titulo, sobre, onFechar, largura = 'normal', chi
         </div>
         <div className="overflow-y-auto px-7 pb-7 pt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -4,18 +4,19 @@ import { Widget } from '../components/Widget'
 import {
   adicionarEixo,
   adicionarItem,
-  editarItem,
+  alternarConcluido,
   itensDa,
   matrizPadrao,
   MAX_EIXO,
   MIN_EIXO,
   moverItem,
   removerEixo,
-  removerItem,
   renomearEixo,
   type Matriz as Dados,
 } from '../lib/matriz'
 import { useMatrizStore } from '../stores/quadrosStore'
+import { CartaoItemMatriz } from './CartaoItemMatriz'
+import { DetalhesItemMatriz } from './DetalhesItemMatriz'
 
 interface Props {
   className?: string
@@ -34,6 +35,14 @@ export function Matriz({ className = '', widgetId = 'matriz' }: Props) {
   const gravar = (novo: Dados) => useMatrizStore.getState().definir(widgetId, novo)
   // Célula sobre a qual um item está sendo arrastado ("linha|coluna")
   const [sobre, setSobre] = useState<string | null>(null)
+  const [abertoId, setAbertoId] = useState<string | null>(null)
+  const aberto = m.itens.find((i) => i.id === abertoId)
+
+  const fechar = () => {
+    const id = abertoId
+    setAbertoId(null)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-item-matriz="${id}"]`)?.focus())
+  }
 
   return (
     <Widget
@@ -78,14 +87,24 @@ export function Matriz({ className = '', widgetId = 'matriz' }: Props) {
           </div>
         ))}
         {m.linhas.map((l) => (
-          <Linha key={l.id} l={l} m={m} gravar={gravar} sobre={sobre} setSobre={setSobre} />
+          <Linha key={l.id} l={l} m={m} gravar={gravar} sobre={sobre} setSobre={setSobre} aoAbrir={setAbertoId} />
         ))}
       </div>
+      {aberto && <DetalhesItemMatriz item={aberto} m={m} gravar={gravar} onFechar={fechar} />}
     </Widget>
   )
 }
 
-function Linha({ l, m, gravar, sobre, setSobre }: { l: Dados['linhas'][number]; m: Dados; gravar: (m: Dados) => void; sobre: string | null; setSobre: (v: string | null) => void }) {
+interface PropsLinha {
+  l: Dados['linhas'][number]
+  m: Dados
+  gravar: (m: Dados) => void
+  sobre: string | null
+  setSobre: (v: string | null) => void
+  aoAbrir: (id: string) => void
+}
+
+function Linha({ l, m, gravar, sobre, setSobre, aoAbrir }: PropsLinha) {
   return (
     <>
       <div className="group/e flex items-center gap-0.5">
@@ -122,29 +141,16 @@ function Linha({ l, m, gravar, sobre, setSobre }: { l: Dados['linhas'][number]; 
           >
             <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {itensDa(m, l.id, c.id).map((i) => (
-                <li key={i.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', i.id)} className="group flex cursor-grab items-center gap-1 rounded-lg border border-slate-200 bg-[var(--color-white)] px-2 py-1 shadow-sm active:cursor-grabbing">
-                  <input
-                    aria-label="Texto do item"
-                    value={i.texto}
-                    placeholder="Digite algo"
-                    maxLength={200}
-                    onChange={(e) => gravar(editarItem(m, i.id, e.target.value))}
-                    className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Remover o item"
-                    onClick={() => gravar(removerItem(m, i.id))}
-                    className="flex size-4 shrink-0 items-center justify-center rounded text-slate-400 opacity-0 hover:text-red-600 focus-visible:opacity-100 group-hover:opacity-100"
-                  >
-                    <X aria-hidden className="size-3" />
-                  </button>
-                </li>
+                <CartaoItemMatriz key={i.id} item={i} onAbrir={() => aoAbrir(i.id)} onAlternarConcluido={() => gravar(alternarConcluido(m, i.id))} />
               ))}
             </ul>
             <button
               type="button"
-              onClick={() => gravar(adicionarItem(m, l.id, c.id))}
+              onClick={() => {
+                const novo = adicionarItem(m, l.id, c.id)
+                gravar(novo)
+                if (novo.itens.length > m.itens.length) aoAbrir(novo.itens[novo.itens.length - 1].id)
+              }}
               aria-label={`Adicionar item em ${l.nome}, ${c.nome}`}
               className="mt-1 flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] text-slate-500 hover:bg-slate-900/5 hover:text-slate-900"
             >
