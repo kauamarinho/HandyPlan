@@ -28,13 +28,13 @@ export default function App() {
   const { paleta, tom, botaoPaleta, botaoEstilo } = aparencia
   const superficie = tema === 'escuro' ? aparencia.superficieEscura : aparencia.superficieClara
   useEffect(() => aplicarAparencia({ paleta, tom, superficie, botaoPaleta, botaoEstilo }), [paleta, tom, superficie, botaoPaleta, botaoEstilo])
-  // A barra lateral tem a cor do fundo do Handy; sendo escura, as letras dela ficam brancas
-  const fundoHandy = corDoFundo(aparencia.handy, paleta, tom)
+  // A barra lateral tem a cor de destaque (o fundo do Handy não interfere); sendo escura, as letras dela ficam brancas
+  const corLateral = corDoFundo({ ...aparencia.handy, fundo: 'tema' }, paleta, tom)
   useEffect(() => {
     const raiz = document.documentElement
-    raiz.style.setProperty('--shell-lateral', fundoHandy)
-    raiz.dataset.lateral = ehCorEscura(fundoHandy) ? 'escura' : 'clara'
-  }, [fundoHandy])
+    raiz.style.setProperty('--shell-lateral', corLateral)
+    raiz.dataset.lateral = ehCorEscura(corLateral) ? 'escura' : 'clara'
+  }, [corLateral])
   return (
     <QueryClientProvider client={queryClient}>
       <Portao />
