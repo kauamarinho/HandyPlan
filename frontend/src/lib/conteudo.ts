@@ -21,6 +21,21 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.1',
+    data: '2026-11-20',
+    titulo: { pt: 'Seu planejamento na conta e Matriz estilo Trello', en: 'Your planning in your account and a Trello-style Matrix' },
+    resumo: {
+      pt: 'Seu planejamento fica salvo na conta e aparece igual em qualquer aparelho. A Matriz ganhou etiquetas, prazo, checklist e detalhes do item.',
+      en: 'Your planning is saved in your account and looks the same on any device. The Matrix gained labels, due dates, checklists and item details.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Seu planejamento fica salvo na conta e sincronizado entre aparelhos; sem internet, o Handy guarda no navegador e envia quando a conexão voltar', en: 'Your planning is saved in your account and synced across devices; offline, Handy keeps it in the browser and sends it when the connection is back' } },
+      { tipo: 'novo', texto: { pt: 'Matriz com etiquetas, prazo, checklist, concluído e detalhes do item, no estilo Trello', en: 'Matrix with labels, due date, checklist, done state and item details, Trello-style' } },
+      { tipo: 'melhoria', texto: { pt: 'Mostrar senha no login e aviso exato quando o e-mail ou a senha estão incorretos', en: 'Show password on sign-in and an exact warning when the e-mail or password is incorrect' } },
+      { tipo: 'melhoria', texto: { pt: 'Para apagar uma seta, basta selecioná-la e apertar Delete (o X saiu)', en: 'To delete an arrow, just select it and press Delete (the X is gone)' } },
+    ],
+  },
+  {
     versao: '2.0',
     data: '2026-11-13',
     titulo: { pt: 'Painel pelo teclado e cópia dos seus dados', en: 'Keyboard control and a copy of your data' },
