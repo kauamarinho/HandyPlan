@@ -1,7 +1,9 @@
 /**
- * Cópia dos dados do usuário. Guias, anotações, finanças e arquivos ficam só no navegador (localStorage, uma chave
+ * Cópia dos dados do usuário. Guias, anotações, finanças e arquivos ficam no navegador (localStorage, uma chave
  * "handyplan-xxx:u12" por usuário); a cópia é um arquivo JSON para guardar, levar a outro aparelho ou restaurar.
  */
+import { marcarParaEnviar } from './armazenamentoUsuario'
+
 const PREFIXO = 'handyplan-'
 const MAX_BYTES = 25 * 1024 * 1024
 
@@ -95,6 +97,12 @@ export function restaurarCopia(id: number, copia: Copia, storage: Storage = loca
     }
     throw new Error('A cópia não coube no armazenamento do navegador. Seus dados continuam como estavam.')
   }
+  const restaurados = Object.keys(copia.dados)
+  marcarParaEnviar(
+    id,
+    restaurados,
+    [...STORES_DA_COPIA].filter((nome) => !restaurados.includes(nome)),
+  )
   return novos.length
 }
 

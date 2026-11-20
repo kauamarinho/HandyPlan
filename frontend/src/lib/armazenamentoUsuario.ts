@@ -1,4 +1,5 @@
 import { toast } from 'sonner'
+import { apagarDado, buscarDados, classificarFalha, enviarDado, esperaSugerida, LIMITE_DO_VALOR } from '../api/dados'
 import { createJSONStorage, type StateStorage } from 'zustand/middleware'
 
 /**
@@ -7,6 +8,7 @@ import { createJSONStorage, type StateStorage } from 'zustand/middleware'
  * Os stores nascem com skipHydration e só carregam depois do login, em usarDadosDoUsuario().
  */
 let usuario: number | null = null
+let geracao = 0
 
 const chave = (nome: string) => `${nome}:u${usuario}`
 
@@ -20,30 +22,256 @@ function avisarQueNaoSalvou() {
   })
 }
 
+function lerLocal(nome: string): string | null {
+  try {
+    return localStorage.getItem(chave(nome))
+  } catch {
+    return null
+  }
+}
+
+function gravarLocal(nome: string, valor: string) {
+  try {
+    localStorage.setItem(chave(nome), valor)
+  } catch {
+    avisarQueNaoSalvou()
+  }
+}
+
+type Marca = 'enviar' | 'apagar' | 'local'
+
+const ATRASO_DO_ENVIO = 800
+const ESPERA_MAXIMA = 30000
+
+let servidor: Record<string, string> | null = null
+let marcas: Record<string, Marca> = {}
+const valores = new Map<string, string>()
+const temporizadores = new Map<string, ReturnType<typeof setTimeout>>()
+const tentativas = new Map<string, number>()
+let temporizadorDaCarga: ReturnType<typeof setTimeout> | undefined
+let tentativasDaCarga = 0
+
+const chaveDasMarcas = (id: number | null = usuario) => `pendentes-handyplan:u${id}`
+
+function lerMarcas(id: number | null = usuario): Record<string, Marca> {
+  try {
+    const bruto = JSON.parse(localStorage.getItem(chaveDasMarcas(id)) ?? '{}') as Record<string, Marca>
+    return Object.fromEntries(Object.entries(bruto).filter(([, m]) => m === 'enviar' || m === 'apagar' || m === 'local'))
+  } catch {
+    return {}
+  }
+}
+
+function gravarMarcas(id: number | null, doUsuario: Record<string, Marca>) {
+  try {
+    if (Object.keys(doUsuario).length === 0) localStorage.removeItem(chaveDasMarcas(id))
+    else localStorage.setItem(chaveDasMarcas(id), JSON.stringify(doUsuario))
+  } catch {
+    avisarQueNaoSalvou()
+  }
+}
+
+const salvarMarcas = () => gravarMarcas(usuario, marcas)
+
+function marcar(nome: string, marca: Marca | null) {
+  if (marca === null) delete marcas[nome]
+  else marcas[nome] = marca
+  salvarMarcas()
+}
+
+function cancelarTemporizador(nome: string) {
+  const t = temporizadores.get(nome)
+  if (t !== undefined) clearTimeout(t)
+  temporizadores.delete(nome)
+}
+
+let suspenso = false
+
+function agendar(nome: string, atraso = ATRASO_DO_ENVIO) {
+  cancelarTemporizador(nome)
+  if (suspenso || servidor === null) return
+  temporizadores.set(nome, setTimeout(() => void enviar(nome), atraso))
+}
+
+export function suspenderEnvios() {
+  suspenso = true
+  for (const t of temporizadores.values()) clearTimeout(t)
+  temporizadores.clear()
+  tentativas.clear()
+}
+
+export function retomarEnvios() {
+  suspenso = false
+  enviarPendentesAgora()
+}
+
+function marcasSalvas(id: number): Record<string, Marca> {
+  return id === usuario ? marcas : lerMarcas(id)
+}
+
+export function marcarParaEnviar(id: number, enviar: readonly string[], apagar: readonly string[] = []) {
+  const doUsuario = marcasSalvas(id)
+  for (const nome of enviar) doUsuario[nome] = 'enviar'
+  for (const nome of apagar) doUsuario[nome] = 'apagar'
+  if (id !== usuario) {
+    gravarMarcas(id, doUsuario)
+    return
+  }
+  for (const nome of [...enviar, ...apagar]) {
+    valores.delete(nome)
+    agendar(nome)
+  }
+  salvarMarcas()
+}
+
+async function enviar(nome: string) {
+  cancelarTemporizador(nome)
+  const marca = marcas[nome]
+  if (suspenso || usuario === null || servidor === null || (marca !== 'enviar' && marca !== 'apagar')) return
+  const minha = geracao
+  const valor = marca === 'enviar' ? (valores.get(nome) ?? lerLocal(nome)) : null
+  if (marca === 'enviar' && valor === null) {
+    marcar(nome, null)
+    return
+  }
+  try {
+    if (valor === null) await apagarDado(nome)
+    else await enviarDado(nome, valor)
+  } catch (erro) {
+    if (minha !== geracao) return
+    const falha = classificarFalha(erro)
+    if (falha === 'definitiva') {
+      console.error(`Não consegui salvar "${nome}" no servidor`, erro)
+      marcar(nome, 'local')
+    } else if (falha === 'temporaria') {
+      const n = tentativas.get(nome) ?? 0
+      tentativas.set(nome, n + 1)
+      agendar(nome, Math.max(esperaSugerida(erro), Math.min(ESPERA_MAXIMA, 2000 * 2 ** n)))
+    }
+    return
+  }
+  if (minha !== geracao || marcas[nome] !== marca) return
+  tentativas.delete(nome)
+  if (valor === null) {
+    if (servidor) delete servidor[nome]
+    marcar(nome, null)
+    return
+  }
+  if (valores.get(nome) !== undefined && valores.get(nome) !== valor) return
+  if (servidor) servidor[nome] = valor
+  valores.delete(nome)
+  marcar(nome, null)
+}
+
+function agendarCarga() {
+  if (temporizadorDaCarga !== undefined) return
+  const espera = Math.min(ESPERA_MAXIMA, 2000 * 2 ** tentativasDaCarga)
+  tentativasDaCarga++
+  temporizadorDaCarga = setTimeout(() => {
+    temporizadorDaCarga = undefined
+    void recarregarServidor()
+  }, espera)
+}
+
+function cancelarCarga() {
+  clearTimeout(temporizadorDaCarga)
+  temporizadorDaCarga = undefined
+  tentativasDaCarga = 0
+}
+
+async function recarregarServidor() {
+  if (usuario === null || servidor !== null) return
+  const minha = geracao
+  let remoto: Record<string, string>
+  try {
+    remoto = await buscarDados()
+  } catch {
+    if (minha === geracao && servidor === null) agendarCarga()
+    return
+  }
+  if (minha !== geracao || servidor !== null) return
+  servidor = remoto
+  cancelarCarga()
+  for (const nome of Object.keys(marcas)) if (marcas[nome] !== 'local') agendar(nome)
+  for (const s of stores) {
+    const nome = s.persist.getOptions().name
+    if (!nome) continue
+    const adotou = adotarAntigos && adotarDadosAntigos(nome)
+    if (adotou || (marcas[nome] === undefined && remoto[nome] !== undefined && remoto[nome] !== lerLocal(nome))) {
+      await s.persist.rehydrate()
+    }
+  }
+}
+
+function enviarPendentesAgora() {
+  if (usuario === null) return
+  for (const nome of Object.keys(marcas)) if (marcas[nome] !== 'local') void enviar(nome)
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    void recarregarServidor()
+    enviarPendentesAgora()
+  })
+  window.addEventListener('pagehide', enviarPendentesAgora)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') enviarPendentesAgora()
+  })
+}
+
+function limparEnvios() {
+  for (const t of temporizadores.values()) clearTimeout(t)
+  temporizadores.clear()
+  tentativas.clear()
+  cancelarCarga()
+  valores.clear()
+  marcas = {}
+  servidor = null
+}
+
+function enviarOuGuardarLocal(nome: string, valor: string) {
+  if (valor.length > LIMITE_DO_VALOR) {
+    valores.delete(nome)
+    cancelarTemporizador(nome)
+    marcar(nome, 'local')
+    return
+  }
+  valores.set(nome, valor)
+  if (marcas[nome] !== 'enviar') marcar(nome, 'enviar')
+  agendar(nome)
+}
+
 const local: StateStorage = {
   getItem: (nome) => {
     if (usuario === null) return null
-    try {
-      return localStorage.getItem(chave(nome))
-    } catch {
-      return null
+    const marca = marcas[nome]
+    if (marca === 'apagar') return null
+    const guardado = lerLocal(nome)
+    if (marca === 'enviar' || marca === 'local') return guardado
+    const doServidor = servidor?.[nome]
+    if (doServidor !== undefined) {
+      if (doServidor !== guardado) gravarLocal(nome, doServidor)
+      return doServidor
     }
+    if (guardado !== null && servidor !== null) enviarOuGuardarLocal(nome, guardado)
+    return guardado
   },
   setItem: (nome, valor) => {
     if (usuario === null) return
-    try {
-      localStorage.setItem(chave(nome), valor)
-    } catch {
-      // armazenamento cheio ou bloqueado: o app segue só em memória, e a pessoa precisa saber que não está salvando
-      avisarQueNaoSalvou()
-    }
+    gravarLocal(nome, valor)
+    if (marcas[nome] === undefined && servidor?.[nome] === valor) return
+    enviarOuGuardarLocal(nome, valor)
   },
   removeItem: (nome) => {
+    if (usuario === null) return
     try {
       localStorage.removeItem(chave(nome))
     } catch {
       // idem
     }
+    valores.delete(nome)
+    marcar(nome, 'apagar')
+    agendar(nome)
   },
 }
 
@@ -76,16 +304,21 @@ export function registrarStoreDoUsuario(store: StorePersistente) {
  * Antes do login os dados ficavam numa chave sem usuário ("handyplan-notas").
  * A primeira conta com senha que entrar neste navegador herda esses dados; visitantes não.
  */
-function adotarDadosAntigos(nome: string) {
+function adotarDadosAntigos(nome: string): boolean {
+  if (servidor === null) return false
   try {
     const antigo = localStorage.getItem(nome)
-    if (antigo !== null && localStorage.getItem(chave(nome)) === null) {
+    if (antigo !== null && localStorage.getItem(chave(nome)) === null && servidor[nome] === undefined) {
       localStorage.setItem(chave(nome), antigo)
       localStorage.removeItem(nome)
+      marcar(nome, 'enviar')
+      agendar(nome)
+      return true
     }
   } catch {
     // sem localStorage não há o que migrar
   }
+  return false
 }
 
 /** Há usuário com dados carregados (nada é lido nem gravado sem ele). */
@@ -114,11 +347,25 @@ export function removerConteudoDosWidgets(ids: ReadonlySet<string>) {
 export async function usarDadosDoUsuario(id: number | null, opcoes: { adotarAntigos?: boolean } = {}) {
   // Zera a memória sem usuário ativo: o persist grava a cada setState, e gravar o estado vazio
   // já na chave do próximo usuário apagaria os dados dele antes de lê-los.
+  const minha = ++geracao
+  suspenso = false
   usuario = null
   adotarAntigos = false
+  limparEnvios()
   for (const s of stores) s.setState(s.getInitialState() as never, true)
   if (id === null) return
+  let remoto: Record<string, string> | null = null
+  try {
+    remoto = await buscarDados()
+  } catch {
+    remoto = null
+  }
+  if (minha !== geracao) return
   usuario = id
+  servidor = remoto
+  marcas = lerMarcas()
+  for (const nome of Object.keys(marcas)) if (marcas[nome] !== 'local') agendar(nome)
+  if (remoto === null) agendarCarga()
   adotarAntigos = opcoes.adotarAntigos === true
   for (const s of stores) {
     const nome = s.persist.getOptions().name

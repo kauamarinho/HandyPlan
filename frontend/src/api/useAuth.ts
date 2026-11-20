@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
+import { retomarEnvios, suspenderEnvios } from '../lib/armazenamentoUsuario'
 import { api } from './client'
 import type { Usuario } from '../types'
 
@@ -40,9 +41,11 @@ export function useEntrar() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (dados: { email: string; senha: string }) => {
+      suspenderEnvios()
       await garantirCsrf()
       return (await api.post<Usuario>('/api/auth/entrar', dados)).data
     },
+    onError: retomarEnvios,
     onSuccess: (u) => definirSessao(qc, u),
   })
 }
@@ -51,9 +54,11 @@ export function useCadastrar() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (dados: { nome: string; email: string; senha: string }) => {
+      suspenderEnvios()
       await garantirCsrf()
       return (await api.post<Usuario>('/api/auth/cadastro', dados)).data
     },
+    onError: retomarEnvios,
     onSuccess: (u) => {
       // O visitante deste navegador virou a conta: a chave antiga não vale mais
       try {
@@ -103,6 +108,7 @@ export function useSair() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async () => {
+      suspenderEnvios()
       await api.post('/api/auth/sair')
     },
     // Mesmo se a sessão já tiver expirado no servidor, sai da tela.

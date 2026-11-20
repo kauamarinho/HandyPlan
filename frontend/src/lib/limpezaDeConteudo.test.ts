@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDiagramasStore } from '../stores/diagramasStore'
 import { useGuiasStore } from '../stores/guiasStore'
 import { useTabelasStore } from '../stores/tabelasStore'
@@ -7,6 +7,7 @@ import { usarDadosDoUsuario, removerConteudoDosWidgets } from './armazenamentoUs
 import { iniciarLimpezaDeConteudo } from './limpezaDeConteudo'
 import { quadroPadrao } from './kanban'
 import { tabelaPadrao } from './tabela'
+vi.mock('../api/dados', async (importarOriginal) => ({  ...(await importarOriginal<typeof import('../api/dados')>()),  buscarDados: vi.fn().mockResolvedValue({}),  enviarDado: vi.fn().mockResolvedValue(undefined),  apagarDado: vi.fn().mockResolvedValue(undefined),}))
 
 describe('conteúdo dos widgets removidos', () => {
   let parar = () => {}

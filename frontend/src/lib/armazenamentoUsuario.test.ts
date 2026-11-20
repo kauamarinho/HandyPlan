@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useEventosStore } from '../stores/eventosStore'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { armazenamentoDoUsuario, registrarStoreDoUsuario, usarDadosDoUsuario } from './armazenamentoUsuario'
+vi.mock('../api/dados', async (importarOriginal) => ({  ...(await importarOriginal<typeof import('../api/dados')>()),  buscarDados: vi.fn().mockResolvedValue({}),  enviarDado: vi.fn().mockResolvedValue(undefined),  apagarDado: vi.fn().mockResolvedValue(undefined),}))
 
 const evento = { titulo: 'Prova', inicio: '2026-11-05T12:00:00.000Z', fim: '2026-11-05T13:00:00.000Z', cor: '#2563eb' }
 
