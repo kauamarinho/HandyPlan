@@ -21,6 +21,22 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.3',
+    data: '2026-11-22',
+    titulo: { pt: 'Abertura nova e modo livre em seção própria', en: 'New opening and free mode in its own section' },
+    resumo: {
+      pt: 'A abertura do Handy foi refeita, com a logo do AceleraDev. Ligar o modo livre leva a guia para a seção Modo livre, e vários detalhes de widgets e prévias ficaram melhores.',
+      en: 'Handy’s opening was rebuilt, with the AceleraDev logo. Turning on free mode moves the tab to the Free mode section, and several widget and preview details got better.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Abertura nova: o Handy entra, o nome sai de trás dele e a logo do AceleraDev aparece', en: 'New opening: Handy walks in, the name slides out from behind him and the AceleraDev logo appears' } },
+      { tipo: 'novo', texto: { pt: 'Ligar o modo livre leva a guia para a seção Modo livre da barra lateral; desligar a devolve para Guias', en: 'Turning on free mode moves the tab to the Free mode section of the sidebar; turning it off sends it back to Tabs' } },
+      { tipo: 'melhoria', texto: { pt: 'O Resumo financeiro preenche o widget, sem espaço vazio embaixo, e fica legível no celular', en: 'The Financial summary fills the widget, with no empty space below, and reads well on mobile' } },
+      { tipo: 'melhoria', texto: { pt: 'As prévias da Matriz e da Tabela aparecem inteiras, sem texto cortado', en: 'The Matrix and Table previews show everything, with no cut-off text' } },
+      { tipo: 'melhoria', texto: { pt: 'Em Adicionar widget, só um grupo fica aberto por vez', en: 'In Add widget, only one group stays open at a time' } },
+    ],
+  },
+  {
     versao: '2.2',
     data: '2026-11-22',
     titulo: { pt: 'Uma mãozinha do AceleraDev', en: 'A helping hand from AceleraDev' },
