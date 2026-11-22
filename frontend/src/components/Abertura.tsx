@@ -1,21 +1,38 @@
-import { useEffect, useRef, useState } from 'react'
-import video from '../assets/intro-handy-aceleradev.mp4'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import logo from '../assets/abertura-aceleradev.png'
 import { CHAVE_ABERTURA as CHAVE } from '../lib/abertura'
+import { HandyFlat } from './HandyFlat'
 
 const reduzido = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Duração do vídeo (5,9 s) mais uma folga: se ele travar ou não tocar, a abertura não prende a pessoa.
-const LIMITE = 7500
-// Esmaecer da abertura para o app, em ms.
-const DURACAO_SAIDA = 400
+/** Quando cada parte começa, em ms desde o início (a abertura inteira dura FIM + a saída). */
+export const TEMPO = {
+  /** O Handy chega ao centro e o nome sai de trás dele */
+  nome: 1400,
+  /** O nome recolhe e o Handy volta ao centro */
+  recolhe: 2700,
+  /** O Handy sai de cena e a logo do AceleraDev entra */
+  logo: 3500,
+  /** Começa o esmaecer para o app */
+  fim: 5300,
+  /** Duração do esmaecer */
+  saida: 400,
+}
+
+type Fase = 'entra' | 'nome' | 'recolhe' | 'logo'
 
 /**
- * Abertura do app: o vídeo de apresentação do Handy com o AceleraDev, em tela cheia e sem som.
- * Ao terminar, a abertura esmaece e revela o app. Toca uma vez por sessão do navegador;
- * clicar ou apertar uma tecla pula. Com movimento reduzido ou se o vídeo não tocar, ela é pulada.
+ * Abertura do app, toda em código (nítida em qualquer tela): num fundo azul, o Handy entra saltitando, o nome sai
+ * de trás dele e recolhe, o Handy se despede e a logo do AceleraDev aparece. Depois a abertura esmaece e revela o app.
+ * Toca uma vez por sessão do navegador; clicar ou apertar uma tecla pula; com movimento reduzido é pulada.
  */
 export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
+  const [fase, setFase] = useState<Fase>('entra')
   const [saindo, setSaindo] = useState(false)
+  // Largura do nome, medida antes da primeira pintura: sem o nome, o Handy fica deslocado meia largura, no centro da tela
+  const nome = useRef<HTMLDivElement>(null)
+  const [larguraNome, setLarguraNome] = useState(0)
+  useLayoutEffect(() => setLarguraNome(nome.current?.offsetWidth ?? 0), [])
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const fim = useRef(aoTerminar)
   fim.current = aoTerminar
@@ -25,7 +42,7 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     // O fundo de cor da abertura sai do <body> já no começo do esmaecer: senão ele aparece entre os painéis
     document.documentElement.classList.remove('abrindo')
     setSaindo(true)
-    timers.current = [setTimeout(() => fim.current(), DURACAO_SAIDA)]
+    timers.current = [setTimeout(() => fim.current(), TEMPO.saida)]
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda uma vez, ao montar
@@ -35,7 +52,9 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     } catch {
       // sem sessionStorage a abertura só toca de novo no próximo carregamento
     }
-    timers.current = [setTimeout(encerrar, reduzido() ? 0 : LIMITE)]
+    timers.current = reduzido()
+      ? [setTimeout(encerrar, 0)]
+      : [setTimeout(() => setFase('nome'), TEMPO.nome), setTimeout(() => setFase('recolhe'), TEMPO.recolhe), setTimeout(() => setFase('logo'), TEMPO.logo), setTimeout(encerrar, TEMPO.fim)]
     const aoTeclar = () => encerrar()
     window.addEventListener('keydown', aoTeclar)
     return () => {
@@ -44,26 +63,49 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     }
   }, [])
 
+  const chegou = fase !== 'entra'
+  const nomeAberto = fase === 'nome'
+  const handySaiu = fase === 'logo'
+
   return (
     <div
       role="presentation"
       onClick={encerrar}
-      // #2361ea é o azul do próprio vídeo: sobra de tela (ou o carregamento) não aparece como faixa de outra cor
-      className={`abertura fixed inset-0 z-[100] overflow-hidden bg-[#2361ea] transition-opacity ease-out ${saindo ? 'opacity-0' : ''}`}
-      style={{ transitionDuration: `${DURACAO_SAIDA}ms` }}
+      // #2361ea: o azul da identidade da abertura, igual ao de antes de o JS montar (index.css)
+      className={`abertura fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#2361ea] transition-opacity ease-out ${saindo ? 'opacity-0' : ''}`}
+      style={{ transitionDuration: `${TEMPO.saida}ms` }}
     >
-      {/* aria-hidden: é decorativo e sem áudio; o app abaixo continua sendo o conteúdo da página */}
-      <video
-        aria-hidden
-        className="size-full object-cover"
-        src={video}
-        autoPlay
-        muted
-        playsInline
-        preload="auto"
-        disablePictureInPicture
-        onEnded={encerrar}
-        onError={encerrar}
+      {/*
+        O layout já nasce no lugar final (Handy à esquerda, nome à direita) e só transform/opacity animam, sem
+        recalcular layout a cada quadro. Fora da fase do nome, o Handy fica deslocado meio nome para a direita (centro).
+        Por cima do nome: o nome sai de trás dele.
+      */}
+      <div className={`flex items-center justify-center transition-[opacity,scale] duration-300 ease-out ${handySaiu ? 'scale-90 opacity-0' : ''}`}>
+        <div
+          // A transição só liga ao chegar: senão a medida do nome, logo ao montar, já faria o Handy deslizar
+          className={`relative z-10 shrink-0 will-change-transform ${chegou ? 'transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none' : ''}`}
+          style={{ transform: nomeAberto ? 'none' : `translateX(${larguraNome / 2}px)` }}
+        >
+          <div className={chegou ? '' : 'abertura-caminho'}>
+            <HandyFlat estado={chegou ? 'entrada' : 'andando'} className="h-[min(36vmin,220px)]" />
+          </div>
+        </div>
+        <div ref={nome} className="overflow-hidden font-serif text-5xl leading-none sm:text-7xl">
+          <p
+            className={`whitespace-nowrap pl-[0.3em] pr-[0.1em] text-[#ffffff] transition-[translate,opacity] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none ${
+              nomeAberto ? '' : '-translate-x-full opacity-0'
+            }`}
+          >
+            Handy
+          </p>
+        </div>
+      </div>
+
+      <img
+        src={logo}
+        alt="AceleraDev"
+        draggable={false}
+        className={`pointer-events-none absolute w-[min(52vmin,300px)] select-none transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${handySaiu ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
       />
     </div>
   )

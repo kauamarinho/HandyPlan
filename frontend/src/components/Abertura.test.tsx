@@ -1,10 +1,12 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Abertura } from './Abertura'
+import { Abertura, TEMPO } from './Abertura'
 
-const video = (c: HTMLElement) => c.querySelector('video') as HTMLVideoElement
+const logo = (c: HTMLElement) => c.querySelector('img[alt="AceleraDev"]') as HTMLImageElement
+const nome = (c: HTMLElement) => c.querySelector('p') as HTMLParagraphElement
+const avancar = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
 
-describe('Abertura (vídeo)', () => {
+describe('Abertura (em código)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     window.matchMedia = vi.fn().mockReturnValue({ matches: false }) as unknown as typeof window.matchMedia
@@ -12,33 +14,45 @@ describe('Abertura (vídeo)', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('toca o vídeo sem som, em tela cheia, e só entrega o app depois do esmaecer', () => {
+  it('segue a sequência: Handy entra, o nome sai e recolhe, a logo aparece e a abertura esmaece para o app', () => {
     const fim = vi.fn()
     const { container } = render(<Abertura aoTerminar={fim} />)
-    const v = video(container)
-    expect(v.muted).toBe(true)
-    expect(v.autoplay).toBe(true)
-    fireEvent.ended(v)
-    act(() => vi.advanceTimersByTime(200))
+    // chegando: o nome ainda está escondido e a logo não apareceu
+    expect(nome(container).className).toContain('-translate-x-full')
+    expect(logo(container).className).toContain('opacity-0')
+
+    avancar(TEMPO.nome + 10)
+    expect(nome(container).className).not.toContain('-translate-x-full')
+
+    avancar(TEMPO.recolhe - TEMPO.nome)
+    expect(nome(container).className).toContain('-translate-x-full')
+    expect(logo(container).className).toContain('opacity-0')
+
+    avancar(TEMPO.logo - TEMPO.recolhe)
+    expect(logo(container).className).toContain('opacity-100')
+
+    avancar(TEMPO.fim - TEMPO.logo)
     expect(fim).not.toHaveBeenCalled()
-    act(() => vi.advanceTimersByTime(250))
+    avancar(TEMPO.saida)
     expect(fim).toHaveBeenCalledTimes(1)
     expect(sessionStorage.getItem('handyplan-abertura')).toBe('1')
   })
 
-  it('clicar ou apertar uma tecla pula a abertura', () => {
+  it('clicar pula a abertura, mas ainda esmaece antes de entregar o app', () => {
     const fim = vi.fn()
     const { container } = render(<Abertura aoTerminar={fim} />)
     fireEvent.click(container.firstElementChild as Element)
-    act(() => vi.advanceTimersByTime(450))
+    avancar(TEMPO.saida - 50)
+    expect(fim).not.toHaveBeenCalled()
+    avancar(100)
     expect(fim).toHaveBeenCalledTimes(1)
   })
 
-  it('se o vídeo falhar, não prende a pessoa na abertura', () => {
+  it('apertar uma tecla pula a abertura', () => {
     const fim = vi.fn()
-    const { container } = render(<Abertura aoTerminar={fim} />)
-    fireEvent.error(video(container))
-    act(() => vi.advanceTimersByTime(450))
+    render(<Abertura aoTerminar={fim} />)
+    fireEvent.keyDown(window, { key: 'Enter' })
+    avancar(TEMPO.saida + 10)
     expect(fim).toHaveBeenCalledTimes(1)
   })
 
@@ -46,7 +60,7 @@ describe('Abertura (vídeo)', () => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia
     const fim = vi.fn()
     render(<Abertura aoTerminar={fim} />)
-    act(() => vi.advanceTimersByTime(450))
+    avancar(TEMPO.saida + 10)
     expect(fim).toHaveBeenCalledTimes(1)
   })
 })
