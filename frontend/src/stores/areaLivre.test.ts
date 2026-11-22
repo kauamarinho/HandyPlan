@@ -76,6 +76,19 @@ describe('áreas livres (o conjunto "Modo livre")', () => {
     expect(useGuiasStore.getState().guias.find((g) => g.id === notas.id)!.widgets[0]).toMatchObject({ w: 1, h: 1 })
   })
 
+  it('restaurar o padrão mantém a guia no modo livre (o zoom volta a 100% na tela)', () => {
+    const notas = useGuiasStore.getState().guias.find((g) => g.nome === 'Notas')!
+    useGuiasStore.getState().definirModoLivre(notas.id, true)
+    useGuiasStore.getState().restaurarGuia(notas.id)
+    const depois = useGuiasStore.getState().guias.find((g) => g.id === notas.id)!
+    expect(depois.livre).toBe(true)
+    expect(depois.convertida).toBe(true)
+    useGuiasStore.getState().criarAreaLivre()
+    const area = useGuiasStore.getState().ativa
+    useGuiasStore.getState().restaurarGuia(area)
+    expect(useGuiasStore.getState().guias.find((g) => g.id === area)?.livre).toBe(true)
+  })
+
   it('ligar e desligar setas: conectar ignora repetidas e a si mesmo, e remover o widget remove a seta', () => {
     const s = useGuiasStore.getState()
     s.criarAreaLivre()
