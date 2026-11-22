@@ -153,8 +153,9 @@ function Celula({ c, l, onChange }: { c: Coluna; l: Linha; onChange: (valor: str
         aria-label={rotulo}
         value={op ? valor : ''}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full cursor-pointer rounded-md px-1.5 py-1 text-xs font-medium text-slate-900 outline-none"
-        style={{ backgroundColor: op ? CORES_STATUS[op.cor] : 'transparent', color: op ? undefined : 'var(--color-slate-400)' }}
+        className="w-full cursor-pointer rounded-md px-1.5 py-1 text-xs font-medium outline-none"
+        // As cores de status são pastéis nos dois temas: o texto é escuro fixo (text-slate-900 viraria branco no escuro)
+        style={{ backgroundColor: op ? CORES_STATUS[op.cor] : 'transparent', color: op ? '#1f2937' : 'var(--color-slate-400)' }}
       >
         <option value="">—</option>
         {c.opcoes?.map((o) => (

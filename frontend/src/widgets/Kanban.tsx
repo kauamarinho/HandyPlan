@@ -77,7 +77,8 @@ export function Kanban({ className = '', widgetId = 'kanban' }: Props) {
                   aria-label={`Nome da coluna ${col.nome}`}
                   value={col.nome}
                   onChange={(e) => gravar(renomearColuna(q, col.id, e.target.value))}
-                  className="min-w-0 flex-1 rounded-md px-2 py-0.5 text-xs font-semibold text-slate-900 outline-none"
+                  // Fundo pastel nos dois temas: texto escuro fixo (text-slate-900 viraria branco no tema escuro)
+                  className="min-w-0 flex-1 rounded-md px-2 py-0.5 text-xs font-semibold text-[#1f2937] outline-none"
                   style={{ backgroundColor: CORES_KANBAN[col.cor] }}
                 />
                 <span className="text-xs tabular-nums text-slate-500">{cartoes.length}</span>
