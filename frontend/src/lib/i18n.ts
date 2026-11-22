@@ -61,7 +61,7 @@ const TEXTOS = {
   novaAreaLivre: { pt: 'Nova área livre', en: 'New free area' },
   soltarParaModoLivre: { pt: 'Solte para ir ao modo livre', en: 'Release to go to free mode' },
   foiParaModoLivre: { pt: 'Modo livre ligado', en: 'Free mode on' },
-  foiParaModoLivreTexto: { pt: 'A guia continua onde está e agora tem área em todos os lados. O ícone Modo livre desliga.', en: 'The tab stays where it is and now has room on every side. The Free mode icon turns it off.' },
+  foiParaModoLivreTexto: { pt: 'A guia foi para a seção Modo livre da barra lateral, com área em todos os lados. O ícone Modo livre desliga e ela volta para Guias.', en: 'The tab moved to the Free mode section of the sidebar and now has room on every side. The Free mode icon turns it off and it goes back to Tabs.' },
   guiaVaziaCelular: { pt: 'Guia vazia. Adicione widgets pelo computador ou crie uma guia a partir de um modelo.', en: 'Empty tab. Add widgets on a computer or create a tab from a template.' },
   telaN: { pt: 'Tela', en: 'Screen' },
   arrasteParaCa: { pt: 'Arraste para cá →', en: 'Drag here →' },

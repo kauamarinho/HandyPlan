@@ -12,12 +12,10 @@ export const entre = (v: number, min: number, max: number) => Math.min(Math.max(
  */
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 1
-export const useZoomPainel = create<{ livre: boolean; niveis: Record<string, number>; alternar: () => void; definirNivel: (guiaId: string, n: number) => void }>()(
+export const useZoomPainel = create<{ niveis: Record<string, number>; definirNivel: (guiaId: string, n: number) => void }>()(
   persist(
     (set) => ({
-      livre: false,
       niveis: {},
-      alternar: () => set((s) => ({ livre: !s.livre })),
       definirNivel: (guiaId, n) => set((s) => ({ niveis: { ...s.niveis, [guiaId]: Math.round(entre(n, ZOOM_MIN, ZOOM_MAX) * 100) / 100 } })),
     }),
     { name: 'handyplan-zoom', partialize: (s) => ({ niveis: s.niveis }) },
@@ -27,16 +25,15 @@ export const useZoomPainel = create<{ livre: boolean; niveis: Record<string, num
 /** O ícone do modo livre; ligado, mostra o zoom da guia. */
 export function BotaoZoom({ className = '' }: { className?: string }) {
   const t = useT()
-  const livre = useZoomPainel((s) => s.livre)
-  const alternar = useZoomPainel((s) => s.alternar)
   // A guia ativa entra pela assinatura (não por getState dentro do seletor): trocar de guia atualiza a porcentagem
   const ativa = useGuiasStore((s) => s.ativa)
+  const livre = useGuiasStore((s) => !!s.guias.find((g) => g.id === s.ativa)?.livre)
   const nivel = useZoomPainel((s) => s.niveis[ativa] ?? 1)
   return (
     <button
       type="button"
       aria-pressed={livre}
-      onClick={alternar}
+      onClick={() => useGuiasStore.getState().definirModoLivre(ativa, !livre)}
       title={livre ? t('modoLivreSair') : t('modoLivreDica')}
       className={`${className} ${livre ? 'border-brand-500 bg-brand-500/10 text-brand-700' : ''}`}
     >

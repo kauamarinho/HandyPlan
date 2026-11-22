@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useGuiasStore, type Guia } from '../../stores/guiasStore'
-import { useZoomPainel } from './painel/zoom'
 
 vi.mock('../../widgets/registro', () => ({
   WIDGETS: new Proxy({}, { get: () => ({ titulo: 'Bloco', icone: null, descricao: '', categoria: 'conteudo', w: 4, h: 4, Componente: () => null }) }),
@@ -26,7 +25,6 @@ const seta = () => document.querySelector<SVGPathElement>('path[stroke="transpar
 beforeEach(() => {
   HTMLElement.prototype.scrollTo = vi.fn() as unknown as typeof HTMLElement.prototype.scrollTo
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as typeof window.matchMedia
-  useZoomPainel.setState({ livre: true })
   useGuiasStore.setState({ guias: [structuredClone(guia)], ativa: 'g1', editando: false })
 })
 

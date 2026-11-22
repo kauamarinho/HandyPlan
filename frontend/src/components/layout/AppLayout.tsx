@@ -301,7 +301,7 @@ export function AppLayout() {
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {editando && noPainel ? (
               <>
-                {!guia.livre && <BotaoZoom className={`${controle} max-md:hidden`} />}
+                {(!guia.livre || guia.convertida) && <BotaoZoom className={`${controle} max-md:hidden`} />}
                 <button type="button" className={controle} onClick={() => setRestaurar(true)}>
                   <RotateCcw aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('restaurarPadrao')}</span>
                 </button>
@@ -323,7 +323,7 @@ export function AppLayout() {
                     <button type="button" className={`${controle} max-md:hidden`} onClick={() => useGuiasStore.getState().definirEdicao(true)}>
                       <Pencil aria-hidden className="size-4" /> <span className="hidden xl:inline">{t('editarGuia')}</span>
                     </button>
-                    {!guia.livre && <BotaoZoom className={`${controle} max-md:hidden`} />}
+                    {(!guia.livre || guia.convertida) && <BotaoZoom className={`${controle} max-md:hidden`} />}
                   </>
                 )}
 
@@ -399,7 +399,7 @@ export function AppLayout() {
         onConfirmar={() => {
           useGuiasStore.getState().restaurarGuia(guia.id)
           // No modo livre o zoom que a pessoa escolheu fica como está
-          if (!guia.livre && !useZoomPainel.getState().livre) useZoomPainel.getState().definirNivel(guia.id, 1)
+          if (!guia.livre) useZoomPainel.getState().definirNivel(guia.id, 1)
         }}
         onFechar={() => setRestaurar(false)}
       />

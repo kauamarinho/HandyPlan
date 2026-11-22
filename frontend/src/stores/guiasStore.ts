@@ -54,6 +54,8 @@ export interface Guia {
   conexoes?: Conexao[]
   /** Área livre: uma guia que é sempre uma área estilo Miro (zoom, setas, espaço em todos os lados) */
   livre?: boolean
+  /** Guia comum que virou área livre pelo ícone Modo livre: desligar o modo devolve a guia para "Guias" */
+  convertida?: boolean
 }
 
 /** Quantas telas os widgets da guia ocupam (no mínimo 1). A altura nunca é guardada: vem dos widgets. */
@@ -278,6 +280,8 @@ interface Estado {
   criarGuia: (nome: string, modelo: ModeloId) => void
   /** Cria uma área livre, já com um widget Texto, e a abre. */
   criarAreaLivre: () => void
+  /** Liga ou desliga o modo livre de uma guia comum: ligado, ela vai para "Modo livre"; desligado, volta para "Guias". Não mexe nas áreas livres de nascença. */
+  definirModoLivre: (guiaId: string, ligado: boolean) => void
   renomearGuia: (guiaId: string, nome: string) => void
   excluirGuia: (guiaId: string) => void
   /** Fixa ou solta a guia (fixada não é excluída) */
@@ -361,7 +365,7 @@ export const useGuiasStore = create<Estado>()(
           return { id: novo.id, abaixo }
         },
         restaurarGuia: (guiaId) =>
-          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: g.livre ? blocoDaAreaLivre(doModelo(g.modelo)) : doModelo(g.modelo), conexoes: [] } : g)) })),
+          set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, widgets: g.livre && !g.convertida ? blocoDaAreaLivre(doModelo(g.modelo)) : doModelo(g.modelo), conexoes: [] } : g)) })),
         criarGuia: (nome, modelo) => {
           const g = novaGuia(nome.trim() || MODELOS[modelo].rotulo, modelo)
           set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: modelo === 'branco' }))
@@ -372,6 +376,14 @@ export const useGuiasStore = create<Estado>()(
           const g = { ...base, livre: true, widgets: blocoDaAreaLivre(base.widgets) }
           set((s) => ({ guias: [...s.guias, g], ativa: g.id, editando: false }))
         },
+        definirModoLivre: (guiaId, ligado) =>
+          set((s) => ({
+            guias: s.guias.map((g) => {
+              if (g.id !== guiaId || (g.livre && !g.convertida)) return g
+              const { convertida: _, ...resto } = g
+              return ligado ? { ...resto, livre: true, convertida: true } : { ...resto, livre: undefined }
+            }),
+          })),
         renomearGuia: (guiaId, nome) =>
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, nome } : g)) })),
         reordenarGuias: (ids) =>
