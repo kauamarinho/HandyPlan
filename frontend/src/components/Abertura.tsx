@@ -14,7 +14,7 @@ export const TEMPO = {
   /** O Handy sai de cena e a logo do AceleraDev entra */
   logo: 3500,
   /** Começa o esmaecer para o app */
-  fim: 5300,
+  fim: 4400,
   /** Duração do esmaecer */
   saida: 400,
 }
