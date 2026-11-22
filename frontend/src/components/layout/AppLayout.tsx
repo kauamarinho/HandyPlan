@@ -8,6 +8,7 @@ import { Confirmar, Modal } from '../ui/Modal'
 import { PaginaComponentes } from '../paginas/Componente'
 import { PaginaAparencia } from '../paginas/Fundamentos'
 import { PaginaGraficos } from '../paginas/Graficos'
+import { AceleraDev } from '../paginas/AceleraDev'
 import { Inicio } from '../paginas/Inicio'
 import { Novidades, Roadmap } from '../paginas/Paginas'
 import { AbasGuias } from './AbasGuias'
@@ -19,7 +20,7 @@ import { Busca, type ItemBusca } from './Busca'
 import { EscolherWidget } from './EscolherWidget'
 import { MenuUsuario } from './MenuUsuario'
 import { useRetornoGoogle } from '../../lib/useRetornoGoogle'
-import { GRAFICOS, PAGINAS, PAINEL } from './navegacao'
+import { ACELERADEV, GRAFICOS, PAGINAS, PAINEL } from './navegacao'
 import { Painel } from './Painel'
 import { BotaoZoom, useZoomPainel } from './painel/zoom'
 import { avancarMao, trocarNavegacao, useAparenciaStore } from '../../lib/aparencia'
@@ -123,6 +124,7 @@ export function AppLayout() {
             acao: () => irPara('componentes', i.tipo),
           })),
         ),
+        { id: 'p-aceleradev', grupo: t('componentes'), rotulo: ACELERADEV.rotulo ?? '', extra: 'programação carreira vaga', icone: <ACELERADEV.Icone />, acao: () => irPara('aceleradev') },
         ...GRAFICOS.map((l) => ({
           id: `gr-${l.param ?? 'geral'}`,
           grupo: t('graficos'),
@@ -170,7 +172,9 @@ export function AppLayout() {
   const secao = rota.nome === 'componentes' && rota.param ? t('componentes') : rota.nome === 'graficos' && rota.param ? t('graficos') : null
   const tituloPagina = noPainel
     ? guia.nome
-    : rota.nome === 'componentes'
+    : rota.nome === 'aceleradev'
+      ? (ACELERADEV.rotulo ?? '')
+      : rota.nome === 'componentes'
       ? rota.param && TIPOS_CATALOGO.includes(rota.param as TipoWidget)
         ? nomes(rota.param as TipoWidget).titulo
         : t('componentes')
@@ -370,6 +374,7 @@ export function AppLayout() {
         ) : (
           <main key={rota.nome === 'graficos' ? 'graficos' : `${rota.nome}/${rota.param ?? ''}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-10">
             {rota.nome === 'inicio' && <Inicio />}
+            {rota.nome === 'aceleradev' && <AceleraDev />}
             {rota.nome === 'novidades' && <Novidades />}
             {rota.nome === 'roadmap' && <Roadmap />}
             {rota.nome === 'componentes' && <PaginaComponentes tipo={rota.param} />}

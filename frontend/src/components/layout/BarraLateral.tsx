@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
 import { AbasGuias } from './AbasGuias'
 import { Lixeira } from './Lixeira'
-import { BotaoBusca, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
+import { ACELERADEV, BotaoBusca, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
 import { useCatalogo } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
 import { irPara, type NomeRota, type Rota } from '../../lib/rota'
@@ -196,7 +196,10 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaArea
               {catalogo.map((g) => (
                 <div key={g.id}>
                   <p className="px-[13px] pb-1 pt-3 text-[13px] font-medium text-slate-500">{g.nome}</p>
-                  <ul className="flex flex-col gap-0.5">{g.itens.map(componente)}</ul>
+                  <ul className="flex flex-col gap-0.5">
+                    {g.itens.map(componente)}
+                    {g.id === 'programacao' && link('aceleradev', ACELERADEV.rotulo ?? '', <ACELERADEV.Icone />, rota.nome === 'aceleradev', () => ir('aceleradev'))}
+                  </ul>
                 </div>
               ))}
             </Grupo>

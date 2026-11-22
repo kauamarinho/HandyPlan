@@ -21,6 +21,18 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.2',
+    data: '2026-11-22',
+    titulo: { pt: 'Uma mãozinha do AceleraDev', en: 'A helping hand from AceleraDev' },
+    resumo: {
+      pt: 'Nova página AceleraDev, no grupo Programação, sobre o programa e a comunidade que dá uma mãozinha a quem busca a primeira vaga em tecnologia.',
+      en: 'A new AceleraDev page, in the Programming group, about the program and community that gives a helping hand to anyone looking for a first tech job.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Página AceleraDev no grupo Programação, com o que o programa oferece e o link para conhecer', en: 'AceleraDev page in the Programming group, with what the program offers and a link to check it out' } },
+    ],
+  },
+  {
     versao: '2.1',
     data: '2026-11-20',
     titulo: { pt: 'Seu planejamento na conta e Matriz estilo Trello', en: 'Your planning in your account and a Trello-style Matrix' },
