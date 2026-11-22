@@ -1,4 +1,4 @@
-import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Settings, type LucideIcon } from 'lucide-react'
+import { ChartColumn, ChartLine, ChartPie, ChartScatter, Compass, Gauge, Hand, House, LayoutDashboard, Megaphone, Rocket, Settings, type LucideIcon } from 'lucide-react'
 import type { ChaveTexto } from '../../lib/i18n'
 import type { NomeRota, Rota } from '../../lib/rota'
 
@@ -20,6 +20,9 @@ export const PAGINAS: Link[] = [
   { rota: 'aparencia', chave: 'aparencia', Icone: Settings },
   { rota: 'handy', rotulo: 'Handy', Icone: Hand },
 ]
+
+/** Página de divulgação que mora no grupo "Programação" dos componentes (não é um widget). */
+export const ACELERADEV: Link = { rota: 'aceleradev', rotulo: 'AceleraDev', Icone: Rocket }
 
 export const GRAFICOS: Link[] = [
   { rota: 'graficos', chave: 'visaoGeral', Icone: LayoutDashboard },

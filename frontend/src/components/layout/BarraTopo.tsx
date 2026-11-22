@@ -2,7 +2,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { ChevronDown } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
-import { BotaoBusca, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
+import { ACELERADEV, BotaoBusca, GRAFICOS, naRota, PAGINAS, PAINEL } from './navegacao'
 import { avancarMao } from '../../lib/aparencia'
 import { useCatalogo } from '../../lib/catalogo'
 import { useT } from '../../lib/i18n'
@@ -68,6 +68,24 @@ export function BarraTopo({ rota, aoBuscar, className = '' }: { rota: Rota; aoBu
                         </button>
                       </li>
                     ))}
+                    {g.id === 'programacao' && (
+                      <li>
+                        <button
+                          type="button"
+                          aria-current={rota.nome === 'aceleradev' ? 'page' : undefined}
+                          onClick={() => {
+                            irPara('aceleradev')
+                            fechar()
+                          }}
+                          className={opcao}
+                        >
+                          <span aria-hidden className="flex shrink-0 text-slate-500 [&>svg]:size-4">
+                            <ACELERADEV.Icone />
+                          </span>
+                          {ACELERADEV.rotulo}
+                        </button>
+                      </li>
+                    )}
                     {g.id === 'ia' && (
                       <li>
                         <button
