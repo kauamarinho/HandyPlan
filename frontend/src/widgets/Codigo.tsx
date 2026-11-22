@@ -38,7 +38,7 @@ const PADRAO: Arquivo = {
 }
 
 /** O código de cada widget, um arquivo por instância; fica com os dados locais do usuário. */
-const useCodigosStore = create<{ porWidget: Record<string, Arquivo>; atualizar: (id: string, m: Partial<Arquivo>) => void }>()(
+export const useCodigosStore = create<{ porWidget: Record<string, Arquivo>; atualizar: (id: string, m: Partial<Arquivo>) => void }>()(
   persist(
     (set) => ({
       porWidget: {},
