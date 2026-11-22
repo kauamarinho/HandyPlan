@@ -5,17 +5,17 @@ import type { TipoWidget } from '../../stores/guiasStore'
 
 /**
  * A lista de componentes do "Adicionar widget", em grupos por categoria que abrem e fecham: a janela fica curta
- * e a pessoa vai abrindo só o grupo que quer. Abre com o primeiro grupo aberto.
+ * e a pessoa vai abrindo só o grupo que quer. Só um grupo fica aberto por vez; abre com o primeiro aberto.
  */
 export function EscolherWidget({ aoEscolher }: { aoEscolher: (tipo: TipoWidget) => void }) {
   const catalogo = useCatalogo()
-  const [abertos, setAbertos] = useState<string[]>(() => (catalogo[0] ? [catalogo[0].id] : []))
-  const alternar = (id: string) => setAbertos((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]))
+  const [abertoId, setAbertoId] = useState<string | null>(() => catalogo[0]?.id ?? null)
+  const alternar = (id: string) => setAbertoId((atual) => (atual === id ? null : id))
 
   return (
     <div className="space-y-2">
       {catalogo.map((g) => {
-        const aberto = abertos.includes(g.id)
+        const aberto = abertoId === g.id
         return (
           <section key={g.id} className="overflow-hidden rounded-2xl border border-slate-200">
             <button
