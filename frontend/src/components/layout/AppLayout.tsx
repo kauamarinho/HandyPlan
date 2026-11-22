@@ -403,8 +403,9 @@ export function AppLayout() {
         perigo
         onConfirmar={() => {
           useGuiasStore.getState().restaurarGuia(guia.id)
-          // No modo livre o zoom que a pessoa escolheu fica como está
-          if (!guia.livre) useZoomPainel.getState().definirNivel(guia.id, 1)
+          // O zoom volta a 100% também no modo livre; a guia continua nele (restaurar não mexe em guia.livre)
+          useZoomPainel.getState().definirNivel(guia.id, 1)
+          useZoomPainel.getState().voltarAoInicio(guia.id)
         }}
         onFechar={() => setRestaurar(false)}
       />

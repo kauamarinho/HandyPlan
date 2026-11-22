@@ -159,6 +159,16 @@ export function Painel() {
     caixa?.scrollTo({ left: o.x * caixa.clientWidth * z, top: o.y * caixa.clientHeight * z })
   }, [guia.id])
 
+  // Restaurar o padrão leva a vista de volta ao início da guia (o zoom já voltou a 100%)
+  const pedidoDeInicio = useZoomPainel((st) => st.inicio[guia.id] ?? 0)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando chega um pedido novo
+  useEffect(() => {
+    if (pedidoDeInicio === 0) return
+    const caixa = rolagem.current
+    const { origem: o, zoom: z } = medidas.current
+    caixa?.scrollTo({ left: o.x * caixa.clientWidth * z, top: o.y * caixa.clientHeight * z })
+  }, [pedidoDeInicio])
+
   const guiaId = guia.id
   const emTransicao = useRef(0)
   // Empurrar os widgets além da área liga o modo livre, com o zoom se afastando devagar

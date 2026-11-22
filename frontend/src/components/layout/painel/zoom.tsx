@@ -12,10 +12,18 @@ export const entre = (v: number, min: number, max: number) => Math.min(Math.max(
  */
 export const ZOOM_MIN = 0.1
 export const ZOOM_MAX = 1
-export const useZoomPainel = create<{ niveis: Record<string, number>; definirNivel: (guiaId: string, n: number) => void }>()(
+export const useZoomPainel = create<{
+  niveis: Record<string, number>
+  definirNivel: (guiaId: string, n: number) => void
+  /** Pedidos para levar a vista de uma guia de volta ao início (ao restaurar o padrão); não é guardado */
+  inicio: Record<string, number>
+  voltarAoInicio: (guiaId: string) => void
+}>()(
   persist(
     (set) => ({
       niveis: {},
+      inicio: {},
+      voltarAoInicio: (guiaId) => set((s) => ({ inicio: { ...s.inicio, [guiaId]: (s.inicio[guiaId] ?? 0) + 1 } })),
       definirNivel: (guiaId, n) => set((s) => ({ niveis: { ...s.niveis, [guiaId]: Math.round(entre(n, ZOOM_MIN, ZOOM_MAX) * 100) / 100 } })),
     }),
     { name: 'handyplan-zoom', partialize: (s) => ({ niveis: s.niveis }) },
