@@ -25,10 +25,12 @@ public class EnviadorEmail {
     private final String host;
 
     public EnviadorEmail(ObjectProvider<JavaMailSender> enviador,
-                         @Value("${handyplan.integracoes.email.remetente:${spring.mail.username:}}") String remetente,
+                         @Value("${handyplan.integracoes.email.remetente:}") String remetente,
+                         @Value("${spring.mail.username:}") String usuarioSmtp,
                          @Value("${spring.mail.host:}") String host) {
         this.enviador = enviador;
-        this.remetente = remetente;
+        // O Docker repassa MAIL_REMETENTE vazio: o Spring não usa o valor padrão de uma variável vazia, então o fallback é aqui
+        this.remetente = remetente.isBlank() ? usuarioSmtp : remetente;
         this.host = host;
     }
 

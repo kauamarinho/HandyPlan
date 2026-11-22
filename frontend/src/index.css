@@ -223,7 +223,7 @@ body {
 
 /* Fundo azul antes de o JS montar a abertura, sem clarão branco. */
 .abrindo body {
-  background-color: var(--paleta-600, #2563eb);
+  background-color: #2361ea;
 }
 
 @keyframes abertura-sobe {

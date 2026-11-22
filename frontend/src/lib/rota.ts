@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react'
  * Telas do app. "painel" é a guia aberta (com os widgets); "handy" é a conversa em tela cheia;
  * as outras são páginas de leitura. "componentes" e "graficos" levam um parâmetro (#/componentes/calendario).
  */
-export type NomeRota = 'painel' | 'inicio' | 'novidades' | 'roadmap' | 'handy' | 'aparencia' | 'componentes' | 'graficos'
+export type NomeRota = 'painel' | 'inicio' | 'novidades' | 'roadmap' | 'handy' | 'aparencia' | 'componentes' | 'graficos' | 'aceleradev'
 
 export interface Rota {
   nome: NomeRota
@@ -12,9 +12,9 @@ export interface Rota {
   param?: string
 }
 
-const NOMES: NomeRota[] = ['painel', 'inicio', 'novidades', 'roadmap', 'handy', 'aparencia', 'componentes', 'graficos']
+const NOMES: NomeRota[] = ['painel', 'inicio', 'novidades', 'roadmap', 'handy', 'aparencia', 'componentes', 'graficos', 'aceleradev']
 
-function ler(hash: string): Rota {
+export function ler(hash: string): Rota {
   const [lido, param] = hash.replace(/^#\/?/, '').split('/')
   // Páginas que deixaram de existir: Cores foi juntada à Aparência e Primeiros passos ao Início
   // Plugins agora é uma seção da página Geral (a volta do login no Google ainda chega em #/plugins)
