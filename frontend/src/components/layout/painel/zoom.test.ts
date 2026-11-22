@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { useZoomPainel, ZOOM_MAX, ZOOM_MIN } from './zoom'
 
 describe('zoom do modo livre', () => {
-  beforeEach(() => useZoomPainel.setState({ livre: false, niveis: {} }))
+  beforeEach(() => useZoomPainel.setState({ niveis: {} }))
 
   it('cada guia guarda o próprio zoom e começa em 100%', () => {
     const { definirNivel } = useZoomPainel.getState()
@@ -19,12 +19,8 @@ describe('zoom do modo livre', () => {
     expect(useZoomPainel.getState().niveis.a).toBe(ZOOM_MAX)
   })
 
-  it('sair do modo livre não desfaz o zoom', () => {
-    const s = useZoomPainel.getState()
-    s.alternar()
-    s.definirNivel('a', 0.6)
-    s.alternar()
-    expect(useZoomPainel.getState().livre).toBe(false)
+  it('o zoom da guia fica guardado', () => {
+    useZoomPainel.getState().definirNivel('a', 0.6)
     expect(useZoomPainel.getState().niveis.a).toBe(0.6)
   })
 })

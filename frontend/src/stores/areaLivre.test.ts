@@ -44,6 +44,38 @@ describe('áreas livres (o conjunto "Modo livre")', () => {
     expect(useGuiasStore.getState().guias.find((g) => g.id === notas.id)!.widgets[0]).toMatchObject({ w: 1, h: 1 })
   })
 
+  it('ligar o modo livre numa guia comum a leva para "Modo livre" e desligar a devolve para "Guias"', () => {
+    const notas = useGuiasStore.getState().guias.find((g) => g.nome === 'Notas')!
+    const widgets = notas.widgets
+    const nomes = (livres: boolean) =>
+      useGuiasStore.getState().guias.filter((g) => !!g.livre === livres).map((g) => g.nome)
+
+    useGuiasStore.getState().definirModoLivre(notas.id, true)
+    expect(nomes(true)).toEqual(['Notas'])
+    expect(nomes(false)).not.toContain('Notas')
+
+    useGuiasStore.getState().definirModoLivre(notas.id, false)
+    const volta = useGuiasStore.getState().guias.find((g) => g.id === notas.id)!
+    expect(nomes(false)).toContain('Notas')
+    expect(volta.livre).toBeFalsy()
+    expect(volta.convertida).toBeUndefined()
+    expect(volta.widgets).toEqual(widgets)
+  })
+
+  it('o modo livre não mexe numa área livre de nascença', () => {
+    useGuiasStore.getState().criarAreaLivre()
+    const id = useGuiasStore.getState().ativa
+    useGuiasStore.getState().definirModoLivre(id, false)
+    expect(useGuiasStore.getState().guias.find((g) => g.id === id)?.livre).toBe(true)
+  })
+
+  it('restaurar uma guia comum com modo livre ligado devolve o modelo inteiro', () => {
+    const notas = useGuiasStore.getState().guias.find((g) => g.nome === 'Notas')!
+    useGuiasStore.getState().definirModoLivre(notas.id, true)
+    useGuiasStore.getState().restaurarGuia(notas.id)
+    expect(useGuiasStore.getState().guias.find((g) => g.id === notas.id)!.widgets[0]).toMatchObject({ w: 1, h: 1 })
+  })
+
   it('ligar e desligar setas: conectar ignora repetidas e a si mesmo, e remover o widget remove a seta', () => {
     const s = useGuiasStore.getState()
     s.criarAreaLivre()

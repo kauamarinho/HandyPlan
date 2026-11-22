@@ -62,9 +62,8 @@ export function Painel() {
   // Tamanho de uma "tela" (a área visível) em pixels: as setas são desenhadas nessa medida
   const [tam, setTam] = useState({ w: 1000, h: 600 })
   const panou = useRef(false)
-  // Nas áreas livres (guias do conjunto "Modo livre") é sempre assim; nas outras, só com o ícone ligado
-  const livreLigado = useZoomPainel((st) => st.livre)
-  const livre = !!guia.livre || livreLigado
+  // Guias do conjunto "Modo livre": as áreas livres e as guias que ganharam o modo livre pelo ícone
+  const livre = !!guia.livre
   // O quadro se estende também para a esquerda e para cima (posições negativas): origem é quanto, em telas
   const origem = useMemo(() => origemDoQuadro(guia.widgets, livre), [guia.widgets, livre])
   // Telas ocupadas pelos widgets, mais uma vazia abaixo (e, editando, uma à direita); no modo livre, no mínimo AREA_LIVRE
@@ -138,16 +137,6 @@ export function Painel() {
     return () => caixa.removeEventListener('wheel', aoRolar)
   }, [livre, guiaDoZoom])
 
-  // O modo livre é só da guia onde foi ligado: ao trocar de guia (ou sair do painel) volta ao modo padrão.
-  // O zoom, esse sim, fica guardado na guia que a pessoa ajustou.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: roda só quando a guia muda; a limpeza desliga o modo livre
-  useEffect(
-    () => () => {
-      useZoomPainel.setState({ livre: false })
-    },
-    [guia.id],
-  )
-
   // Widget novo: o painel rola até ele (pode ter ido para uma tela mais abaixo)
   const quantos = useRef(guia.widgets.length)
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a quantidade de widgets da guia muda
@@ -156,7 +145,7 @@ export function Painel() {
     quantos.current = guia.widgets.length
     if (guia.widgets.length <= antes || !rolagem.current) return
     // No modo livre o widget nasce onde a pessoa soltou a seta, já à vista: não rola
-    if (useZoomPainel.getState().livre) return
+    if (medidas.current.livre) return
     const novo = guia.widgets[guia.widgets.length - 1]
     const alturaTela = rolagem.current.clientHeight * medidas.current.zoom
     rolagem.current.scrollTo({ top: Math.max(0, (novo.y + medidas.current.origem.y) * alturaTela - 24), behavior: 'smooth' })
@@ -176,8 +165,8 @@ export function Painel() {
   const irParaModoLivre = useRef(() => {})
   irParaModoLivre.current = () => {
     const caixa = rolagem.current
-    // Liga o modo livre (o mesmo do ícone): a guia continua em Guias e sai dele ao trocar de guia, como sempre
-    useZoomPainel.setState({ livre: true })
+    // Liga o modo livre (o mesmo do ícone): a guia vai para a seção "Modo livre" da barra lateral
+    useGuiasStore.getState().definirModoLivre(guiaId, true)
     toast.message(t('foiParaModoLivre'), { description: t('foiParaModoLivreTexto') })
     if (!caixa) return
     const de = useZoomPainel.getState().niveis[guiaId] ?? 1
@@ -215,7 +204,7 @@ export function Painel() {
       let atual: Geometria = orig
       let pendente: PointerEvent | null = null
       let quadro = 0
-      // Fora do modo livre, soltar o widget fora da primeira tela liga o modo livre (a guia continua em Guias)
+      // Fora do modo livre, soltar o widget fora da primeira tela liga o modo livre (a guia vai para "Modo livre")
       const podeIrParaLivre = !medidas.current.livre
       let foraDaArea = false
       setArrastandoId(w.id)
