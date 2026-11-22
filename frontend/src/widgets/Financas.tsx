@@ -25,7 +25,7 @@ function Indicador({ rotulo, valor, anterior, bomQuandoSobe, destaque = false }:
   const subiu = dif > 0
   const bom = dif === 0 ? null : subiu === bomQuandoSobe
   return (
-    <div className="min-w-0 flex-1 rounded-2xl border border-slate-200 p-4">
+    <div className="flex min-w-0 flex-1 basis-36 flex-col justify-center rounded-2xl border border-slate-200 p-4">
       <p className="truncate text-[13px] font-medium text-slate-600">{rotulo}</p>
       <p className={`mt-1 truncate font-semibold leading-9 tracking-tight tabular-nums text-slate-900 ${destaque ? 'text-[1.75rem]' : 'text-2xl'}`}>{reais(valorAnimado)}</p>
       <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
@@ -47,7 +47,8 @@ export function FinResumo({ className = '' }: Props) {
   const antes = useMes(chaveMes(-1))
   return (
     <Widget icone={<Wallet />} titulo="Resumo financeiro" subtitulo={`${nomeMes(chaveMes(), 'long')} · ${mes.quantidade} ${mes.quantidade === 1 ? 'lançamento' : 'lançamentos'}`} className={className}>
-      <div className="flex flex-wrap gap-2.5 pb-1">
+      {/* min-h-full: os cartões esticam até o fim do widget; com pouca altura mantêm o tamanho do conteúdo e o corpo rola */}
+      <div className="flex min-h-full flex-wrap content-stretch gap-2.5">
         <Indicador destaque rotulo="Saldo do mês" valor={mes.saldo} anterior={antes.saldo} bomQuandoSobe />
         <Indicador rotulo="Receitas" valor={mes.receitas} anterior={antes.receitas} bomQuandoSobe />
         <Indicador rotulo="Despesas" valor={mes.despesas} anterior={antes.despesas} bomQuandoSobe={false} />
