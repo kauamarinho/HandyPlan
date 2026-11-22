@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { deveAbrir } from './lib/abertura'
 import { TONS, type Tom } from './components/ui/Alerta'
 import { Carregando, Erro } from './components/ui/Estados'
 import { useEntrarComoVisitante, useSessao, vigiarSessao } from './api/useAuth'
 import { usarDadosDoUsuario } from './lib/armazenamentoUsuario'
+import { gerirDadosDeExemplo } from './lib/dadosDeExemplo'
 import { useGuiasStore } from './stores/guiasStore'
 import { mensagemDeErro } from './lib/erros'
 import { aplicarAparencia, corDoFundo, ehCorEscura, useAparenciaStore } from './lib/aparencia'
@@ -75,7 +76,10 @@ function Portao() {
   const sessao = useSessao()
   const usuario = sessao.data
   const visitante = useEntrarComoVisitante()
+  const qc = useQueryClient()
   const [pronto, setPronto] = useState<number | null>(null)
+  // Conta quantas vezes os dados de um usuário terminaram de carregar (inclusive ao virar conta, com o mesmo id)
+  const [cargas, setCargas] = useState(0)
 
   useEffect(() => {
     if (sessao.isSuccess && usuario === null && visitante.isIdle) visitante.mutate()
@@ -84,11 +88,22 @@ function Portao() {
   useEffect(() => {
     let ativo = true
     const id = usuario?.id ?? null
-    usarDadosDoUsuario(id, { adotarAntigos: usuario ? !usuario.visitante : false }).then(() => ativo && setPronto(id))
+    usarDadosDoUsuario(id, { adotarAntigos: usuario ? !usuario.visitante : false }).then(() => {
+      if (!ativo) return
+      setPronto(id)
+      setCargas((n) => n + 1)
+    })
     return () => {
       ativo = false
     }
   }, [usuario])
+
+  // Dados de exemplo: visitante novo e vazio ganha; quem deixou de ser visitante perde (ver lib/dadosDeExemplo)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando os dados terminam de carregar
+  useEffect(() => {
+    if (cargas === 0 || !usuario) return
+    void gerirDadosDeExemplo(usuario.visitante, () => qc.invalidateQueries({ queryKey: ['tarefas'] }))
+  }, [cargas])
 
   // Volta a poder entrar como visitante se a sessão cair de novo (ex.: depois de "Sair")
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a sessão muda

@@ -1,28 +1,25 @@
 /**
- * Dados de exemplo para ver o app cheio. SÓ DESENVOLVIMENTO: main.tsx carrega este arquivo apenas quando
- * import.meta.env.DEV e o endereço é localhost; num build de produção ele nem entra no pacote.
+ * Dados de exemplo para quem entra como visitante: o app abre cheio (agenda, finanças, tabelas, contatos, listas e
+ * códigos) para a pessoa entender o site. Quando ela deixa de ser visitante (cria a conta), tudo some.
  *
  * Usa o mesmo caminho do app: as ações dos stores (que gravam por usuário e sincronizam com o servidor) e a API de
  * tarefas. Nada é gravado direto no localStorage nem no banco.
  *
- * No console do navegador (logado):
- *   await handySeed.aplicar()   // preenche
- *   await handySeed.limpar()    // desfaz só o que o seed criou
- *
- * O seed nunca sobrescreve dado real: nos widgets das suas guias ele só preenche o que está vazio. Os dados não
- * têm marca no texto; o que ele criou fica anotado em "handyplan-dev-seed" (ids), e é por esse registro que o
- * limpar() remove exatamente isso, e só isso.
+ * Nunca sobrescreve dado real: só entra em visitante novo e vazio, e nos widgets das guias dele só preenche o que está
+ * vazio. O que criou fica anotado (ids) em exemplosStore, e é por esse registro que a remoção apaga exatamente isso.
  */
+import { toast } from 'sonner'
 import { api } from '../api/client'
-import { removerConteudoDosWidgets } from '../lib/armazenamentoUsuario'
-import { paraISODia, somarDias } from '../lib/datas'
-import { idLocal as idQuadro, type Quadro } from '../lib/kanban'
-import { adicionarItem, matrizPadrao, type Matriz } from '../lib/matriz'
-import { tabelaPadrao, type Tabela } from '../lib/tabela'
+import { removerConteudoDosWidgets } from './armazenamentoUsuario'
+import { paraISODia, somarDias } from './datas'
+import { idLocal as idQuadro, type Quadro } from './kanban'
+import { adicionarItem, matrizPadrao, type Matriz } from './matriz'
+import { tabelaPadrao, type Tabela } from './tabela'
 import { useBlocosStore, type ItemLista, type Topico } from '../stores/blocosStore'
 import { useContatosStore } from '../stores/contatosStore'
 import { useDiagramasStore } from '../stores/diagramasStore'
 import { useEventosStore } from '../stores/eventosStore'
+import { type RegistroDeExemplo, useExemplosStore } from '../stores/exemplosStore'
 import { useFinancasStore } from '../stores/financasStore'
 import { useFixasStore } from '../stores/fixasStore'
 import { novoId, useGuiasStore, type TipoWidget } from '../stores/guiasStore'
@@ -31,28 +28,12 @@ import { useTabelasStore } from '../stores/tabelasStore'
 import { useTextosStore } from '../stores/textosStore'
 import { useCodigosStore } from '../widgets/Codigo'
 
-const CHAVE = 'handyplan-dev-seed'
-
-interface Registro {
-  guias: string[]
-  /** widgets das guias do usuário que o seed preencheu (estavam vazios) */
-  widgets: string[]
-  eventos: string[]
-  lancamentos: string[]
-  fixas: string[]
-  tarefas: number[]
-}
+type Registro = RegistroDeExemplo
 
 const vazio = (): Registro => ({ guias: [], widgets: [], eventos: [], lancamentos: [], fixas: [], tarefas: [] })
 
-function lerRegistro(): Registro {
-  try {
-    return { ...vazio(), ...(JSON.parse(localStorage.getItem(CHAVE) ?? '{}') as Partial<Registro>) }
-  } catch {
-    return vazio()
-  }
-}
-const gravarRegistro = (r: Registro) => localStorage.setItem(CHAVE, JSON.stringify(r))
+const lerRegistro = (): Registro | null => useExemplosStore.getState().registro
+const gravarRegistro = (r: Registro) => useExemplosStore.getState().definir({ registro: { ...r } })
 
 const dia = (n: number) => paraISODia(somarDias(new Date(), n))
 function momento(n: number, hora: number, min = 0): Date {
@@ -373,23 +354,28 @@ const TAREFAS: { titulo: string; dia: number; hora: number; min: number; duracao
 ]
 
 async function criarTarefas(registro: Registro) {
-  for (const t of TAREFAS) {
-    const inicio = momento(t.dia, t.hora, t.min).toISOString()
-    const { data } = await api.post<{ id: number }>('/api/tarefas', {
-      titulo: `${t.titulo}`,
-      descricao: null,
-      inicio,
-      duracaoMin: t.duracao,
-      recorrencia: t.rec ?? null,
-      localOrigemId: null,
-      localDestinoId: null,
-      modoTransporte: null,
-      folgaMin: 0,
-    })
-    registro.tarefas.push(data.id)
-    gravarRegistro(registro)
-    if (t.feita) await api.patch(`/api/tarefas/${data.id}/status`, { status: 'CONCLUIDA' })
-  }
+  const resultados = await Promise.allSettled(
+    TAREFAS.map(async (t) => {
+      const inicio = momento(t.dia, t.hora, t.min)
+      // O que já passou fica concluído: senão os alertas do dia mostrariam tarefas "atrasadas" no primeiro contato
+      const feita = t.feita || inicio.getTime() < Date.now()
+      const { data } = await api.post<{ id: number }>('/api/tarefas', {
+        titulo: t.titulo,
+        descricao: null,
+        inicio: inicio.toISOString(),
+        duracaoMin: t.duracao,
+        recorrencia: t.rec ?? null,
+        localOrigemId: null,
+        localDestinoId: null,
+        modoTransporte: null,
+        folgaMin: 0,
+      })
+      registro.tarefas.push(data.id)
+      if (feita) await api.patch(`/api/tarefas/${data.id}/status`, { status: 'CONCLUIDA' })
+    }),
+  )
+  // Uma tarefa que falhou não impede as outras; as que foram criadas ficam no registro para a remoção
+  if (resultados.some((r) => r.status === 'rejected')) console.warn('Dados de exemplo: algumas tarefas não foram criadas')
 }
 
 function criarEventos(registro: Registro) {
@@ -466,11 +452,9 @@ function preencherGuiasDoUsuario(registro: Registro) {
 
 // ---------- Entrada e saída ----------
 
-export async function aplicarSeed(): Promise<string> {
-  const ja = lerRegistro()
-  if (ja.guias.length || ja.tarefas.length || ja.lancamentos.length) {
-    return 'O seed já foi aplicado. Rode handySeed.limpar() antes de aplicar de novo.'
-  }
+/** Cria os dados de exemplo (só uma vez por usuário). */
+export async function aplicarDadosDeExemplo(): Promise<void> {
+  if (lerRegistro()) return
   const registro = vazio()
   preencherGuiasDoUsuario(registro)
   // Criar uma guia a abre (e liga a edição): no fim, a pessoa volta para a guia em que estava
@@ -483,12 +467,13 @@ export async function aplicarSeed(): Promise<string> {
   gravarRegistro(registro)
   await criarTarefas(registro)
   gravarRegistro(registro)
-  return `Pronto: ${registro.guias.length} guias novas, ${registro.widgets.length} widgets preenchidos, ${registro.tarefas.length} tarefas, ${registro.lancamentos.length} lançamentos, ${registro.eventos.length} eventos.`
 }
 
-export async function limparSeed(): Promise<string> {
+/** Remove os dados de exemplo (só o que está no registro). Devolve se removeu tudo. */
+export async function removerDadosDeExemplo(): Promise<boolean> {
   const r = lerRegistro()
-  // Tarefas (servidor) primeiro: se falhar, o registro continua e dá para tentar de novo
+  if (!r) return true
+  // Tarefas (servidor) primeiro: se alguma falhar, o registro continua com elas e dá para tentar de novo
   const restantes: number[] = []
   for (const id of r.tarefas) {
     try {
@@ -505,15 +490,66 @@ export async function limparSeed(): Promise<string> {
     .flatMap((g) => g.widgets.map((w) => w.id))
   for (const id of r.guias) useGuiasStore.getState().excluirGuia(id)
   for (const id of r.guias) useGuiasStore.getState().apagarDaLixeira(id)
-  // O conteúdo dos widgets das guias novas e dos que o seed preencheu nas guias do usuário
+  // O conteúdo dos widgets das guias novas e dos que o exemplo preencheu nas guias do usuário
   removerConteudoDosWidgets(new Set([...widgetsDasGuias, ...r.widgets]))
   for (const id of r.eventos) useEventosStore.getState().excluir(id)
   for (const id of r.lancamentos) useFinancasStore.getState().excluir(id)
   for (const id of r.fixas) useFixasStore.getState().excluir(id)
   if (restantes.length) {
     gravarRegistro({ ...vazio(), tarefas: restantes })
-    return `Limpei tudo, menos ${restantes.length} tarefas que o servidor não apagou. Rode limpar() de novo.`
+    return false
   }
-  localStorage.removeItem(CHAVE)
-  return 'Dados de exemplo removidos.'
+  useExemplosStore.getState().definir({ registro: null })
+  return true
+}
+
+/** O visitante não tem nada seu ainda: nem dados nos widgets, nem lançamentos, eventos ou tarefas. */
+async function visitanteVazio(): Promise<boolean> {
+  if (useFinancasStore.getState().lancamentos.length || useEventosStore.getState().eventos.length || useFixasStore.getState().fixas.length) return false
+  for (const g of useGuiasStore.getState().guias) for (const w of g.widgets) if (temDado(w.tipo, w.id)) return false
+  try {
+    const { data } = await api.get<unknown[]>('/api/tarefas', { params: { de: dia(-30), ate: dia(180) } })
+    return data.length === 0
+  } catch {
+    return false
+  }
+}
+
+let emAndamento = false
+
+/**
+ * Chamada depois que os dados do usuário carregam. Visitante novo e vazio ganha os exemplos (uma vez); quem não é mais
+ * visitante (criou a conta) tem os exemplos removidos. aoMudar avisa a tela (ex.: recarregar as tarefas).
+ */
+export async function gerirDadosDeExemplo(visitante: boolean, aoMudar: () => void): Promise<void> {
+  if (emAndamento) return
+  emAndamento = true
+  try {
+    const estado = useExemplosStore.getState()
+    if (!visitante) {
+      if (estado.registro) {
+        await removerDadosDeExemplo()
+        aoMudar()
+      }
+      return
+    }
+    if (estado.decidido) return
+    // Decide uma vez só: mesmo se não aplicar (visitante antigo, com dados), não pergunta de novo
+    estado.definir({ decidido: true })
+    if (!(await visitanteVazio())) return
+    await aplicarDadosDeExemplo()
+    aoMudar()
+    toast.info('Dados de exemplo', {
+      description: 'Preenchi o Handy para você conhecer. Eles somem quando você criar a sua conta.',
+      duration: 15000,
+      action: {
+        label: 'Remover agora',
+        onClick: () => {
+          void removerDadosDeExemplo().then(aoMudar)
+        },
+      },
+    })
+  } finally {
+    emAndamento = false
+  }
 }
