@@ -83,10 +83,14 @@ export function CartaoComponente({ tipo, titulo, descricao }: { tipo: TipoWidget
 /**
  * Prévias fora do tamanho sugerido. Programação Semanal: com 7 colunas, o tamanho sugerido deixa cada dia estreito
  * demais (o horário quebra em duas linhas). Resumo financeiro: é uma faixa baixa, a altura mínima da prévia sobrava.
+ * Matriz e Tabela: precisam de mais largura e altura para mostrar o conteúdo inteiro.
  */
 const PREVIA: Partial<Record<TipoWidget, { w?: number; h?: number; altura?: number }>> = {
   programacao: { w: 12, h: 9 },
   finResumo: { altura: 200 },
+  // Matriz e Tabela: o tamanho sugerido (6 e 7 de 12 colunas) corta os nomes das linhas e a coluna de data
+  matriz: { w: 12, h: 9 },
+  tabela: { w: 12, h: 8 },
 }
 
 function Componente({ tipo }: { tipo: TipoWidget }) {
