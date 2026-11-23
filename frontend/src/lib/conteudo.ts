@@ -21,6 +21,23 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.4',
+    data: '2026-11-22',
+    titulo: { pt: 'Widgets Markdown e Agentes, avisos unificados', en: 'Markdown and Agents widgets, unified notices' },
+    resumo: {
+      pt: 'Dois widgets novos, os alertas do dia no mesmo sistema de avisos do app e uma barra lateral mais estreita.',
+      en: 'Two new widgets, day alerts in the app’s notice system and a narrower sidebar.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Widget Markdown: escreva e veja o resultado, com títulos, listas, tarefas, código, citações e tabelas', en: 'Markdown widget: write and preview with headings, lists, tasks, code, quotes and tables' } },
+      { tipo: 'novo', texto: { pt: 'Widget Agentes (Programação): cartões com avatar, nome e descrição; clicar abre a descrição completa', en: 'Agents widget (Programming): cards with avatar, name and description; clicking opens the full description' } },
+      { tipo: 'novo', texto: { pt: 'Na abertura, o “Powered by” abre à esquerda do ícone do AceleraDev', en: 'In the opening, “Powered by” unfolds to the left of the AceleraDev icon' } },
+      { tipo: 'melhoria', texto: { pt: 'Os alertas do dia (como “está acontecendo”) usam os mesmos avisos flutuantes do resto do app', en: 'Day alerts (like “is happening”) use the same floating notices as the rest of the app' } },
+      { tipo: 'melhoria', texto: { pt: 'Barra lateral mais estreita e Resumo financeiro mais compacto', en: 'Narrower sidebar and a more compact Financial summary' } },
+      { tipo: 'melhoria', texto: { pt: 'Arrastar uma aba na barra lateral não a esconde mais ao passar por cima da lista', en: 'Dragging a sidebar tab no longer hides it while it passes over the list' } },
+    ],
+  },
+  {
     versao: '2.3',
     data: '2026-11-22',
     titulo: { pt: 'Abertura nova e modo livre em seção própria', en: 'New opening and free mode in its own section' },
