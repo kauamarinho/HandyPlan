@@ -74,7 +74,7 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaArea
     <aside
       aria-label="Handy"
       className={`[view-transition-name:barra-navegacao] lateral flex shrink-0 flex-col overflow-hidden bg-[var(--shell-lateral)] transition-[width] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${PAINEL} ${
-        recolhida ? 'w-[76px]' : 'w-[288px] max-w-[calc(100vw-48px)]'
+        recolhida ? 'w-[76px]' : 'w-[248px] max-w-[calc(100vw-48px)]'
       } ${className}`}
     >
       <div className="flex h-[76px] shrink-0 items-center px-[22px]">

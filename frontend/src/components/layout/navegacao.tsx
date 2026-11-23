@@ -47,15 +47,15 @@ export function BotaoBusca({ rotulo, onClick, compacto = false, className = '' }
       aria-label={rotulo}
       aria-keyshortcuts="Control+K Meta+K"
       title={compacto ? rotulo : undefined}
-      className={`flex h-10 items-center gap-2.5 overflow-hidden rounded-xl border border-slate-300 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 ${
-        compacto ? 'w-10 justify-center' : 'px-3'
+      className={`flex h-10 items-center gap-2 overflow-hidden rounded-xl border border-slate-300 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 ${
+        compacto ? 'w-10 justify-center' : 'px-2.5'
       } ${className}`}
     >
       <Lupa />
       {!compacto && (
         <>
           <span className="min-w-0 flex-1 truncate text-left">{rotulo}</span>
-          <span aria-hidden className="flex gap-[3px]">
+          <span aria-hidden className="flex gap-0.5">
             <Tecla>Ctrl</Tecla>
             <Tecla>K</Tecla>
           </span>
