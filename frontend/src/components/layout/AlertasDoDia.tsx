@@ -99,7 +99,12 @@ export function AlertasDoDia() {
     for (const chave of mostrados.current) if (!atuais.has(chave)) toast.dismiss(chave)
     mostrados.current = atuais
   }, [chaves])
-  useEffect(() => () => mostrados.current.forEach((c) => toast.dismiss(c)), [])
+  useEffect(
+    () => () => {
+      for (const c of mostrados.current) toast.dismiss(c)
+    },
+    [],
+  )
 
   return null
 }

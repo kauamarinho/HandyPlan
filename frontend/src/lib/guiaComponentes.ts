@@ -107,6 +107,19 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     pedidos: [],
     combina: ['kanban', 'tabela', 'texto'],
   },
+  markdown: {
+    resumo: 'Um espaço para escrever em Markdown e ver o resultado formatado: títulos, listas, tarefas, links, código, citações e tabelas.',
+    comoFunciona: [
+      { titulo: 'Edite, veja ou os dois', texto: 'Os botões do topo alternam entre só a edição, só a leitura e os dois lado a lado (em widgets estreitos, um embaixo do outro).' },
+      { titulo: 'Tarefas que se marcam', texto: 'Escreva "- [ ] algo" e, na leitura, a caixinha pode ser marcada com um clique: o texto é atualizado sozinho.' },
+      { titulo: 'Fica salvo e seguro', texto: 'Tudo é guardado sozinho, um texto por widget. HTML escrito no texto aparece como texto e só links http, https e e-mail funcionam.' },
+    ],
+    faca: 'Use para anotações com estrutura: resumos de estudo, atas de reunião, listas com títulos.',
+    evite: 'Imagens e HTML não são interpretados; para imagens use o componente Imagem.',
+    dica: 'Dois asteriscos deixam em **negrito**, um deixa em *itálico*, e três crases cercam um bloco de código.',
+    pedidos: [],
+    combina: ['texto', 'codigo', 'topicos'],
+  },
   codigo: {
     resumo: 'Um espaço para código no estilo de uma IDE (IntelliJ ou VS Code): para colar um trecho que você está estudando, escrever e deixar guardado.',
     comoFunciona: [

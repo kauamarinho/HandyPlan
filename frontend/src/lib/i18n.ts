@@ -111,6 +111,7 @@ export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string 
   contato: { titulo: 'Contact', descricao: 'One person or a list: photo, name, nickname and phone' },
   finFluxo: { titulo: 'Cash flow', descricao: 'Income and expenses over the last 6 months' },
   codigo: { titulo: 'Code', descricao: 'A space for code, IntelliJ or VS Code style, to paste, write and keep' },
+  markdown: { titulo: 'Markdown', descricao: 'Write Markdown and see the result: headings, lists, tasks, code, quotes and tables' },
 }
 
 export function useIdioma(): Idioma {
