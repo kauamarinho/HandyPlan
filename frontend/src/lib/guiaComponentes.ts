@@ -107,6 +107,19 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     pedidos: [],
     combina: ['kanban', 'tabela', 'texto'],
   },
+  agentes: {
+    resumo: 'Uma vitrine dos seus agentes: cada um é um cartão com avatar, nome e uma descrição curta; clicando, abre a descrição completa.',
+    comoFunciona: [
+      { titulo: 'Cartões', texto: 'Cada agente aparece com avatar, nome e uma descrição curta logo abaixo. A grade se ajusta à largura do widget.' },
+      { titulo: 'Clique para ler tudo', texto: 'Abre uma janela por cima da tela com a descrição completa. Ela fecha no X, com Esc ou clicando fora.' },
+      { titulo: 'Você edita a lista', texto: 'Os agentes ficam em um arquivo de configuração (widgets/agentes.config.ts): para adicionar ou mudar um, edite só ele.' },
+    ],
+    faca: 'Use para ter à mão o que cada agente faz e quando chamá-lo.',
+    evite: 'Ele não executa os agentes: é só a vitrine com as descrições.',
+    dica: 'Descrições curtas no cartão e o detalhe na descrição completa deixam a grade limpa.',
+    pedidos: [],
+    combina: ['codigo', 'diagrama', 'texto'],
+  },
   markdown: {
     resumo: 'Um espaço para escrever em Markdown e ver o resultado formatado: títulos, listas, tarefas, links, código, citações e tabelas.',
     comoFunciona: [
