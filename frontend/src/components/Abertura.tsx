@@ -111,7 +111,7 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
       <div className="pointer-events-none absolute flex items-center">
         <div ref={poweredBy} className="overflow-hidden font-serif text-2xl leading-none sm:text-4xl">
           <p
-            className={`whitespace-nowrap pl-[0.1em] pr-[0.3em] text-[#ffffff]/70 transition-[translate,opacity] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none ${
+            className={`whitespace-nowrap pl-[0.1em] pr-[0.3em] text-[#ffffff] transition-[translate,opacity] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none ${
               handySaiu ? '' : 'translate-x-full opacity-0'
             }`}
           >
