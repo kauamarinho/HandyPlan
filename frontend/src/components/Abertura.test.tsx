@@ -48,12 +48,12 @@ describe('Abertura (em código)', () => {
     expect(fim).toHaveBeenCalledTimes(1)
   })
 
-  it('apertar uma tecla pula a abertura', () => {
+  it('apertar uma tecla não pula a abertura (não há atalhos de teclado)', () => {
     const fim = vi.fn()
     render(<Abertura aoTerminar={fim} />)
     fireEvent.keyDown(window, { key: 'Enter' })
     avancar(TEMPO.saida + 10)
-    expect(fim).toHaveBeenCalledTimes(1)
+    expect(fim).not.toHaveBeenCalled()
   })
 
   it('com movimento reduzido, pula sozinha', () => {

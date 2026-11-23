@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
 
 /**
- * Abas das guias: segure e arraste para mudar a ordem (ou Alt + setas no teclado).
+ * Abas das guias: segure e arraste para mudar a ordem.
  * O X vira um "Excluir?" na própria aba; um segundo clique confirma. Esc, clicar fora ou esperar cancela.
  */
 export function AbasGuias({
@@ -106,19 +106,11 @@ export function AbasGuias({
                 className={vertical ? 'min-w-0 flex-1 truncate px-[13px] py-2 text-left' : 'px-3 py-1.5'}
                 title={ativo && aoAtiva ? 'Clique para ampliar ou reduzir o painel' : 'Segure e arraste para mudar a ordem'}
                 aria-current={ativo ? 'page' : undefined}
-                aria-keyshortcuts={vertical ? 'Alt+ArrowUp Alt+ArrowDown' : 'Alt+ArrowLeft Alt+ArrowRight'}
                 onClick={() => {
                   if (arrastou.current) return
                   if (ativo) aoAtiva?.()
                   useGuiasStore.getState().definirAtiva(g.id)
                   aoEscolher?.()
-                }}
-                onKeyDown={(e) => {
-                  const antes = vertical ? 'ArrowUp' : 'ArrowLeft'
-                  const depois = vertical ? 'ArrowDown' : 'ArrowRight'
-                  if (!e.altKey || (e.key !== antes && e.key !== depois)) return
-                  e.preventDefault()
-                  useGuiasStore.getState().moverGuia(g.id, e.key === antes ? -1 : 1)
                 }}
               >
                 {g.nome}

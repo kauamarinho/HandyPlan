@@ -79,18 +79,6 @@ export function AppLayout() {
     document.documentElement.lang = idioma === 'en' ? 'en' : 'pt-BR'
   }, [idioma])
 
-  // Ctrl K (ou ⌘K) abre e fecha a busca, de qualquer lugar
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setBusca((b) => !b)
-      }
-    }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
-  }, [])
-
   // Sair do painel encerra a edição da guia; a gaveta fecha ao crescer a tela
   useEffect(() => {
     if (rota.nome !== 'painel') useGuiasStore.getState().definirEdicao(false)

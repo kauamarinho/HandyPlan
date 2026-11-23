@@ -1,6 +1,5 @@
 import { CornerDownLeft, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Tecla } from './navegacao'
 import { useT } from '../../lib/i18n'
 
 export interface ItemBusca {
@@ -20,7 +19,7 @@ const limpar = (s: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** Busca de páginas, guias, componentes e ações (Ctrl K): setas navegam, Enter abre, Esc fecha. */
+/** Busca de páginas, guias, componentes e ações: abre pelo campo da barra; setas navegam, Enter abre, Esc fecha. */
 export function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () => void }) {
   const t = useT()
   const [texto, setTexto] = useState('')
@@ -83,7 +82,6 @@ export function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () =>
             placeholder={t('buscarCampo')}
             className="min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
-          <Tecla>Esc</Tecla>
         </div>
 
         <div ref={lista} id="busca-lista" role="listbox" aria-label={t('buscar')} className="min-h-0 flex-1 overflow-y-auto p-1.5">
@@ -119,19 +117,6 @@ export function Busca({ itens, onFechar }: { itens: ItemBusca[]; onFechar: () =>
               </div>
             )
           })}
-        </div>
-
-        <div aria-hidden className="flex h-10 shrink-0 items-center gap-4 border-t border-slate-200 px-4 text-xs text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <Tecla>↑</Tecla>
-            <Tecla>↓</Tecla> {t('navegar')}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Tecla>↵</Tecla> {t('abrir')}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Tecla>Esc</Tecla> {t('fechar')}
-          </span>
         </div>
       </div>
     </div>

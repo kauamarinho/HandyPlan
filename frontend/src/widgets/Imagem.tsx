@@ -6,7 +6,7 @@ import { comprimirImagem, useImagensStore } from '../stores/imagensStore'
 
 /**
  * Imagem livre na guia: foto, quadro de metas, mapa da faculdade…
- * Arraste um arquivo, cole com Ctrl+V ou escolha no computador. Fica salva no navegador.
+ * Arraste um arquivo, cole a imagem ou escolha no computador. Fica salva no navegador.
  */
 export function Imagem({ className = '', widgetId = 'imagem' }: { className?: string; widgetId?: string }) {
   const imagem = useImagensStore((s) => s.porWidget[widgetId])
@@ -116,7 +116,7 @@ export function Imagem({ className = '', widgetId = 'imagem' }: { className?: st
               {carregando ? <Upload aria-hidden className="size-6 animate-pulse" /> : <ImagePlus aria-hidden className="size-6" />}
             </span>
             <span className="text-sm font-semibold">{carregando ? 'Preparando a imagem…' : 'Adicionar uma imagem'}</span>
-            <span className="text-xs">Arraste um arquivo aqui, cole com Ctrl+V ou clique para escolher</span>
+            <span className="text-xs">Arraste um arquivo aqui, cole a imagem ou clique para escolher</span>
           </button>
         )}
       </div>

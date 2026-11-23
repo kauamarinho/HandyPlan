@@ -24,7 +24,7 @@ type Fase = 'entra' | 'nome' | 'recolhe' | 'logo'
 /**
  * Abertura do app, toda em código (nítida em qualquer tela): num fundo azul, o Handy entra saltitando, o nome sai
  * de trás dele e recolhe, o Handy se despede e a logo do AceleraDev aparece, com o "Powered by" abrindo à esquerda dela. Depois a abertura esmaece e revela o app.
- * Toca uma vez por sessão do navegador; clicar ou apertar uma tecla pula; com movimento reduzido é pulada.
+ * Toca uma vez por sessão do navegador; clicar pula; com movimento reduzido é pulada.
  */
 export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
   const [fase, setFase] = useState<Fase>('entra')
@@ -60,10 +60,7 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
     timers.current = reduzido()
       ? [setTimeout(encerrar, 0)]
       : [setTimeout(() => setFase('nome'), TEMPO.nome), setTimeout(() => setFase('recolhe'), TEMPO.recolhe), setTimeout(() => setFase('logo'), TEMPO.logo), setTimeout(encerrar, TEMPO.fim)]
-    const aoTeclar = () => encerrar()
-    window.addEventListener('keydown', aoTeclar)
     return () => {
-      window.removeEventListener('keydown', aoTeclar)
       timers.current.forEach(clearTimeout)
     }
   }, [])

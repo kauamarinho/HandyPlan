@@ -38,29 +38,20 @@ export const naRota = (l: Link, r: Rota) => l.rota === r.nome && (l.param ?? und
 /** Painel flutuante: barra lateral, barra do topo e painel principal. */
 export const PAINEL = 'rounded-[20px] border border-slate-200 shadow-[var(--shell-sombra)]'
 
-/** Botão que abre a busca (Ctrl K): parece um campo, mas é um botão. */
+/** Botão que abre a busca: parece um campo, mas é um botão. */
 export function BotaoBusca({ rotulo, onClick, compacto = false, className = '' }: { rotulo: string; onClick: () => void; compacto?: boolean; className?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={rotulo}
-      aria-keyshortcuts="Control+K Meta+K"
       title={compacto ? rotulo : undefined}
       className={`flex h-10 items-center gap-2 overflow-hidden rounded-xl border border-slate-300 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:text-slate-900 ${
         compacto ? 'w-10 justify-center' : 'px-2.5'
       } ${className}`}
     >
       <Lupa />
-      {!compacto && (
-        <>
-          <span className="min-w-0 flex-1 truncate text-left">{rotulo}</span>
-          <span aria-hidden className="flex gap-0.5">
-            <Tecla>Ctrl</Tecla>
-            <Tecla>K</Tecla>
-          </span>
-        </>
-      )}
+      {!compacto && <span className="min-w-0 flex-1 truncate text-left">{rotulo}</span>}
     </button>
   )
 }
@@ -71,13 +62,5 @@ function Lupa() {
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
     </svg>
-  )
-}
-
-export function Tecla({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="flex h-5 min-w-5 items-center justify-center rounded-md border border-slate-300 bg-slate-900/5 px-1 font-sans text-[10px] font-medium text-slate-500">
-      {children}
-    </kbd>
   )
 }

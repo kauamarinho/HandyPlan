@@ -280,7 +280,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
   imagem: {
     resumo: 'Uma imagem sua dentro da guia: uma foto, um quadro de metas, o mapa da faculdade, um cronograma.',
     comoFunciona: [
-      { titulo: 'Envie', texto: 'Arraste o arquivo para o componente, cole com Ctrl V ou escolha no computador.' },
+      { titulo: 'Envie', texto: 'Arraste o arquivo para o componente, cole o arquivo ou escolha no computador.' },
       { titulo: 'Ajuste', texto: 'Os botões alternam entre preencher o espaço todo (cortando as sobras) e mostrar a imagem inteira.' },
       { titulo: 'Fica no navegador', texto: 'A imagem é reduzida e guardada neste navegador; não vai para a internet.' },
     ],
