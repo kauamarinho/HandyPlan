@@ -48,7 +48,6 @@ const FERRAMENTAS: { id: Ferramenta | 'imagem'; rotulo: string; Icone: LucideIco
   { id: 'borracha', rotulo: 'Borracha', Icone: Eraser },
 ]
 
-const CORES_TRACO = ['auto', '#e03131', '#2f9e44', '#1971c2', '#f08c00', '#9c36b5']
 const CORES_FUNDO = ['transparent', '#ffc9c9', '#b2f2bb', '#a5d8ff', '#ffec99', '#eebefa']
 const LARGURAS = [1, 2, 4]
 const TAMANHOS: [string, number][] = [['P', 16], ['M', 20], ['G', 28], ['XG', 40]]
@@ -170,11 +169,6 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
       {/* Propriedades do que está selecionado (ou do que vai ser desenhado) */}
       {painelAberto && (
         <div role="group" aria-label="Propriedades" className={`${cartao} pointer-events-auto absolute left-3 top-16 z-30 max-h-[calc(100%-8rem)] w-56 space-y-3.5 overflow-y-auto p-3`}>
-          {!so('imagem') && (
-            <Secao titulo="Traço">
-              <Cores valor={base.traco} cores={CORES_TRACO} aoEscolher={(traco) => aplicar({ traco })} rotulo="Cor do traço" />
-            </Secao>
-          )}
           {so('retangulo', 'losango', 'elipse') && (
             <Secao titulo="Preenchimento">
               <Cores valor={base.preenchimento} cores={CORES_FUNDO} aoEscolher={(preenchimento) => aplicar({ preenchimento })} rotulo="Cor do preenchimento" />
@@ -307,11 +301,11 @@ function Cores({ valor, cores, aoEscolher, rotulo }: { valor: string; cores: str
           type="button"
           role="radio"
           aria-checked={valor === c}
-          aria-label={c === 'auto' ? 'Automático (segue o tema)' : c === 'transparent' ? 'Sem preenchimento' : c}
-          title={c === 'auto' ? 'Automático' : c === 'transparent' ? 'Sem preenchimento' : c}
+          aria-label={c === 'transparent' ? 'Sem preenchimento' : c}
+          title={c === 'transparent' ? 'Sem preenchimento' : c}
           onClick={() => aoEscolher(c)}
           className={`size-7 rounded-lg border border-slate-300 ${valor === c ? 'ring-2 ring-brand-500 ring-offset-1' : ''}`}
-          style={c === 'auto' ? { background: 'linear-gradient(135deg, #fff 50%, #111 50%)' } : c === 'transparent' ? { background: 'repeating-conic-gradient(#cbd5e1 0 25%, transparent 0 50%) 0 0 / 8px 8px' } : { backgroundColor: c }}
+          style={c === 'transparent' ? { background: 'repeating-conic-gradient(#cbd5e1 0 25%, transparent 0 50%) 0 0 / 8px 8px' } : { backgroundColor: c }}
         />
       ))}
     </div>

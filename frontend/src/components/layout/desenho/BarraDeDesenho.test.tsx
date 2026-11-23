@@ -42,14 +42,22 @@ describe('BarraDeDesenho', () => {
     expect(useDesenhoUi.getState().travada).toBe(true)
   })
 
+  it('não há seletor de cor do traço (ele segue o tema)', () => {
+    useDesenhoStore.getState().confirmar('g', [el('a')])
+    useDesenhoUi.setState({ selecao: ['a'] })
+    render(<BarraDeDesenho guiaId="g" />)
+    expect(screen.queryByRole('radiogroup', { name: 'Cor do traço' })).toBeNull()
+    expect(screen.queryByText('Traço')).toBeNull()
+  })
+
   it('o painel de propriedades muda o estilo do que está selecionado, com desfazer', () => {
     useDesenhoStore.getState().confirmar('g', [el('a')])
     useDesenhoUi.setState({ selecao: ['a'] })
     render(<BarraDeDesenho guiaId="g" />)
-    fireEvent.click(screen.getByRole('radio', { name: '#e03131' }))
-    expect(useDesenhoStore.getState().porGuia.g[0].traco).toBe('#e03131')
+    fireEvent.click(screen.getByRole('radio', { name: '#ffc9c9' }))
+    expect(useDesenhoStore.getState().porGuia.g[0].preenchimento).toBe('#ffc9c9')
     fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
-    expect(useDesenhoStore.getState().porGuia.g[0].traco).toBe('auto')
+    expect(useDesenhoStore.getState().porGuia.g[0].preenchimento).toBe('transparent')
   })
 
   it('duplica, agrupa, ordena e exclui pelos botões', () => {

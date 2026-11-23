@@ -12,7 +12,8 @@ const tracejado = (largura: number) => `${largura * 4} ${largura * 3}`
  * Em tela, `ativo` deixa o elemento pegar o mouse; a faixa invisível mais larga facilita acertar um traço fino.
  */
 export function Forma({ el, resolver = resolverCorPadrao, ativo = false, apagando = false, zoom = 1 }: { el: Elemento; resolver?: (c: string) => string; ativo?: boolean; apagando?: boolean; zoom?: number }) {
-  const traco = resolver(el.traco)
+  // A cor do traço é sempre automática: segue o tema (preta no claro, branca no escuro), inclusive nos desenhos já feitos
+  const traco = resolver('auto')
   const preench = el.preenchimento === 'transparent' ? 'none' : resolver(el.preenchimento)
   const dash = el.estiloTraco === 'tracejado' ? tracejado(el.largura) : el.estiloTraco === 'pontilhado' ? pontilhado(el.largura) : undefined
   const comum = { stroke: traco, strokeWidth: el.largura, strokeDasharray: dash, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }

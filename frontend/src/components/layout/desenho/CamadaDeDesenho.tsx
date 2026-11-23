@@ -476,7 +476,7 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
                 margin: 0,
                 whiteSpace: 'pre',
                 lineHeight: 1.3,
-                color: emEdicao.traco === 'auto' ? COR_AUTO : emEdicao.traco,
+                color: COR_AUTO,
                 fontSize: emEdicao.tamanhoFonte,
                 fontFamily: FONTES[emEdicao.fonte],
                 textAlign: emEdicao.alinhamento,
