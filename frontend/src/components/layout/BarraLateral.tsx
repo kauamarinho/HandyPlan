@@ -1,5 +1,5 @@
 import { ChevronDown, Plus, Star } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
 import { AbasGuias } from './AbasGuias'
 import { Lixeira } from './Lixeira'
@@ -217,12 +217,23 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaArea
 /** Grupo recolhível da barra lateral (a altura anima pelo truque do grid 1fr → 0fr). */
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   const [aberto, setAberto] = useState(true)
+  // O corte (overflow-hidden) só é preciso enquanto a altura anima; parado e aberto, o conteúdo pode sair da caixa
+  // (é o que deixa a aba arrastada passar por cima do resto da lista em vez de ser cortada)
+  const [animando, setAnimando] = useState(false)
+  useEffect(() => {
+    if (!animando) return
+    const t = setTimeout(() => setAnimando(false), 320)
+    return () => clearTimeout(t)
+  }, [animando])
   return (
     <section className="mt-2">
       <button
         type="button"
         aria-expanded={aberto}
-        onClick={() => setAberto((a) => !a)}
+        onClick={() => {
+          setAnimando(true)
+          setAberto((a) => !a)
+        }}
         className="group/g flex h-10 w-full items-center justify-between rounded-xl pl-[13px] pr-1.5 text-[0.9375rem] font-semibold text-slate-900"
       >
         {titulo}
@@ -231,7 +242,7 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
         </span>
       </button>
       <div className={`grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${aberto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}>
-        <div className={`min-h-0 overflow-hidden pb-1 pt-0.5 ${aberto ? '' : 'invisible'}`}>{children}</div>
+        <div className={`min-h-0 pb-1 pt-0.5 ${aberto ? (animando ? 'overflow-hidden' : '') : 'invisible overflow-hidden'}`}>{children}</div>
       </div>
     </section>
   )
