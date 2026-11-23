@@ -25,10 +25,10 @@ function Indicador({ rotulo, valor, anterior, bomQuandoSobe, destaque = false }:
   const subiu = dif > 0
   const bom = dif === 0 ? null : subiu === bomQuandoSobe
   return (
-    <div className="flex min-w-0 flex-1 basis-36 flex-col justify-center rounded-2xl border border-slate-200 p-4">
-      <p className="truncate text-[13px] font-medium text-slate-600">{rotulo}</p>
-      <p className={`mt-1 truncate font-semibold leading-9 tracking-tight tabular-nums text-slate-900 ${destaque ? 'text-[1.75rem]' : 'text-2xl'}`}>{reais(valorAnimado)}</p>
-      <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
+    <div className="flex min-w-0 flex-1 basis-36 flex-col justify-center rounded-2xl border border-slate-200 px-3 py-1.5">
+      <p className="truncate text-[11px] font-medium leading-4 text-slate-600">{rotulo}</p>
+      <p className={`truncate font-semibold leading-6 tracking-tight tabular-nums text-slate-900 ${destaque ? 'text-xl' : 'text-lg'}`}>{reais(valorAnimado)}</p>
+      <p className="flex items-center gap-1.5 truncate text-[10px] leading-3.5 text-slate-500">
         {dif !== 0 && (
           <span className={`flex shrink-0 items-center gap-1 font-semibold ${bom ? 'text-emerald-600' : 'text-red-500'}`}>
             {subiu ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
@@ -48,7 +48,7 @@ export function FinResumo({ className = '' }: Props) {
   return (
     <Widget icone={<Wallet />} titulo="Resumo financeiro" subtitulo={`${nomeMes(chaveMes(), 'long')} · ${mes.quantidade} ${mes.quantidade === 1 ? 'lançamento' : 'lançamentos'}`} className={className}>
       {/* min-h-full: os cartões esticam até o fim do widget; com pouca altura mantêm o tamanho do conteúdo e o corpo rola */}
-      <div className="flex min-h-full flex-wrap content-stretch gap-2.5">
+      <div className="flex min-h-full flex-wrap content-stretch gap-2">
         <Indicador destaque rotulo="Saldo do mês" valor={mes.saldo} anterior={antes.saldo} bomQuandoSobe />
         <Indicador rotulo="Receitas" valor={mes.receitas} anterior={antes.receitas} bomQuandoSobe />
         <Indicador rotulo="Despesas" valor={mes.despesas} anterior={antes.despesas} bomQuandoSobe={false} />

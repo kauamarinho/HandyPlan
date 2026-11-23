@@ -67,7 +67,7 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   topicos: { titulo: 'Tópicos', icone: <FolderTree />, descricao: 'Um assunto organizado em níveis que abrem e fecham', categoria: 'conteudo', w: 4, h: 6, Componente: Topicos },
   lista: { titulo: 'Lista', icone: <List />, descricao: 'Itens livres para marcar, com rolagem', categoria: 'conteudo', w: 4, h: 6, Componente: Lista },
   formulario: { titulo: 'Formulário', icone: <ClipboardList />, descricao: 'Monte um formulário, preencha e gere um PDF ou envie por e-mail', categoria: 'conteudo', w: 5, h: 8, Componente: Formulario },
-  finResumo: { titulo: 'Resumo financeiro', icone: <Wallet />, descricao: 'Saldo, receitas e despesas do mês', categoria: 'financas', w: 12, h: 4, Componente: FinResumo },
+  finResumo: { titulo: 'Resumo financeiro', icone: <Wallet />, descricao: 'Saldo, receitas e despesas do mês', categoria: 'financas', w: 12, h: 3, Componente: FinResumo },
   finLancamentos: { titulo: 'Lançamentos', icone: <Receipt />, descricao: 'Registre receitas e despesas', categoria: 'financas', w: 5, h: 8, Componente: FinLancamentos },
   finCategorias: { titulo: 'Despesas por categoria', icone: <ChartPie />, descricao: 'Para onde o dinheiro do mês foi', categoria: 'financas', w: 6, h: 5, Componente: FinCategorias },
   finDia: { titulo: 'Despesas', icone: <TrendingDown />, descricao: 'Quanto foi gasto no dia, na semana ou no mês', categoria: 'financas', w: 6, h: 5, Componente: Despesas },
