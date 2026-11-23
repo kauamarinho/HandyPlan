@@ -11,10 +11,10 @@ export const TEMPO = {
   nome: 1400,
   /** O nome recolhe e o Handy volta ao centro */
   recolhe: 2700,
-  /** O Handy sai de cena e a logo do AceleraDev entra */
+  /** O Handy sai de cena e a logo do AceleraDev entra (fica 1,3 s até o esmaecer) */
   logo: 3500,
   /** Começa o esmaecer para o app */
-  fim: 4400,
+  fim: 4800,
   /** Duração do esmaecer */
   saida: 400,
 }
@@ -32,7 +32,12 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
   // Largura do nome, medida antes da primeira pintura: sem o nome, o Handy fica deslocado meia largura, no centro da tela
   const nome = useRef<HTMLDivElement>(null)
   const [larguraNome, setLarguraNome] = useState(0)
-  useLayoutEffect(() => setLarguraNome(nome.current?.offsetWidth ?? 0), [])
+  const poweredBy = useRef<HTMLDivElement>(null)
+  const [larguraPoweredBy, setLarguraPoweredBy] = useState(0)
+  useLayoutEffect(() => {
+    setLarguraNome(nome.current?.offsetWidth ?? 0)
+    setLarguraPoweredBy(poweredBy.current?.offsetWidth ?? 0)
+  }, [])
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const fim = useRef(aoTerminar)
   fim.current = aoTerminar
@@ -102,12 +107,12 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
       </div>
 
       {/*
-        O ícone do AceleraDev fica no centro, parado. O "Powered by" abre para a esquerda dele pela mesma técnica do nome
-        do Handy: um contêiner que corta (overflow-hidden), colado ao ícone, e o texto deslizando de dentro para fora
-        (translate + opacity, 900 ms, mesma curva). Fica absoluto: não desloca o ícone nem o resto do layout.
+        O "Powered by" abre para a esquerda do ícone do AceleraDev, como o nome do Handy abre para a direita dele: um
+        contêiner que corta (overflow-hidden), com o texto deslizando de dentro para fora (translate + opacity, 900 ms,
+        mesma curva), e o ícone se deslocando junto (começa no centro e vai para o lado). Só transform e opacity animam.
       */}
-      <div className="pointer-events-none absolute w-[min(52vmin,300px)]">
-        <div className="absolute right-full top-1/2 -translate-y-1/2 overflow-hidden font-serif text-2xl leading-none sm:text-4xl">
+      <div className="pointer-events-none absolute flex items-center">
+        <div ref={poweredBy} className="overflow-hidden font-serif text-2xl leading-none sm:text-4xl">
           <p
             className={`whitespace-nowrap pl-[0.1em] pr-[0.3em] text-[#ffffff]/70 transition-[translate,opacity] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none ${
               handySaiu ? '' : 'translate-x-full opacity-0'
@@ -116,12 +121,17 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
             Powered by
           </p>
         </div>
-        <img
-          src={logo}
-          alt="AceleraDev"
-          draggable={false}
-          className={`w-full select-none transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${handySaiu ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
-        />
+        <div
+          className={`w-[min(42vmin,240px)] shrink-0 will-change-transform ${handySaiu ? 'transition-transform duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none' : ''}`}
+          style={{ transform: handySaiu ? 'none' : `translateX(${-larguraPoweredBy / 2}px)` }}
+        >
+          <img
+            src={logo}
+            alt="AceleraDev"
+            draggable={false}
+            className={`w-full select-none transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${handySaiu ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
+          />
+        </div>
       </div>
     </div>
   )
