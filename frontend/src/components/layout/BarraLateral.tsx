@@ -1,5 +1,5 @@
 import { ChevronDown, Plus, Star } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LogoIcone } from '../Logo'
 import { AbasGuias } from './AbasGuias'
 import { Lixeira } from './Lixeira'
@@ -40,6 +40,8 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaArea
   const { guias, ativa } = useGuiasStore()
   const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
   const favoritas = guias.filter((g) => g.favorita)
+  // A zona onde as guias podem ser arrastadas: as seções Guias e Modo livre
+  const zonaDeGuias = useRef<HTMLDivElement>(null)
 
   function ir(nome: NomeRota, param?: string) {
     irPara(nome, param)
@@ -177,20 +179,22 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaArea
               </Grupo>
             )}
 
-            <Grupo titulo={t('guias')}>
-              <AbasGuias vertical destacar={rota.nome === 'painel'} aoEscolher={() => ir('painel')} />
+            <div ref={zonaDeGuias}>
+            <Grupo titulo={t('guias')} secao="guias">
+              <AbasGuias vertical limite={zonaDeGuias} destacar={rota.nome === 'painel'} aoEscolher={() => ir('painel')} />
               <button type="button" onClick={aoNovaGuia} className={`${item} mt-0.5 h-10 gap-3 px-[13px] text-sm font-medium ${inativo}`}>
                 <Plus aria-hidden className="size-[18px] shrink-0" /> {t('novaGuia')}
               </button>
               <Lixeira classeItem={item} classeInativo={inativo} />
             </Grupo>
 
-            <Grupo titulo={t('modoLivre')}>
-              <AbasGuias vertical livres destacar={rota.nome === 'painel'} aoEscolher={() => ir('painel')} />
+            <Grupo titulo={t('modoLivre')} secao="livre">
+              <AbasGuias vertical livres limite={zonaDeGuias} destacar={rota.nome === 'painel'} aoEscolher={() => ir('painel')} />
               <button type="button" onClick={aoNovaAreaLivre} className={`${item} mt-0.5 h-10 gap-3 px-[13px] text-sm font-medium ${inativo}`}>
                 <Plus aria-hidden className="size-[18px] shrink-0" /> {t('novaAreaLivre')}
               </button>
             </Grupo>
+            </div>
 
             <Grupo titulo={t('componentes')}>
               {catalogo.map((g) => (
@@ -215,7 +219,7 @@ export function BarraLateral({ rota, recolhida, aoBuscar, aoNovaGuia, aoNovaArea
 }
 
 /** Grupo recolhível da barra lateral (a altura anima pelo truque do grid 1fr → 0fr). */
-function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Grupo({ titulo, secao, children }: { titulo: string; secao?: string; children: ReactNode }) {
   const [aberto, setAberto] = useState(true)
   // O corte (overflow-hidden) só é preciso enquanto a altura anima; parado e aberto, o conteúdo pode sair da caixa
   // (é o que deixa a aba arrastada passar por cima do resto da lista em vez de ser cortada)
@@ -226,7 +230,7 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
     return () => clearTimeout(t)
   }, [animando])
   return (
-    <section className="mt-2">
+    <section className="mt-2" data-secao={secao}>
       <button
         type="button"
         aria-expanded={aberto}

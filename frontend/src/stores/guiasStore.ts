@@ -282,6 +282,8 @@ interface Estado {
   criarAreaLivre: () => void
   /** Liga ou desliga o modo livre de uma guia comum: ligado, ela vai para "Modo livre"; desligado, volta para "Guias". Não mexe nas áreas livres de nascença. */
   definirModoLivre: (guiaId: string, ligado: boolean) => void
+  /** Leva a guia para a seção Guias ou Modo livre, na posição antes de `antesDe` (sem ele, no fim da seção) */
+  moverParaSecao: (guiaId: string, livre: boolean, antesDe?: string | null) => void
   renomearGuia: (guiaId: string, nome: string) => void
   excluirGuia: (guiaId: string) => void
   /** Fixa ou solta a guia (fixada não é excluída) */
@@ -384,6 +386,17 @@ export const useGuiasStore = create<Estado>()(
               return ligado ? { ...resto, livre: true, convertida: true } : { ...resto, livre: undefined }
             }),
           })),
+        moverParaSecao: (guiaId, livre, antesDe = null) =>
+          set((s) => {
+            const g = s.guias.find((x) => x.id === guiaId)
+            if (!g || !!g.livre === livre) return s
+            const { convertida: _, ...resto } = g
+            // Das Guias para o Modo livre a guia vira "convertida" (volta ao normal ao sair); uma área livre que vai para as Guias vira guia comum
+            const nova: Guia = livre ? { ...resto, livre: true, convertida: true } : { ...resto, livre: undefined }
+            const sem = s.guias.filter((x) => x.id !== guiaId)
+            const i = antesDe ? sem.findIndex((x) => x.id === antesDe) : -1
+            return { guias: i >= 0 ? [...sem.slice(0, i), nova, ...sem.slice(i)] : [...sem, nova] }
+          }),
         renomearGuia: (guiaId, nome) =>
           set((s) => ({ guias: s.guias.map((g) => (g.id === guiaId ? { ...g, nome } : g)) })),
         reordenarGuias: (ids) =>

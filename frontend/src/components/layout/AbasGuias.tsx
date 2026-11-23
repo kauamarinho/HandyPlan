@@ -1,6 +1,6 @@
 import { Pin, Star, X } from 'lucide-react'
 import { Reorder } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import { MODELOS, useGuiasStore, type Guia } from '../../stores/guiasStore'
 
 /**
@@ -13,6 +13,7 @@ export function AbasGuias({
   destacar = true,
   aoEscolher,
   aoAtiva,
+  limite,
 }: {
   vertical?: boolean
   /** true: as áreas livres (o conjunto "Modo livre"); false: as guias comuns */
@@ -23,6 +24,8 @@ export function AbasGuias({
   aoEscolher?: () => void
   /** Clicar na guia que já está aberta (ex.: ampliar o painel) */
   aoAtiva?: () => void
+  /** Na barra lateral: a área onde o arraste pode andar (as seções Guias e Modo livre, e só elas) */
+  limite?: RefObject<HTMLElement | null>
 }) {
   const { guias, ativa, editando } = useGuiasStore()
   const ativaId = (guias.find((g) => g.id === ativa) ?? guias[0]).id
@@ -61,17 +64,22 @@ export function AbasGuias({
             key={g.id}
             // O mesmo layoutId nos dois conjuntos faz a aba deslizar de Guias para Modo livre, em vez de sumir e aparecer
             layoutId={`aba-${g.id}`}
+            data-guia-id={g.id}
             value={g}
             // Renomeando, o arraste atrapalharia a seleção do texto
             dragListener={!renomeando && !pedindo}
             onDragStart={() => {
               arrastou.current = true
             }}
-            onDragEnd={() => {
+            // Dentro da zona das duas seções e sem elasticidade: não dá para soltar acima de Guias nem abaixo de Modo livre
+            dragConstraints={vertical ? limite : undefined}
+            dragElastic={vertical && limite ? 0 : undefined}
+            onDragEnd={(evento) => {
               // o clique que encerra o arraste não deve trocar de guia
               setTimeout(() => {
                 arrastou.current = false
               }, 0)
+              if (vertical && limite) soltarNaOutraSecao(evento, g.id, livres)
             }}
             whileDrag={{ scale: vertical ? 1.03 : 1.06, zIndex: 10, boxShadow: '0 10px 24px -10px rgb(15 23 42 / 0.45)' }}
             transition={{ type: 'spring', stiffness: 600, damping: 40 }}
@@ -182,4 +190,21 @@ export function AbasGuias({
       })}
     </Reorder.Group>
   )
+}
+
+/**
+ * Soltar sobre a outra seção (Guias ⇄ Modo livre) leva a guia para lá, antes da guia sobre a qual ela foi solta.
+ * Soltar em qualquer outro ponto não muda a seção: a guia fica onde a reordenação a deixou (o último lugar válido).
+ */
+function soltarNaOutraSecao(evento: MouseEvent | TouchEvent | PointerEvent, guiaId: string, livres: boolean) {
+  const ponto = 'changedTouches' in evento ? evento.changedTouches[0] : (evento as MouseEvent)
+  if (!ponto) return
+  const alvo = document.querySelector<HTMLElement>(`[data-secao="${livres ? 'guias' : 'livre'}"]`)
+  if (!alvo) return
+  const r = alvo.getBoundingClientRect()
+  if (ponto.clientX < r.left || ponto.clientX > r.right || ponto.clientY < r.top || ponto.clientY > r.bottom) return
+  // A primeira guia da outra seção que está abaixo do ponteiro (e que não é a arrastada) vira a "próxima"
+  const itens = [...alvo.querySelectorAll<HTMLElement>('[data-guia-id]')].filter((el) => el.dataset.guiaId !== guiaId)
+  const depois = itens.find((el) => ponto.clientY < el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2)
+  useGuiasStore.getState().moverParaSecao(guiaId, !livres, depois?.dataset.guiaId ?? null)
 }

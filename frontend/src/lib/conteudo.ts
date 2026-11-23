@@ -21,6 +21,21 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.6',
+    data: '2026-11-22',
+    titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },
+    resumo: {
+      pt: 'Os agentes agora são seus: você cria, escolhe o ícone e escreve o nome e a descrição. O traço do desenho segue o tema e as guias se arrastam entre Guias e Modo livre.',
+      en: 'Agents are now yours: you create them, pick the icon and write the name and description. The drawing stroke follows the theme and tabs can be dragged between Tabs and Free mode.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Widget Agentes: crie agentes com o +, no estilo do Kanban, escolha o ícone numa grade e escreva nome e descrição; um único Editar', en: 'Agents widget: create agents with the + in Kanban style, pick the icon from a grid and write name and description; a single Edit' } },
+      { tipo: 'novo', texto: { pt: 'Arraste uma guia entre as seções Guias e Modo livre, sem passar delas', en: 'Drag a tab between the Tabs and Free mode sections, without going past them' } },
+      { tipo: 'melhoria', texto: { pt: 'No desenho do Modo livre o traço é automático: preto no tema claro, branco no escuro (não há mais seletor de cor do traço)', en: 'In Free mode drawing the stroke is automatic: black on the light theme, white on the dark one (the stroke color picker is gone)' } },
+      { tipo: 'melhoria', texto: { pt: 'O “Powered by” da abertura ficou em branco', en: 'The opening’s “Powered by” is now white' } },
+    ],
+  },
+  {
     versao: '2.5',
     data: '2026-11-22',
     titulo: { pt: 'Desenho no Modo livre, agentes individuais e sem atalhos', en: 'Drawing in Free mode, individual agents and no shortcuts' },
