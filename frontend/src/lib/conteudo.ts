@@ -21,6 +21,21 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.5',
+    data: '2026-11-22',
+    titulo: { pt: 'Desenho no Modo livre, agentes individuais e sem atalhos', en: 'Drawing in Free mode, individual agents and no shortcuts' },
+    resumo: {
+      pt: 'O Modo livre ganhou uma barra de desenho e um fundo liso, cada agente virou um widget próprio e os atalhos de teclado saíram do app.',
+      en: 'Free mode gained a drawing toolbar and a plain background, each agent became its own widget and keyboard shortcuts were removed from the app.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Barra de desenho no Modo livre: formas, setas, linhas, lápis, texto, imagens e borracha, com cores, espessura, giro, agrupar e exportar como imagem', en: 'Drawing toolbar in Free mode: shapes, arrows, lines, pencil, text, images and eraser, with colors, stroke width, rotation, grouping and export as image' } },
+      { tipo: 'novo', texto: { pt: 'Cada agente é um widget próprio na categoria Programação, com avatar redondo e a descrição completa ao clicar', en: 'Each agent is its own widget in the Programming category, with a round avatar and the full description on click' } },
+      { tipo: 'melhoria', texto: { pt: 'O fundo do Modo livre ficou liso, sem o pontilhado', en: 'The Free mode background is now plain, without the dots' } },
+      { tipo: 'melhoria', texto: { pt: 'Os atalhos de teclado foram removidos, junto com o selo Ctrl K: a busca abre pelo clique', en: 'Keyboard shortcuts were removed, along with the Ctrl K badge: search opens by click' } },
+    ],
+  },
+  {
     versao: '2.4',
     data: '2026-11-22',
     titulo: { pt: 'Widgets Markdown e Agentes, avisos unificados', en: 'Markdown and Agents widgets, unified notices' },

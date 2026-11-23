@@ -9,6 +9,8 @@ import { COLS, colunasDe, LIMITE, telasDe, useGuiasStore, type Geometria, type T
 import { WIDGETS } from '../../widgets/registro'
 import { Conexoes, type LigacaoEmCurso } from './painel/Conexoes'
 import { ItemWidget, type Iniciar, type Ligar } from './painel/ItemWidget'
+import { BarraDeDesenho } from './desenho/BarraDeDesenho'
+import { CamadaDeDesenho } from './desenho/CamadaDeDesenho'
 import { MenuSugestoes } from './painel/MenuSugestoes'
 import { PainelCelular } from './painel/PainelCelular'
 import { entre, useZoomPainel, ZOOM_MAX, ZOOM_MIN } from './painel/zoom'
@@ -383,6 +385,7 @@ export function Painel() {
   }
 
   return (
+    <div className="relative h-full min-h-0">
     <div
       ref={rolagem}
       onPointerDown={panoramica}
@@ -468,8 +471,11 @@ export function Painel() {
           emCurso={ligacao}
           zoom={zoom}
         />
+        {livre && <CamadaDeDesenho guiaId={guia.id} origem={{ x: origem.x * tam.w, y: origem.y * tam.h }} zoom={zoom} rolagem={rolagem} />}
       </div>
       {menu && <MenuSugestoes x={menu.x} y={menu.y} origem={menu.tipoDe} aoEscolher={criarDoMenu} aoFechar={() => setMenu(null)} />}
+    </div>
+    {livre && <BarraDeDesenho guiaId={guia.id} />}
     </div>
   )
 }
