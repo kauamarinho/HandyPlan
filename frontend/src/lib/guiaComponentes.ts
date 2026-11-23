@@ -107,6 +107,19 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     pedidos: [],
     combina: ['kanban', 'tabela', 'texto'],
   },
+  agentes: {
+    resumo: 'Cartões dos seus agentes: cada um tem um ícone, um nome e uma descrição que você mesmo escolhe, e a descrição completa abre ao clicar.',
+    comoFunciona: [
+      { titulo: 'Adicione com o +', texto: 'O + do topo (ou o “+ Agente” no fim da lista) cria um agente vazio e já abre a edição, como o “+ Cartão” do Kanban.' },
+      { titulo: 'Um só Editar', texto: 'O lápis do cartão abre uma janela única: você escolhe o ícone numa grade e escreve o nome e a descrição.' },
+      { titulo: 'Clique para ler tudo', texto: 'Clicar no cartão abre a descrição completa por cima da tela. Ela fecha no X, com Esc ou clicando fora.' },
+    ],
+    faca: 'Use para ter à mão o que cada agente faz e quando chamá-lo.',
+    evite: 'Ele não executa os agentes: é só a vitrine com as suas descrições.',
+    dica: 'Escreva a descrição curta na primeira linha: é a que aparece no cartão.',
+    pedidos: [],
+    combina: ['codigo', 'diagrama', 'texto'],
+  },
   markdown: {
     resumo: 'Um espaço para escrever em Markdown e ver o resultado formatado: títulos, listas, tarefas, links, código, citações e tabelas.',
     comoFunciona: [

@@ -1,4 +1,3 @@
-import { AGENTES } from '../widgets/agentes.config'
 import { useAparenciaStore, type Idioma } from './aparencia'
 import type { TipoWidget } from '../stores/guiasStore'
 import type { CategoriaWidget } from '../widgets/registro'
@@ -84,7 +83,7 @@ export const CATEGORIAS_EN: Record<CategoriaWidget, string> = {
 }
 
 export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string }> = {
-  ...(Object.fromEntries(AGENTES.map((a) => [`agente-${a.id}`, { titulo: a.nome, descricao: a.descricao }])) as Record<`agente-${string}`, { titulo: string; descricao: string }>),
+  agentes: { titulo: 'Agents', descricao: 'Cards for agents you create: icon, name and description, with the Kanban-style +' },
   calendario: { titulo: 'Calendar', descricao: 'Month, week or day, with appointments written out' },
   programacao: { titulo: 'Weekly schedule', descricao: 'Time blocks for the week' },
   tarefasDiarias: { titulo: 'Tasks', descricao: 'For the day, the week or the month, to check off' },

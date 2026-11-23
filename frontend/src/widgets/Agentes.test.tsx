@@ -1,47 +1,70 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import { criarWidgetDoAgente } from './Agentes'
-import { AGENTES } from './agentes.config'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { useAgentesStore } from '../stores/agentesStore'
+import { Agentes } from './Agentes'
+import { ICONES_DE_AGENTE } from './agentes.config'
 import { WIDGETS } from './registro'
 
-describe('widgets dos agentes', () => {
-  it('cada agente do config é um widget próprio na categoria Programação', () => {
-    for (const a of AGENTES) {
-      const def = WIDGETS[`agente-${a.id}`]
-      expect(def.categoria).toBe('programacao')
-      expect(def.titulo).toBe(a.nome)
-    }
-    expect(new Set(AGENTES.map((a) => a.id)).size).toBe(AGENTES.length)
+const lista = () => useAgentesStore.getState().porWidget.w ?? []
+
+describe('widget Agentes', () => {
+  beforeEach(() => useAgentesStore.setState({ porWidget: {} }))
+
+  it('é um widget só, na categoria Programação', () => {
+    expect(WIDGETS.agentes.categoria).toBe('programacao')
+    expect(Object.keys(WIDGETS).filter((t) => t.startsWith('agente-'))).toHaveLength(0)
   })
 
-  it('mostra avatar, nome e descrição; com imagem usa a imagem, sem imagem usa o avatar padrão', () => {
-    const Com = criarWidgetDoAgente({ ...AGENTES[0], avatar: '/agentes/x.webp' })
-    const { container, rerender } = render(<Com />)
-    expect(screen.getByText(AGENTES[0].nome)).toBeInTheDocument()
-    expect(screen.getByText(AGENTES[0].descricao)).toBeInTheDocument()
-    expect(container.querySelector('img')?.getAttribute('src')).toBe('/agentes/x.webp')
-    const Sem = criarWidgetDoAgente({ ...AGENTES[0], avatar: undefined })
-    rerender(<Sem />)
-    expect(container.querySelector('img')).toBeNull()
-    expect(container.querySelector('svg.lucide-user-round')).not.toBeNull()
+  it('o + cria um agente vazio e abre a edição; salvar guarda ícone, nome e descrição livres', () => {
+    render(<Agentes widgetId="w" />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar agente' })[0])
+    expect(lista()).toHaveLength(1)
+    expect(lista()[0]).toMatchObject({ nome: '', descricao: '', icone: '' })
+    const janela = screen.getByRole('dialog', { name: 'Novo agente' })
+    // a grade traz o padrão mais os ícones da config
+    expect(within(janela).getAllByRole('radio')).toHaveLength(ICONES_DE_AGENTE.length + 1)
+    fireEvent.click(within(janela).getByRole('radio', { name: ICONES_DE_AGENTE[2].rotulo }))
+    fireEvent.change(within(janela).getByPlaceholderText('Nome do agente'), { target: { value: 'Meu revisor' } })
+    fireEvent.change(within(janela).getByPlaceholderText('O que esse agente faz'), { target: { value: 'Lê o diff.\n\nE avisa.' } })
+    fireEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    expect(lista()[0]).toEqual({ id: expect.any(String), icone: ICONES_DE_AGENTE[2].caminho, nome: 'Meu revisor', descricao: 'Lê o diff.\n\nE avisa.' })
+    expect(screen.getByText('Meu revisor')).toBeInTheDocument()
   })
 
-  it('abre a descrição completa ao clicar e fecha com Esc, com o X e clicando fora', () => {
-    const W = criarWidgetDoAgente(AGENTES[0])
-    render(<W />)
-    const abrir = () => fireEvent.click(screen.getByRole('button', { name: new RegExp(AGENTES[0].nome) }))
-    abrir()
-    expect(screen.getByRole('dialog', { name: AGENTES[0].nome })).toBeInTheDocument()
-    expect(screen.getByText(AGENTES[0].descricaoCompleta.split(/\n\s*\n/)[0])).toBeInTheDocument()
+  it('cancelar a edição de um agente recém-criado o descarta', () => {
+    render(<Agentes widgetId="w" />)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Adicionar agente' })[0])
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(lista()).toHaveLength(0)
+  })
+
+  it('clicar no cartão abre a descrição completa, que fecha com Esc', () => {
+    const id = useAgentesStore.getState().adicionar('w')
+    useAgentesStore.getState().editar('w', id, { nome: 'Ana', descricao: 'Primeiro.\n\nSegundo.' })
+    render(<Agentes widgetId="w" />)
+    fireEvent.click(screen.getByTitle('Ver a descrição completa'))
+    const janela = screen.getByRole('dialog', { name: 'Ana' })
+    expect(within(janela).getByText('Segundo.')).toBeInTheDocument()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
 
-    abrir()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Fechar' })[1])
-    expect(screen.queryByRole('dialog')).toBeNull()
+  it('só uma ação de editar por cartão, e excluir pede confirmação', () => {
+    const id = useAgentesStore.getState().adicionar('w')
+    useAgentesStore.getState().editar('w', id, { nome: 'Ana' })
+    render(<Agentes widgetId="w" />)
+    expect(screen.getAllByRole('button', { name: /^Editar/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir Ana' }))
+    expect(lista()).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    expect(lista()).toHaveLength(0)
+  })
 
-    abrir()
-    fireEvent.click(screen.getAllByRole('button', { name: 'Fechar' })[0])
-    expect(screen.queryByRole('dialog')).toBeNull()
+  it('sem imagem usa o avatar padrão de perfil', () => {
+    const id = useAgentesStore.getState().adicionar('w')
+    useAgentesStore.getState().editar('w', id, { nome: 'Ana' })
+    const { container } = render(<Agentes widgetId="w" />)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('svg.lucide-user-round')).not.toBeNull()
   })
 })

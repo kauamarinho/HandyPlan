@@ -11,8 +11,7 @@ import { Imagem } from './Imagem'
 import { Arquivos, Lista, Topicos } from './Blocos'
 import { Formulario } from './Formulario'
 import { DespesasFixas } from './DespesasFixas'
-import { criarWidgetDoAgente } from './Agentes'
-import { AGENTES } from './agentes.config'
+import { Agentes } from './Agentes'
 import { Markdown } from './Markdown'
 import { Timer } from './Timer'
 import { Contato } from './Contato'
@@ -54,16 +53,8 @@ export interface DefinicaoWidget {
   Componente: ComponentType<{ className?: string; widgetId?: string; opcoes?: Record<string, string> }>
 }
 
-/** Cada agente do arquivo de config é um widget próprio (tipo "agente-<id>"), no catálogo de Programação. */
-const WIDGETS_DOS_AGENTES = Object.fromEntries(
-  AGENTES.map((a) => [
-    `agente-${a.id}`,
-    { titulo: a.nome, icone: <Bot />, descricao: a.descricao, categoria: 'programacao', w: 3, h: 6, Componente: criarWidgetDoAgente(a) } satisfies DefinicaoWidget,
-  ]),
-) as Record<`agente-${string}`, DefinicaoWidget>
-
 export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
-  ...WIDGETS_DOS_AGENTES,
+  agentes: { titulo: 'Agentes', icone: <Bot />, descricao: 'Cartões de agentes que você cria: ícone, nome e descrição, com o + do Kanban', categoria: 'programacao', w: 6, h: 6, Componente: Agentes },
   calendario: { titulo: 'Calendário', icone: <Calendar />, descricao: 'Mês, semana ou dia, com os compromissos escritos', categoria: 'agenda', w: 6, h: 7, Componente: Calendario },
   programacao: { titulo: 'Programação Semanal', icone: <CalendarRange />, descricao: 'Blocos de horário da semana', categoria: 'agenda', w: 8, h: 6, Componente: Semana },
   tarefasDiarias: { titulo: 'Tarefas', icone: <SquareCheck />, descricao: 'Do dia, da semana ou do mês, para marcar como feitas', categoria: 'tarefas', w: 4, h: 6, Componente: TarefasDiarias },

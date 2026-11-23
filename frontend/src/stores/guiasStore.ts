@@ -7,7 +7,7 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 export const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'tabela' | 'kanban' | 'matriz' | 'diagrama' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo' | 'markdown' | `agente-${string}`
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'tabela' | 'kanban' | 'matriz' | 'diagrama' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo' | 'markdown' | 'agentes'
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos' | 'codigo' | 'contatos'
 
 /**
@@ -431,11 +431,15 @@ export const useGuiasStore = create<Estado>()(
       name: 'handyplan-guias',
       storage: armazenamentoDoUsuario,
       skipHydration: true,
-      version: 12,
+      version: 13,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema, lixeira: recentes(s.lixeira) }),
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
         const p = persistido as { guias: Guia[]; ativa: string; tema: Tema }
+        if (versao < 13) {
+          // v13: os agentes deixaram de ser um widget por agente; sobra um widget só ("agentes"), com os agentes do usuário dentro
+          p.guias = p.guias.map((g) => ({ ...g, widgets: g.widgets.filter((w) => !(w.tipo as string).startsWith('agente-')) }))
+        }
         if (versao < 2) {
           p.guias = p.guias.map((g) => ({
             ...g,
