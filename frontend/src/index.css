@@ -522,7 +522,7 @@ body {
   animation: surgir 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* ---------- Edição de guia: barrinhas em volta dos widgets, sem tracejado ---------- */
+/* ---------- Edição de guia: barrinhas em volta dos widgets, sem tracejado (o pontilhado é só das guias comuns; o Modo livre tem fundo liso) ---------- */
 .painel-editando {
   background-image: radial-gradient(color-mix(in oklab, var(--color-slate-400) 45%, transparent) 1px, transparent 1px);
   background-size: 20px 20px;

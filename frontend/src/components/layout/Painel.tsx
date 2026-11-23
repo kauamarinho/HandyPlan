@@ -398,7 +398,7 @@ export function Painel() {
     >
       {/* O quadro tem "telas" vezes a altura visível e "colunas" vezes a largura */}
       <div
-        className={`relative min-h-0 rounded-[20px] transition-colors duration-300 ${editando ? 'painel-editando' : ''}`}
+        className={`relative min-h-0 rounded-[20px] transition-colors duration-300 ${editando && !livre ? 'painel-editando' : ''}`}
         // zoom (e não transform: scale) muda o layout de verdade: as barras de rolagem acompanham, e o conteúdo dos widgets
         // diminui (ou cresce) junto com eles, como no Miro
         // (a porcentagem do pai já vem dividida pelo zoom: multiplicar de volta deixa o quadro com colunas × a largura real)
@@ -411,12 +411,6 @@ export function Painel() {
           } as React.CSSProperties
         }
       >
-        {/* Fundo de pontos, como a área do Miro: aparece devagar ao entrar no modo livre */}
-        <div
-          aria-hidden
-          className={`pointer-events-none absolute inset-0 rounded-[20px] transition-opacity duration-1000 ${livre ? 'opacity-100' : 'opacity-0'}`}
-          style={{ backgroundImage: 'radial-gradient(circle, rgb(100 116 139 / 0.3) 1.3px, transparent 1.3px)', backgroundSize: '32px 32px' }}
-        />
         {guia.widgets.length === 0 && (
           <div
             className="absolute left-0 top-0 flex items-center justify-center rounded-[20px] border-2 border-dashed border-slate-300 text-sm text-slate-500"
