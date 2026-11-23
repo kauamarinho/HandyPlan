@@ -44,3 +44,13 @@ export function Alerta({ tom = 'neutro', titulo, children, acao, onFechar, class
     </div>
   )
 }
+
+/** Ícone redondo e colorido dos avisos flutuantes (toasts): o tom aparece só nele. */
+export function IconeAviso({ tom }: { tom: Tom }) {
+  const t = TONS[tom]
+  return (
+    <span className={`flex size-[22px] items-center justify-center rounded-full text-[#ffffff] ${t.solido}`}>
+      <t.Icone aria-hidden className="size-3.5" />
+    </span>
+  )
+}

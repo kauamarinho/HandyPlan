@@ -1010,3 +1010,39 @@ html[data-lateral='escura'] .lateral {
     animation: none;
   }
 }
+
+/* Botões dos avisos flutuantes (ação, cancelar e fechar): pastilhas discretas sobre o fundo invertido */
+.aviso-acao {
+  flex: none;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-white);
+  opacity: 0.85;
+  transition: background-color 150ms, opacity 150ms;
+}
+.aviso-acao:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.14);
+}
+.aviso-fechar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  order: 9;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  color: var(--color-white);
+  opacity: 0.7;
+}
+.aviso-fechar:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 0.14);
+}
+/* Aviso com botões: largura própria, para o texto não ficar espremido */
+.aviso:has(.aviso-acao) {
+  width: min(440px, calc(100vw - 32px));
+}

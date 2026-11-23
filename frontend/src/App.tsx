@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { Toaster } from 'sonner'
 import { deveAbrir } from './lib/abertura'
-import { TONS, type Tom } from './components/ui/Alerta'
+import { IconeAviso } from './components/ui/Alerta'
 import { Carregando, Erro } from './components/ui/Estados'
 import { useEntrarComoVisitante, useSessao, vigiarSessao } from './api/useAuth'
 import { usarDadosDoUsuario } from './lib/armazenamentoUsuario'
@@ -47,7 +47,7 @@ export default function App() {
       {/* Avisos flutuantes: fundo sempre invertido (destaca de qualquer tela); o tom aparece só no ícone */}
       <Toaster
         position="top-center"
-        toastOptions={{ unstyled: true, classNames: { toast: 'aviso', title: 'aviso-titulo', description: 'aviso-texto', icon: 'aviso-icone' } }}
+        toastOptions={{ unstyled: true, classNames: { toast: 'aviso', title: 'aviso-titulo', description: 'aviso-texto', icon: 'aviso-icone', actionButton: 'aviso-acao', cancelButton: 'aviso-acao', closeButton: 'aviso-fechar' } }}
         icons={{
           success: <IconeAviso tom="sucesso" />,
           info: <IconeAviso tom="info" />,
@@ -56,15 +56,6 @@ export default function App() {
         }}
       />
     </QueryClientProvider>
-  )
-}
-
-function IconeAviso({ tom }: { tom: Tom }) {
-  const t = TONS[tom]
-  return (
-    <span className={`flex size-[22px] items-center justify-center rounded-full text-[#ffffff] ${t.solido}`}>
-      <t.Icone aria-hidden className="size-3.5" />
-    </span>
   )
 }
 

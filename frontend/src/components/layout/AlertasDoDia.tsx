@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { Alerta, type Tom } from '../ui/Alerta'
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { IconeAviso, type Tom } from '../ui/Alerta'
 import { useTarefasHoje } from '../../api/useTarefas'
 import { useAparenciaStore } from '../../lib/aparencia'
 import { fimDaTarefa, formatarHora } from '../../lib/datas'
 import { useAgora } from '../../lib/useAgora'
-import { useRota } from '../../lib/rota'
 import { useUiStore } from '../../stores/uiStore'
 import type { Tarefa } from '../../types'
 
@@ -31,6 +31,7 @@ function emMinutos(min: number): string {
  * azul para o que ainda está longe, amarelo para o que começa em até uma hora (ou já começou),
  * vermelho para o que passou do horário sem ser concluído e verde quando o dia está fechado.
  * Mostra no máximo dois, os mais urgentes; dá para fechar um a um ou desligar tudo.
+ * Aparecem como avisos flutuantes (o mesmo toast do resto do app): por cima de tudo, sem ocupar espaço no painel.
  */
 export function AlertasDoDia() {
   const ligado = useAparenciaStore((s) => s.alertas)
@@ -38,10 +39,8 @@ export function AlertasDoDia() {
   const agora = useAgora(30000)
   const editar = useUiStore((s) => s.editarTarefa)
   const [fechados, setFechados] = useState<string[]>([])
-  const naConversa = useRota().nome === 'handy' // lá o campo de mensagem fica embaixo: o alerta sobe para não cobri-lo
-  if (!ligado || !data) return null
-
-  const tarefas = data.filter((t) => t.status !== 'CANCELADA')
+  const mostrados = useRef<Set<string>>(new Set())
+  const tarefas = (ligado && data ? data : []).filter((t) => t.status !== 'CANCELADA')
   const pendentes = tarefas.filter((t) => t.status === 'PENDENTE').sort((a, b) => a.inicio.localeCompare(b.inicio))
   const avisos: Aviso[] = []
 
@@ -78,38 +77,29 @@ export function AlertasDoDia() {
     .filter((a) => !fechados.includes(a.chave))
     .sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom))
     .slice(0, 2)
-  if (visiveis.length === 0) return null
 
-  const link = 'rounded-lg px-2 py-1 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-900/[0.07] hover:text-slate-900'
-  return (
-    // Sobreposição: flutua no canto de baixo, por cima de qualquer página, sem tirar espaço do painel
-    <div className={`pointer-events-none fixed right-4 z-40 flex w-[min(400px,calc(100vw-2rem))] flex-col gap-2.5 max-sm:right-3 ${naConversa ? 'bottom-24' : 'bottom-4 max-sm:bottom-3'}`}>
-      {visiveis.map((a, i) => (
-        // O invólucro é opaco: o tom do alerta é translúcido e deixaria o conteúdo da página aparecer por baixo
-        <div key={a.chave} className="alerta-flutuante pointer-events-auto rounded-2xl bg-[var(--color-white)]">
-        <Alerta
-          tom={a.tom}
-          titulo={a.titulo}
-          onFechar={() => setFechados((f) => [...f, a.chave])}
-          acao={
-            <>
-              {a.tarefa && (
-                <button type="button" className={link} onClick={() => a.tarefa && editar(a.tarefa)}>
-                  Abrir
-                </button>
-              )}
-              {i === 0 && (
-                <button type="button" className={`${link} max-sm:hidden`} title="Dá para religar na página Aparência" onClick={() => useAparenciaStore.getState().definirAlertas(false)}>
-                  Desativar alertas
-                </button>
-              )}
-            </>
-          }
-        >
-          {a.texto}
-        </Alerta>
-        </div>
-      ))}
-    </div>
-  )
+  // Sincroniza com o sistema de avisos: abre os que valem, tira os que deixaram de valer
+  const chaves = visiveis.map((v) => v.chave).join('|')
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só refaz quando muda o conjunto de avisos (as chaves)
+  useEffect(() => {
+    const atuais = new Set<string>()
+    for (const a of visiveis) {
+      atuais.add(a.chave)
+      toast(a.titulo, {
+        id: a.chave,
+        description: a.texto,
+        icon: <IconeAviso tom={a.tom} />,
+        duration: Infinity,
+        closeButton: true,
+        onDismiss: () => setFechados((f) => (f.includes(a.chave) ? f : [...f, a.chave])),
+        action: a.tarefa ? { label: 'Abrir', onClick: () => a.tarefa && editar(a.tarefa) } : undefined,
+        cancel: { label: 'Desativar alertas', onClick: () => useAparenciaStore.getState().definirAlertas(false) },
+      })
+    }
+    for (const chave of mostrados.current) if (!atuais.has(chave)) toast.dismiss(chave)
+    mostrados.current = atuais
+  }, [chaves])
+  useEffect(() => () => mostrados.current.forEach((c) => toast.dismiss(c)), [])
+
+  return null
 }
