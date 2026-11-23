@@ -7,7 +7,7 @@ import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazena
 export const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'tabela' | 'kanban' | 'matriz' | 'diagrama' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo' | 'markdown' | 'agentes'
+export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'tabela' | 'kanban' | 'matriz' | 'diagrama' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo' | 'markdown' | `agente-${string}`
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos' | 'codigo' | 'contatos'
 
 /**

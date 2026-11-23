@@ -11,7 +11,8 @@ import { Imagem } from './Imagem'
 import { Arquivos, Lista, Topicos } from './Blocos'
 import { Formulario } from './Formulario'
 import { DespesasFixas } from './DespesasFixas'
-import { Agentes } from './Agentes'
+import { criarWidgetDoAgente } from './Agentes'
+import { AGENTES } from './agentes.config'
 import { Markdown } from './Markdown'
 import { Timer } from './Timer'
 import { Contato } from './Contato'
@@ -53,7 +54,16 @@ export interface DefinicaoWidget {
   Componente: ComponentType<{ className?: string; widgetId?: string; opcoes?: Record<string, string> }>
 }
 
+/** Cada agente do arquivo de config é um widget próprio (tipo "agente-<id>"), no catálogo de Programação. */
+const WIDGETS_DOS_AGENTES = Object.fromEntries(
+  AGENTES.map((a) => [
+    `agente-${a.id}`,
+    { titulo: a.nome, icone: <Bot />, descricao: a.descricao, categoria: 'programacao', w: 3, h: 6, Componente: criarWidgetDoAgente(a) } satisfies DefinicaoWidget,
+  ]),
+) as Record<`agente-${string}`, DefinicaoWidget>
+
 export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
+  ...WIDGETS_DOS_AGENTES,
   calendario: { titulo: 'Calendário', icone: <Calendar />, descricao: 'Mês, semana ou dia, com os compromissos escritos', categoria: 'agenda', w: 6, h: 7, Componente: Calendario },
   programacao: { titulo: 'Programação Semanal', icone: <CalendarRange />, descricao: 'Blocos de horário da semana', categoria: 'agenda', w: 8, h: 6, Componente: Semana },
   tarefasDiarias: { titulo: 'Tarefas', icone: <SquareCheck />, descricao: 'Do dia, da semana ou do mês, para marcar como feitas', categoria: 'tarefas', w: 4, h: 6, Componente: TarefasDiarias },
@@ -61,7 +71,6 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   diasAtivos: { titulo: 'Atividades por período', icone: <CalendarDays />, descricao: 'Atividades por dia da semana, por semana ou por mês', categoria: 'analise', w: 6, h: 6, Componente: DiasMaisAtivos },
   handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o agente de planejamento, em 3D', categoria: 'ia', w: 6, h: 10, Componente: HandyChat },
   eventos: { titulo: 'Eventos', icone: <CalendarClock />, descricao: 'Compromissos de hoje e os próximos', categoria: 'agenda', w: 4, h: 6, Componente: Eventos },
-  agentes: { titulo: 'Agentes', icone: <Bot />, descricao: 'Cartões dos seus agentes: clique em um para ler a descrição completa', categoria: 'programacao', w: 6, h: 5, Componente: Agentes },
   markdown: { titulo: 'Markdown', icone: <FileText />, descricao: 'Escreva em Markdown e veja o resultado: títulos, listas, tarefas, código, citações e tabelas', categoria: 'conteudo', w: 6, h: 7, Componente: Markdown },
   texto: { titulo: 'Texto', icone: <Type />, descricao: 'Texto livre com várias fontes, tamanhos e cores', categoria: 'conteudo', w: 4, h: 4, Componente: Texto },
   imagem: { titulo: 'Imagem', icone: <ImageIcon />, descricao: 'Uma imagem sua, salva no navegador', categoria: 'conteudo', w: 6, h: 6, Componente: Imagem },
