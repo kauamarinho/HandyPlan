@@ -34,6 +34,15 @@ describe('BarraDeDesenho', () => {
     expect(container.textContent).not.toMatch(/Ctrl|Alt|Hold/)
   })
 
+  it('clicar de novo na ferramenta ativa a desmarca e o painel some', () => {
+    render(<BarraDeDesenho guiaId="g" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Retângulo' }))
+    expect(screen.getByRole('group', { name: 'Propriedades' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retângulo' }))
+    expect(useDesenhoUi.getState().ferramenta).toBe('selecao')
+    expect(screen.queryByRole('group', { name: 'Propriedades' })).toBeNull()
+  })
+
   it('escolher uma ferramenta a ativa; a trava mantém a escolha', () => {
     render(<BarraDeDesenho guiaId="g" />)
     fireEvent.click(screen.getByRole('button', { name: 'Elipse' }))

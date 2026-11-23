@@ -299,6 +299,22 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
     // biome-ignore lint/correctness/useExhaustiveDependencies: os handlers leem o valor mais novo por agora.current
   }, [rolagem])
 
+  // Backspace ou Delete apaga o que está selecionado (fora de campos de texto e de janelas abertas)
+  useEffect(() => {
+    const apagar = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return
+      const { ferramenta: f, selecao: sel } = useDesenhoUi.getState()
+      if (f !== 'selecao' || sel.length === 0) return
+      if ((e.target as Element | null)?.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('[role="dialog"]')) return
+      e.preventDefault()
+      const ids = new Set(sel)
+      confirmar(agora.current.guardados.filter((x) => !ids.has(x.id)))
+      useDesenhoUi.getState().definir({ selecao: [] })
+    }
+    window.addEventListener('keydown', apagar)
+    return () => window.removeEventListener('keydown', apagar)
+  }, [confirmar])
+
   // Imagens colam na área (a colagem de imagem é um evento do navegador, não um atalho nosso)
   useEffect(() => {
     const colar = (e: ClipboardEvent) => {

@@ -74,6 +74,11 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
       arquivo.current?.click()
       return
     }
+    // Clicar de novo na ferramenta que já está ativa a desmarca (volta para a seleção) e o painel some
+    if (id === ferramenta && id !== 'selecao') {
+      definir({ ferramenta: 'selecao', selecao: [] })
+      return
+    }
     definir({ ferramenta: id, ...(id === 'selecao' ? {} : { selecao: [] }) })
   }
 
@@ -110,7 +115,7 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
   return (
     <>
       {/* Barra de ferramentas */}
-      <div role="toolbar" aria-label="Ferramentas de desenho" className={`${cartao} pointer-events-auto absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto p-1`}>
+      <div role="toolbar" aria-label="Ferramentas de desenho" className={`${cartao} pointer-events-auto absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 min-[1500px]:-top-[55px] items-center gap-0.5 overflow-x-auto p-1`}>
         <button type="button" aria-pressed={travada} aria-label={travada ? 'Ferramenta travada: clique para destravar' : 'Travar a ferramenta'} title={travada ? 'Ferramenta travada' : 'Travar a ferramenta'} onClick={() => definir({ travada: !travada })} className={`${botao} ${travada ? 'bg-brand-500/15 text-brand-600' : ''}`}>
           {travada ? <Lock aria-hidden className="size-[18px]" strokeWidth={1.5} /> : <LockOpen aria-hidden className="size-[18px]" strokeWidth={1.5} />}
         </button>
@@ -168,7 +173,7 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
 
       {/* Propriedades do que está selecionado (ou do que vai ser desenhado) */}
       {painelAberto && (
-        <div role="group" aria-label="Propriedades" className={`${cartao} pointer-events-auto absolute left-3 top-16 z-30 max-h-[calc(100%-8rem)] w-56 space-y-3.5 overflow-y-auto p-3`}>
+        <div role="group" aria-label="Propriedades" className={`${cartao} pointer-events-auto absolute left-3 top-16 z-30 min-[1500px]:top-3 max-h-[calc(100%-8rem)] w-56 space-y-3.5 overflow-y-auto p-3`}>
           {so('retangulo', 'losango', 'elipse') && (
             <Secao titulo="Preenchimento">
               <Cores valor={base.preenchimento} cores={CORES_FUNDO} aoEscolher={(preenchimento) => aplicar({ preenchimento })} rotulo="Cor do preenchimento" />
