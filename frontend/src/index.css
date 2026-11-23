@@ -1155,3 +1155,8 @@ html[data-lateral='escura'] .lateral {
   background: var(--color-slate-100);
   font-weight: 600;
 }
+
+/* Durante a abertura, os avisos esperam: ela cobre o app inteiro e o aviso apareceria por cima */
+.abrindo [data-sonner-toaster] {
+  visibility: hidden;
+}

@@ -23,7 +23,7 @@ type Fase = 'entra' | 'nome' | 'recolhe' | 'logo'
 
 /**
  * Abertura do app, toda em código (nítida em qualquer tela): num fundo azul, o Handy entra saltitando, o nome sai
- * de trás dele e recolhe, o Handy se despede e a logo do AceleraDev aparece. Depois a abertura esmaece e revela o app.
+ * de trás dele e recolhe, o Handy se despede e a logo do AceleraDev aparece, com o "Powered by" abrindo à esquerda dela. Depois a abertura esmaece e revela o app.
  * Toca uma vez por sessão do navegador; clicar ou apertar uma tecla pula; com movimento reduzido é pulada.
  */
 export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
@@ -101,12 +101,28 @@ export function Abertura({ aoTerminar }: { aoTerminar: () => void }) {
         </div>
       </div>
 
-      <img
-        src={logo}
-        alt="AceleraDev"
-        draggable={false}
-        className={`pointer-events-none absolute w-[min(52vmin,300px)] select-none transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${handySaiu ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
-      />
+      {/*
+        O ícone do AceleraDev fica no centro, parado. O "Powered by" abre para a esquerda dele pela mesma técnica do nome
+        do Handy: um contêiner que corta (overflow-hidden), colado ao ícone, e o texto deslizando de dentro para fora
+        (translate + opacity, 900 ms, mesma curva). Fica absoluto: não desloca o ícone nem o resto do layout.
+      */}
+      <div className="pointer-events-none absolute w-[min(52vmin,300px)]">
+        <div className="absolute right-full top-1/2 -translate-y-1/2 overflow-hidden font-serif text-2xl leading-none sm:text-4xl">
+          <p
+            className={`whitespace-nowrap pl-[0.1em] pr-[0.3em] text-[#ffffff]/70 transition-[translate,opacity] duration-[900ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none ${
+              handySaiu ? '' : 'translate-x-full opacity-0'
+            }`}
+          >
+            Powered by
+          </p>
+        </div>
+        <img
+          src={logo}
+          alt="AceleraDev"
+          draggable={false}
+          className={`w-full select-none transition-[opacity,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${handySaiu ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}
+        />
+      </div>
     </div>
   )
 }
