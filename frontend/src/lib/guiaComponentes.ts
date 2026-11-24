@@ -253,7 +253,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     combina: ['atividades', 'diasAtivos', 'tarefasDiarias'],
   },
   handy: {
-    resumo: 'O agente de planejamento. Você conversa por texto ou voz, e ele consulta a sua agenda, cria tarefas e sugere como organizar a semana.',
+    resumo: 'O assistente de planejamento. Você conversa por texto ou voz, e ele consulta a sua agenda, cria tarefas e sugere como organizar a semana.',
     comoFunciona: [
       { titulo: 'Peça em linguagem comum', texto: 'Escreva como falaria com alguém: “marca academia amanhã às 7h”. Ele entende e cria a tarefa.' },
       { titulo: 'Fale, se preferir', texto: 'O microfone ouve o seu pedido e o escreve para você. O Handy responde sempre por escrito, sem voz.' },

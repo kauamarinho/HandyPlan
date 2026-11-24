@@ -123,7 +123,7 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
   // O Handy tem aba fixa própria: o modelo fica só para guias antigas, fora do "Nova guia"
   handy: {
     rotulo: 'Handy',
-    descricao: 'O chat com o agente de planejamento, sozinho na guia',
+    descricao: 'O chat com o assistente de planejamento, sozinho na guia',
     oculto: true,
     widgets: [{ tipo: 'handy', x: 0, y: 0, w: 12, h: 12 }],
   },

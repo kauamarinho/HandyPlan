@@ -102,7 +102,7 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
     <Widget
       icone={<Hand />}
       titulo="Handy"
-      subtitulo="Seu agente de planejamento semanal"
+      subtitulo="Seu assistente de planejamento semanal"
       className={className}
       preencher
       acao={

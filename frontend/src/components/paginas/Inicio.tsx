@@ -61,7 +61,7 @@ function ApresentacaoHandy({ en }: { en: boolean }) {
       <div>
         <p className="text-[13px] font-medium text-slate-500">{en ? 'Meet Handy' : 'Conheça o Handy'}</p>
         <h2 className="mt-1.5 font-serif text-[2rem] leading-[2.375rem] text-slate-900">
-          {en ? 'This is Handy, your AI agent' : 'Este é o Handy, o seu agente de IA'}
+          {en ? 'This is Handy, your AI assistant' : 'Este é o Handy, o seu assistente de IA'}
         </h2>
         <p className="mt-3 max-w-[54ch] text-slate-600">
           {en
@@ -223,8 +223,8 @@ export function Inicio() {
           </h1>
           <p className="mt-6 max-w-[46ch] text-lg leading-8 text-slate-600">
             {en
-              ? 'Handy brings your calendar, tasks, notes and a planning agent together in boards you assemble yourself.'
-              : 'O Handy reúne calendário, tarefas, anotações e um agente de planejamento em painéis que você mesmo monta.'}
+              ? 'Handy brings your calendar, tasks, notes and a planning assistant together in boards you assemble yourself.'
+              : 'O Handy reúne calendário, tarefas, anotações e um assistente de planejamento em painéis que você mesmo monta.'}
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <button type="button" className="btn-primary h-11" onClick={() => irPara('painel')}>

@@ -60,7 +60,7 @@ export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
   tarefasDiarias: { titulo: 'Tarefas', icone: <SquareCheck />, descricao: 'Do dia, da semana ou do mês, para marcar como feitas', categoria: 'tarefas', w: 4, h: 6, Componente: TarefasDiarias },
   atividades: { titulo: 'Atividades mais feitas', icone: <Trophy />, descricao: 'Ranking das atividades da agenda', categoria: 'analise', w: 6, h: 6, Componente: AtividadesMaisFeitas },
   diasAtivos: { titulo: 'Atividades por período', icone: <CalendarDays />, descricao: 'Atividades por dia da semana, por semana ou por mês', categoria: 'analise', w: 6, h: 6, Componente: DiasMaisAtivos },
-  handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o agente de planejamento, em 3D', categoria: 'ia', w: 6, h: 10, Componente: HandyChat },
+  handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o assistente de planejamento, em 3D', categoria: 'ia', w: 6, h: 10, Componente: HandyChat },
   eventos: { titulo: 'Eventos', icone: <CalendarClock />, descricao: 'Compromissos de hoje e os próximos', categoria: 'agenda', w: 4, h: 6, Componente: Eventos },
   markdown: { titulo: 'Markdown', icone: <FileText />, descricao: 'Escreva em Markdown e veja o resultado: títulos, listas, tarefas, código, citações e tabelas', categoria: 'conteudo', w: 6, h: 7, Componente: Markdown },
   texto: { titulo: 'Texto', icone: <Type />, descricao: 'Texto livre com várias fontes, tamanhos e cores', categoria: 'conteudo', w: 4, h: 4, Componente: Texto },
