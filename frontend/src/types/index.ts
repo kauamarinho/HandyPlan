@@ -69,4 +69,6 @@ export interface MensagemAgente {
 export interface RespostaAgente {
   mensagem: MensagemAgente
   agendaAlterada: boolean
+  /** A tarefa que o Handy acabou de criar: o app oferece "Desfazer" para ela */
+  tarefaCriadaId?: number | null
 }

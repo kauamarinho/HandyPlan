@@ -21,6 +21,19 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.7',
+    data: '2026-11-24',
+    titulo: { pt: 'Handy sem chave externa, horas relativas e Desfazer', en: 'Handy without an external key, relative times and Undo' },
+    resumo: {
+      pt: 'O Handy roda inteiro no próprio servidor, entende horários como “daqui a 5 horas” e deixa desfazer a tarefa que acabou de criar.',
+      en: 'Handy runs entirely on the server itself, understands times like “in 5 hours” and lets you undo the task it just created.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'O Handy não depende mais de chave de IA externa: tudo roda no próprio servidor, sem custo', en: 'Handy no longer depends on an external AI key: everything runs on the server itself, at no cost' } },
+      { tipo: 'novo', texto: { pt: 'Handy: entende “daqui a 5 horas” e “em 30 minutos”, pergunta de volta quando falta a hora ou o dia e tem o botão Desfazer depois de criar uma tarefa', en: 'Handy: understands “in 5 hours” and “in 30 minutes”, asks back when the time or day is missing, and has an Undo button after creating a task' } },
+    ],
+  },
+  {
     versao: '2.6',
     data: '2026-11-22',
     titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },

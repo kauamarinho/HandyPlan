@@ -24,8 +24,6 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/handyplan
       DB_USUARIO: ${DB_USUARIO:-handyplan}
       DB_SENHA: ${DB_SENHA:-handyplan}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
       # Plugins: sem as variáveis, cada um fica desligado e o app mostra o que falta configurar
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}

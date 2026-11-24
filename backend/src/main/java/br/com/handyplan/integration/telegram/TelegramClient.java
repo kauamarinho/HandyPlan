@@ -100,7 +100,7 @@ public class TelegramClient {
     /** Descrição do bot e o menu de comandos, para quem abre a conversa pela primeira vez. A foto só muda pelo @BotFather. */
     public void configurarPerfil() {
         http.post().uri("/setMyShortDescription")
-                .body(Map.of("short_description", "O Handy, seu agente de planejamento: mande uma tarefa e ele anota na sua agenda."))
+                .body(Map.of("short_description", "O Handy, seu assistente de planejamento: mande uma tarefa e ele anota na sua agenda."))
                 .retrieve().toBodilessEntity();
         http.post().uri("/setMyDescription")
                 .body(Map.of("description", "Olá! Eu sou o Handy, a mãozinha do seu planejamento.\n\n"
