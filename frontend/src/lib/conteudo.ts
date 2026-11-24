@@ -21,6 +21,18 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.10',
+    data: '2026-11-24',
+    titulo: { pt: 'Projetos da comunidade Acelera Dev', en: 'Acelera Dev community projects' },
+    resumo: {
+      pt: 'A página do Acelera Dev ganhou um carrossel com os projetos da comunidade.',
+      en: 'The Acelera Dev page now has a carousel with the community projects.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Acelera Dev: os projetos da comunidade num carrossel, com setas, bolinhas, arrastar, teclado e troca automática opcional', en: 'Acelera Dev: the community projects in a carousel, with arrows, dots, drag, keyboard and optional auto-advance' } },
+    ],
+  },
+  {
     versao: '2.6',
     data: '2026-11-22',
     titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },
