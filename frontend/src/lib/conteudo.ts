@@ -21,6 +21,18 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.11',
+    data: '2026-11-24',
+    titulo: { pt: 'Favoritar e fixar só na barra lateral', en: 'Favorite and pin only in the sidebar' },
+    resumo: {
+      pt: 'Favoritar e fixar guias agora ficam só na barra lateral, e as abas do topo ficam mais limpas.',
+      en: 'Favoriting and pinning tabs now live only in the sidebar, and the top tabs are cleaner.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'Favoritar e fixar só aparecem na barra lateral, não mais nas abas do topo', en: 'Favorite and pin only show in the sidebar, no longer in the top tabs' } },
+    ],
+  },
+  {
     versao: '2.6',
     data: '2026-11-22',
     titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },
