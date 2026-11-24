@@ -83,7 +83,7 @@ export const CATEGORIAS_EN: Record<CategoriaWidget, string> = {
 }
 
 export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string }> = {
-  agentes: { titulo: 'Agents', descricao: 'Cards for agents you create: icon, name and description, with the Kanban-style +' },
+  agentes: { titulo: 'AI assistant', descricao: 'One assistant as a card, like Contact: icon, name and description (or a list of them)' },
   calendario: { titulo: 'Calendar', descricao: 'Month, week or day, with appointments written out' },
   programacao: { titulo: 'Weekly schedule', descricao: 'Time blocks for the week' },
   tarefasDiarias: { titulo: 'Tasks', descricao: 'For the day, the week or the month, to check off' },

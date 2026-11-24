@@ -10,11 +10,22 @@ export interface AgenteDoUsuario {
   icone: string
   nome: string
   descricao: string
+  /** No cartão individual: mostra só o avatar e o nome (a seta abre a descrição) */
+  recolhido?: boolean
 }
+
+/** Como o widget aparece: um assistente em cartão, ou vários em lista (cada forma guarda os próprios assistentes) */
+export type ModoAssistente = 'um' | 'lista'
+
+/** Chave dos dados do cartão individual de um widget: separada da lista, como no Contato */
+export const chaveDoUm = (widgetId: string) => `${widgetId}:um`
 
 interface Estado {
   /** Os agentes de cada widget Agentes */
   porWidget: Record<string, AgenteDoUsuario[]>
+  /** O modo escolhido de cada widget; sem escolha, vale 'lista' se ele já tinha assistentes, senão 'um' */
+  modos: Record<string, ModoAssistente>
+  definirModo: (widgetId: string, modo: ModoAssistente) => void
   /** Cria um agente vazio e devolve o id */
   adicionar: (widgetId: string) => string
   editar: (widgetId: string, id: string, mudanca: Partial<Omit<AgenteDoUsuario, 'id'>>) => void
@@ -28,6 +39,8 @@ export const useAgentesStore = create<Estado>()(
   persist(
     (set, get) => ({
       porWidget: {},
+      modos: {},
+      definirModo: (widgetId, modo) => set((s) => ({ modos: { ...s.modos, [widgetId]: modo } })),
       adicionar: (widgetId) => {
         const id = novoId()
         const lista = get().porWidget[widgetId] ?? []

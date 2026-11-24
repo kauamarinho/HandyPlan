@@ -21,6 +21,18 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.8',
+    data: '2026-11-24',
+    titulo: { pt: 'Assistente de IA em cartão', en: 'AI assistant as a card' },
+    resumo: {
+      pt: 'O Handy agora é o seu assistente de IA e cada assistente ganhou o seu próprio cartão, como o Contato.',
+      en: 'Handy is now your AI assistant and each assistant has its own card, like Contact.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Assistente de IA: um cartão individual por widget, igual ao Contato (avatar, nome, descrição e seta para recolher); o ícone do topo troca para a lista de assistentes', en: 'AI assistant: one individual card per widget, like Contact (avatar, name, description and a collapse arrow); the top icon switches to the assistants list' } },
+    ],
+  },
+  {
     versao: '2.6',
     data: '2026-11-22',
     titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },

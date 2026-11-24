@@ -54,7 +54,7 @@ export interface DefinicaoWidget {
 }
 
 export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
-  agentes: { titulo: 'Agentes', icone: <Bot />, descricao: 'Cartões de agentes que você cria: ícone, nome e descrição, com o + do Kanban', categoria: 'programacao', w: 6, h: 6, Componente: Agentes },
+  agentes: { titulo: 'Assistente de IA', icone: <Bot />, descricao: 'Um assistente em cartão, como o Contato: ícone, nome e descrição (ou uma lista deles)', categoria: 'programacao', w: 3, h: 6, Componente: Agentes },
   calendario: { titulo: 'Calendário', icone: <Calendar />, descricao: 'Mês, semana ou dia, com os compromissos escritos', categoria: 'agenda', w: 6, h: 7, Componente: Calendario },
   programacao: { titulo: 'Programação Semanal', icone: <CalendarRange />, descricao: 'Blocos de horário da semana', categoria: 'agenda', w: 8, h: 6, Componente: Semana },
   tarefasDiarias: { titulo: 'Tarefas', icone: <SquareCheck />, descricao: 'Do dia, da semana ou do mês, para marcar como feitas', categoria: 'tarefas', w: 4, h: 6, Componente: TarefasDiarias },
