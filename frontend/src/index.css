@@ -64,6 +64,11 @@
   --shell-sombra: 0 4px 8px -2px rgb(45 58 74 / 0.07), 0 16px 36px -8px rgb(45 58 74 / 0.14);
 }
 
+/* Altura única dos controles da linha do topo (Nova tarefa, Editar guia, barra de desenho...): mude aqui e todos acompanham */
+:root {
+  --altura-controle: 2.25rem;
+}
+
 html,
 body,
 #root {

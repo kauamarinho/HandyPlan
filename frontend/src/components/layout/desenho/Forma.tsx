@@ -1,4 +1,4 @@
-import { caminhoDoLapis, type Elemento, FONTES, pontasDaSeta } from '../../../lib/desenho'
+import { aceitaTextoDentro, areaDoTexto, caminhoDoLapis, type Elemento, FONTES, pontasDaSeta, quebrarTexto } from '../../../lib/desenho'
 
 /** A cor 'auto' segue o tema: escura no claro e clara no escuro (o token já se inverte no tema escuro). */
 export const COR_AUTO = 'var(--color-slate-900)'
@@ -90,8 +90,27 @@ export function Forma({ el, resolver = resolverCorPadrao, ativo = false, apagand
       {ativo && faixa}
       {/* Forma preenchida: o miolo também pega o mouse; vazia, só o traço (assim dá para clicar nos widgets por baixo) */}
       <g style={{ pointerEvents: ativo && preench !== 'none' ? 'auto' : 'none' }}>{miolo}</g>
+      {aceitaTextoDentro(el) && el.texto?.trim() && <TextoDaForma el={el} cor={traco} />}
     </g>
   )
 }
 
 const FONTS = (el: Elemento) => FONTES[el.fonte]
+
+/** Texto dentro da forma: centralizado, com quebra de linha dentro da área útil. Não pega o mouse (o clique vai para a forma). */
+function TextoDaForma({ el, cor }: { el: Elemento; cor: string }) {
+  const linhas = quebrarTexto(el.texto ?? '', areaDoTexto(el).w, el.tamanhoFonte)
+  const passo = el.tamanhoFonte * 1.3
+  const cx = el.x + el.w / 2
+  const topo = el.y + el.h / 2 - (linhas.length * passo) / 2
+  return (
+    <text x={cx} y={topo} fill={cor} fontFamily={FONTS(el)} fontSize={el.tamanhoFonte} textAnchor="middle" dominantBaseline="hanging" pointerEvents="none" style={{ whiteSpace: 'pre', userSelect: 'none' }}>
+      {linhas.map((l, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: as linhas são refeitas a cada edição, a posição é a identidade
+        <tspan key={i} x={cx} dy={i === 0 ? 0 : passo}>
+          {l || ' '}
+        </tspan>
+      ))}
+    </text>
+  )
+}

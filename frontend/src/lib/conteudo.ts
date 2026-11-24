@@ -21,6 +21,21 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.9',
+    data: '2026-11-24',
+    titulo: { pt: 'Barra de desenho alinhada, cursor da borracha e texto nas formas', en: 'Aligned drawing bar, eraser cursor and text in shapes' },
+    resumo: {
+      pt: 'A barra do Modo livre ficou na altura dos botões do topo, a borracha tem cursor próprio e as formas aceitam texto.',
+      en: 'The Free mode bar lines up with the top buttons, the eraser has its own cursor and shapes accept text.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Cursor da borracha: o mesmo ícone da barra, em branco e com contorno escuro, só sobre a área de desenho e enquanto a borracha está ativa', en: 'Eraser cursor: the same icon as the toolbar, in white with a dark outline, only over the drawing area and while the eraser is active' } },
+      { tipo: 'melhoria', texto: { pt: 'A barra de desenho do Modo livre tem a mesma altura dos botões do topo e, em telas largas, fica no espaço vazio do cabeçalho, sem cobrir nada', en: 'The Free mode drawing bar has the same height as the top buttons and, on wide screens, sits in the header’s empty space without covering anything' } },
+      { tipo: 'novo', texto: { pt: 'Modo livre: dê dois cliques na borda de uma forma (retângulo, losango ou elipse) para escrever dentro dela; o texto fica centralizado, quebra a linha e acompanha a forma. Enter confirma, Shift+Enter quebra a linha e Esc cancela', en: 'Free mode: double-click the edge of a shape (rectangle, diamond or ellipse) to write inside it; the text is centered, wraps and follows the shape. Enter confirms, Shift+Enter adds a line and Esc cancels' } },
+      { tipo: 'melhoria', texto: { pt: 'Modo livre: o painel de propriedades do desenho fica centralizado na vertical, ao lado da barra lateral', en: 'Free mode: the drawing properties panel is now vertically centered, next to the sidebar' } },
+    ],
+  },
+  {
     versao: '2.6',
     data: '2026-11-22',
     titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },
