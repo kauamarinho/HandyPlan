@@ -6,9 +6,19 @@ on:
   pull_request:
     branches: [main]
 
+# O CI só lê o código: sem isso o token herda o padrão do repositório (pode ser leitura e escrita).
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a execução antiga; na main nunca cancela, para não perder o sinal de um commit.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
@@ -24,6 +34,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
