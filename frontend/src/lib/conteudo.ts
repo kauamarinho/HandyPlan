@@ -43,15 +43,35 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
-    versao: '2.6',
-    data: '2026-11-22',
-    titulo: { pt: 'Agentes seus, traço automático e guias entre seções', en: 'Your own agents, automatic stroke and tabs between sections' },
+    versao: '2.7',
+    data: '2026-11-23',
+    titulo: { pt: 'Assistente de IA em cartão, barra de desenho alinhada e cursor da borracha', en: 'AI assistant as a card, aligned drawing bar and eraser cursor' },
     resumo: {
-      pt: 'Os agentes agora são seus: você cria, escolhe o ícone e escreve o nome e a descrição. O traço do desenho segue o tema e as guias se arrastam entre Guias e Modo livre.',
-      en: 'Agents are now yours: you create them, pick the icon and write the name and description. The drawing stroke follows the theme and tabs can be dragged between Tabs and Free mode.',
+      pt: 'O Handy agora é o seu assistente de IA, cada assistente ganhou o seu próprio cartão, a barra do Modo livre ficou na altura dos botões do topo e a borracha tem cursor próprio.',
+      en: 'Handy is now your AI assistant, each assistant has its own card, the Free mode bar lines up with the top buttons and the eraser has its own cursor.',
     },
     mudancas: [
-      { tipo: 'novo', texto: { pt: 'Widget Agentes: crie agentes com o +, no estilo do Kanban, escolha o ícone numa grade e escreva nome e descrição; um único Editar', en: 'Agents widget: create agents with the + in Kanban style, pick the icon from a grid and write name and description; a single Edit' } },
+      { tipo: 'novo', texto: { pt: 'Assistente de IA: um cartão individual por widget, igual ao Contato (avatar, nome, descrição e seta para recolher); o ícone do topo troca para a lista de assistentes', en: 'AI assistant: one individual card per widget, like Contact (avatar, name, description and a collapse arrow); the top icon switches to the assistants list' } },
+      { tipo: 'novo', texto: { pt: 'Cursor da borracha: o mesmo ícone da barra, em branco e com contorno escuro, só sobre a área de desenho e enquanto a borracha está ativa', en: 'Eraser cursor: the same icon as the toolbar, in white with a dark outline, only over the drawing area and while the eraser is active' } },
+      { tipo: 'melhoria', texto: { pt: 'A barra de desenho do Modo livre tem a mesma altura dos botões do topo e, em telas largas, fica no espaço vazio do cabeçalho, sem cobrir nada', en: 'The Free mode drawing bar has the same height as the top buttons and, on wide screens, sits in the header’s empty space without covering anything' } },
+      { tipo: 'novo', texto: { pt: 'Handy: entende “daqui a 5 horas” e “em 30 minutos”, pergunta de volta quando falta a hora ou o dia e tem o botão Desfazer depois de criar uma tarefa', en: 'Handy: understands “in 5 hours” and “in 30 minutes”, asks back when the time or day is missing, and has an Undo button after creating a task' } },
+      { tipo: 'melhoria', texto: { pt: 'O Handy não depende mais de chave de IA externa: tudo roda no próprio servidor, sem custo', en: 'Handy no longer depends on an external AI key: everything runs on the server itself, at no cost' } },
+      { tipo: 'novo', texto: { pt: 'Modo livre: dê dois cliques na borda de uma forma (retângulo, losango ou elipse) para escrever dentro dela; o texto fica centralizado, quebra a linha e acompanha a forma. Enter confirma, Shift+Enter quebra a linha e Esc cancela', en: 'Free mode: double-click the edge of a shape (rectangle, diamond or ellipse) to write inside it; the text is centered, wraps and follows the shape. Enter confirms, Shift+Enter adds a line and Esc cancels' } },
+      { tipo: 'melhoria', texto: { pt: 'Modo livre: o painel de propriedades do desenho fica centralizado na vertical, ao lado da barra lateral', en: 'Free mode: the drawing properties panel is now vertically centered, next to the sidebar' } },
+      { tipo: 'novo', texto: { pt: 'Acelera Dev: os projetos da comunidade num carrossel, com setas, bolinhas, arrastar, teclado e troca automática opcional', en: 'Acelera Dev: the community projects in a carousel, with arrows, dots, drag, keyboard and optional auto-advance' } },
+      { tipo: 'melhoria', texto: { pt: '“Agente” virou “Assistente” em todo o app e no site', en: '“Agent” became “Assistant” across the app and the site' } },
+    ],
+  },
+  {
+    versao: '2.6',
+    data: '2026-11-22',
+    titulo: { pt: 'Assistentes seus, traço automático e guias entre seções', en: 'Your own assistants, automatic stroke and tabs between sections' },
+    resumo: {
+      pt: 'Os assistentes agora são seus: você cria, escolhe o ícone e escreve o nome e a descrição. O traço do desenho segue o tema e as guias se arrastam entre Guias e Modo livre.',
+      en: 'Assistants are now yours: you create them, pick the icon and write the name and description. The drawing stroke follows the theme and tabs can be dragged between Tabs and Free mode.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Widget Assistentes: crie assistentes com o +, no estilo do Kanban, escolha o ícone numa grade e escreva nome e descrição; um único Editar', en: 'Assistants widget: create assistants with the + in Kanban style, pick the icon from a grid and write name and description; a single Edit' } },
       { tipo: 'novo', texto: { pt: 'Arraste uma guia entre as seções Guias e Modo livre, sem passar delas', en: 'Drag a tab between the Tabs and Free mode sections, without going past them' } },
       { tipo: 'melhoria', texto: { pt: 'No desenho do Modo livre o traço é automático: preto no tema claro, branco no escuro (não há mais seletor de cor do traço)', en: 'In Free mode drawing the stroke is automatic: black on the light theme, white on the dark one (the stroke color picker is gone)' } },
       { tipo: 'melhoria', texto: { pt: 'O “Powered by” da abertura ficou em branco', en: 'The opening’s “Powered by” is now white' } },
@@ -60,14 +80,14 @@ export const VERSOES: Versao[] = [
   {
     versao: '2.5',
     data: '2026-11-22',
-    titulo: { pt: 'Desenho no Modo livre, agentes individuais e sem atalhos', en: 'Drawing in Free mode, individual agents and no shortcuts' },
+    titulo: { pt: 'Desenho no Modo livre, assistentes individuais e sem atalhos', en: 'Drawing in Free mode, individual assistants and no shortcuts' },
     resumo: {
-      pt: 'O Modo livre ganhou uma barra de desenho e um fundo liso, cada agente virou um widget próprio e os atalhos de teclado saíram do app.',
-      en: 'Free mode gained a drawing toolbar and a plain background, each agent became its own widget and keyboard shortcuts were removed from the app.',
+      pt: 'O Modo livre ganhou uma barra de desenho e um fundo liso, cada assistente virou um widget próprio e os atalhos de teclado saíram do app.',
+      en: 'Free mode gained a drawing toolbar and a plain background, each assistant became its own widget and keyboard shortcuts were removed from the app.',
     },
     mudancas: [
       { tipo: 'novo', texto: { pt: 'Barra de desenho no Modo livre: formas, setas, linhas, lápis, texto, imagens e borracha, com cores, espessura, giro, agrupar e exportar como imagem', en: 'Drawing toolbar in Free mode: shapes, arrows, lines, pencil, text, images and eraser, with colors, stroke width, rotation, grouping and export as image' } },
-      { tipo: 'novo', texto: { pt: 'Cada agente é um widget próprio na categoria Programação, com avatar redondo e a descrição completa ao clicar', en: 'Each agent is its own widget in the Programming category, with a round avatar and the full description on click' } },
+      { tipo: 'novo', texto: { pt: 'Cada assistente é um widget próprio na categoria Programação, com avatar redondo e a descrição completa ao clicar', en: 'Each assistant is its own widget in the Programming category, with a round avatar and the full description on click' } },
       { tipo: 'melhoria', texto: { pt: 'O fundo do Modo livre ficou liso, sem o pontilhado', en: 'The Free mode background is now plain, without the dots' } },
       { tipo: 'melhoria', texto: { pt: 'Os atalhos de teclado foram removidos, junto com o selo Ctrl K: a busca abre pelo clique', en: 'Keyboard shortcuts were removed, along with the Ctrl K badge: search opens by click' } },
     ],
@@ -75,14 +95,14 @@ export const VERSOES: Versao[] = [
   {
     versao: '2.4',
     data: '2026-11-22',
-    titulo: { pt: 'Widgets Markdown e Agentes, avisos unificados', en: 'Markdown and Agents widgets, unified notices' },
+    titulo: { pt: 'Widgets Markdown e Assistentes, avisos unificados', en: 'Markdown and Assistants widgets, unified notices' },
     resumo: {
       pt: 'Dois widgets novos, os alertas do dia no mesmo sistema de avisos do app e uma barra lateral mais estreita.',
       en: 'Two new widgets, day alerts in the app’s notice system and a narrower sidebar.',
     },
     mudancas: [
       { tipo: 'novo', texto: { pt: 'Widget Markdown: escreva e veja o resultado, com títulos, listas, tarefas, código, citações e tabelas', en: 'Markdown widget: write and preview with headings, lists, tasks, code, quotes and tables' } },
-      { tipo: 'novo', texto: { pt: 'Widget Agentes (Programação): cartões com avatar, nome e descrição; clicar abre a descrição completa', en: 'Agents widget (Programming): cards with avatar, name and description; clicking opens the full description' } },
+      { tipo: 'novo', texto: { pt: 'Widget Assistentes (Programação): cartões com avatar, nome e descrição; clicar abre a descrição completa', en: 'Assistants widget (Programming): cards with avatar, name and description; clicking opens the full description' } },
       { tipo: 'novo', texto: { pt: 'Na abertura, o “Powered by” abre à esquerda do ícone do AceleraDev', en: 'In the opening, “Powered by” unfolds to the left of the AceleraDev icon' } },
       { tipo: 'melhoria', texto: { pt: 'Os alertas do dia (como “está acontecendo”) usam os mesmos avisos flutuantes do resto do app', en: 'Day alerts (like “is happening”) use the same floating notices as the rest of the app' } },
       { tipo: 'melhoria', texto: { pt: 'Barra lateral mais estreita e Resumo financeiro mais compacto', en: 'Narrower sidebar and a more compact Financial summary' } },

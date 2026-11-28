@@ -31,7 +31,20 @@ import java.util.stream.Collectors;
 @Component
 public class AgenteLocal {
 
-    public record Resultado(String texto, boolean agendaAlterada) {
+    /** {@code tarefaCriadaId} é a tarefa que acabou de ser criada (o app oferece "Desfazer" para ela). */
+    public record Resultado(String texto, boolean agendaAlterada, Long tarefaCriadaId) {
+        public Resultado(String texto, boolean agendaAlterada) {
+            this(texto, agendaAlterada, null);
+        }
+    }
+
+    /** As perguntas que o Handy faz quando falta informação; a conversa seguinte junta a resposta ao pedido original. */
+    static final String PERGUNTA_HORA = "Que horas devo marcar";
+    static final String PERGUNTA_QUANDO = "Para quando devo marcar";
+
+    /** Vale para a resposta do Handy: ele fez uma pergunta e espera o complemento. */
+    public static boolean ehPergunta(String respostaDoHandy) {
+        return respostaDoHandy != null && (respostaDoHandy.startsWith(PERGUNTA_HORA) || respostaDoHandy.startsWith(PERGUNTA_QUANDO));
     }
 
     private static final Locale PT = Locale.of("pt", "BR");
@@ -168,11 +181,12 @@ public class AgenteLocal {
         LocalDate data = c.data();
         LocalTime hora = c.hora();
         List<String> avisos = new ArrayList<>();
+        // Falta informação: pergunta de volta em vez de adivinhar (a resposta é juntada ao pedido na próxima mensagem)
+        if (hora == null && data == null && c.recorrencia() == null) {
+            return new Resultado(PERGUNTA_QUANDO + " \"" + c.alvo() + "\"? Diga o dia e a hora, por exemplo: \"amanhã às 7h\".", false);
+        }
         if (hora == null) {
-            hora = data == null || data.equals(agora.toLocalDate())
-                    ? agora.toLocalTime().withMinute(0).withSecond(0).withNano(0).plusHours(1)
-                    : LocalTime.of(9, 0);
-            avisos.add("Como você não disse a hora, coloquei às " + hora(hora) + ".");
+            return new Resultado(PERGUNTA_HORA + " \"" + c.alvo() + "\" " + nomeDia(data, agora.toLocalDate()) + "? Por exemplo: \"às 7h\".", false);
         }
         if (data == null) data = hora.isAfter(agora.toLocalTime()) ? agora.toLocalDate() : agora.toLocalDate().plusDays(1);
         int duracao = c.duracaoMin() != null ? c.duracaoMin() : 60;
@@ -192,7 +206,7 @@ public class AgenteLocal {
                 : "para " + nomeDia(data, agora.toLocalDate()) + " às " + hora(hora);
         String texto = "Pronto! Marquei \"" + t.titulo() + "\" " + quando + ". Dura " + duracaoTexto(duracao) + "."
                 + (avisos.isEmpty() ? "" : " " + String.join(" ", avisos));
-        return new Resultado(texto, true);
+        return new Resultado(texto, true, t.id());
     }
 
     private Resultado mudarStatus(Long usuarioId, Comando c, LocalDateTime agora, StatusTarefa status) {

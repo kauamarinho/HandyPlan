@@ -93,6 +93,8 @@ public final class InterpretadorComando {
     private static final Pattern DATA_BARRA = p("\\b(?:(?:em|no dia|dia|para)\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b");
     private static final Pattern EM_DIAS = p("\\b(?:daqui a|em) (\\d+|" + NUM + ") dias?\\b");
 
+    private static final Pattern EM_TEMPO = p("\\b(?:daqui a|daqui|em|dentro de)\\s+(\\d+|" + NUM + "|meia)\\s*(horas?|hrs?|minutos?|mins?)\\b(?:\\s+e\\s+(meia|\\d{1,2})(?:\\s*min(?:utos)?)?)?");
+
     private static final Pattern MEIO_DIA = p("\\b(?:(?:ao|as|a|pelo|para o|pro)\\s+)?meio[- ]dia(?: e meia)?\\b");
     private static final Pattern MEIA_NOITE = p("\\b(?:(?:a|as|para a)\\s+)?meia[- ]noite\\b");
     private static final Pattern HORA_MINUTO = p("\\b(?:(?:as|a|pelas|por volta das|para as|pras|ate as)\\s+)?(\\d{1,2})(?::|h)(\\d{2})\\b(?:\\s*(?:hs?|horas?)\\b)?");
@@ -156,10 +158,23 @@ public final class InterpretadorComando {
             marcar(usado, m);
         }
 
-        // A duração vem antes da hora: em "por 2 horas" o "2 horas" não é um horário
-        Integer duracao = duracao(n, usado);
-        LocalDate data = data(n, usado, agora);
-        LocalTime hora = hora(n, usado);
+        // Tempo relativo ("em 5 horas", "daqui a 30 minutos"): vem antes da duração, porque "dentro de 2 horas" não é duração
+        LocalDate data;
+        LocalTime hora;
+        Integer duracao;
+        Matcher relativo = livre(EM_TEMPO, n, usado);
+        if (relativo != null) {
+            marcar(usado, relativo);
+            LocalDateTime alvoRelativo = agora.plusMinutes(minutosRelativos(relativo));
+            data = alvoRelativo.toLocalDate();
+            hora = alvoRelativo.toLocalTime().withSecond(0).withNano(0);
+            duracao = duracao(n, usado);
+        } else {
+            // A duração vem antes da hora: em "por 2 horas" o "2 horas" não é um horário
+            duracao = duracao(n, usado);
+            data = data(n, usado, agora);
+            hora = hora(n, usado);
+        }
 
         Tipo tipo = tipo(n, data != null || hora != null || !rec.isEmpty());
         String recorrencia = rec.isEmpty() ? null : ORDEM.stream().filter(rec::contains).map(SIGLAS::get).reduce((a, b) -> a + "," + b).orElse(null);
@@ -173,6 +188,15 @@ public final class InterpretadorComando {
             default -> null;
         };
         return new Comando(tipo, alvo, data, hora, duracao, recorrencia, periodo[0], periodo[1]);
+    }
+
+    /** Minutos de "em 5 horas", "daqui a 30 minutos", "daqui a meia hora", "em 1 hora e meia". */
+    private static long minutosRelativos(Matcher m) {
+        boolean horas = m.group(2).startsWith("h");
+        long base = m.group(1).equals("meia") ? 30 : (long) numero(m.group(1)) * (horas ? 60 : 1);
+        long extra = 0;
+        if (m.group(3) != null) extra = m.group(3).equals("meia") ? 30 : Long.parseLong(m.group(3));
+        return base + extra;
     }
 
     /** Os dias de "inicio" até "fim", na ordem da semana (de segunda a domingo, dando a volta se precisar). */

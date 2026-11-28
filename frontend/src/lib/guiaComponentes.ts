@@ -108,14 +108,15 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     combina: ['kanban', 'tabela', 'texto'],
   },
   agentes: {
-    resumo: 'Cartões dos seus agentes: cada um tem um ícone, um nome e uma descrição que você mesmo escolhe, e a descrição completa abre ao clicar.',
+    resumo: 'Um assistente de IA em cartão, como o Contato: avatar, nome e a descrição que você mesmo escolhe. Também dá para ver vários numa lista.',
     comoFunciona: [
-      { titulo: 'Adicione com o +', texto: 'O + do topo (ou o “+ Agente” no fim da lista) cria um agente vazio e já abre a edição, como o “+ Cartão” do Kanban.' },
-      { titulo: 'Um só Editar', texto: 'O lápis do cartão abre uma janela única: você escolhe o ícone numa grade e escreve o nome e a descrição.' },
-      { titulo: 'Clique para ler tudo', texto: 'Clicar no cartão abre a descrição completa por cima da tela. Ela fecha no X, com Esc ou clicando fora.' },
+      { titulo: 'Um cartão por widget', texto: 'Cada widget mostra um assistente. Para ter outro, adicione outro widget. Sem nada ainda, o + do topo (ou “Criar assistente”) abre a edição.' },
+      { titulo: 'Um só Editar', texto: 'O lápis abre uma janela única: você escolhe o ícone numa grade e escreve o nome e a descrição.' },
+      { titulo: 'Uma ou várias', texto: 'O ícone no topo troca entre o cartão de um assistente e a lista de assistentes. Cada forma guarda os próprios assistentes. A seta do cartão recolhe a descrição.' },
+      { titulo: 'Clique para ler tudo', texto: 'Clicar na descrição abre o texto completo por cima da tela. Ela fecha no X, com Esc ou clicando fora.' },
     ],
-    faca: 'Use para ter à mão o que cada agente faz e quando chamá-lo.',
-    evite: 'Ele não executa os agentes: é só a vitrine com as suas descrições.',
+    faca: 'Use para ter à mão o que cada assistente faz e quando chamá-lo.',
+    evite: 'Ele não executa os assistentes: é só a vitrine com as suas descrições.',
     dica: 'Escreva a descrição curta na primeira linha: é a que aparece no cartão.',
     pedidos: [],
     combina: ['codigo', 'diagrama', 'texto'],
@@ -252,7 +253,7 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     combina: ['atividades', 'diasAtivos', 'tarefasDiarias'],
   },
   handy: {
-    resumo: 'O agente de planejamento. Você conversa por texto ou voz, e ele consulta a sua agenda, cria tarefas e sugere como organizar a semana.',
+    resumo: 'O assistente de planejamento. Você conversa por texto ou voz, e ele consulta a sua agenda, cria tarefas e sugere como organizar a semana.',
     comoFunciona: [
       { titulo: 'Peça em linguagem comum', texto: 'Escreva como falaria com alguém: “marca academia amanhã às 7h”. Ele entende e cria a tarefa.' },
       { titulo: 'Fale, se preferir', texto: 'O microfone ouve o seu pedido e o escreve para você. O Handy responde sempre por escrito, sem voz.' },

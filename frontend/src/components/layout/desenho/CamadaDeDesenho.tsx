@@ -1,7 +1,11 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { toast } from 'sonner'
+import { CURSOR_BORRACHA } from '../../../lib/cursorBorracha'
 import {
+  aceitaTextoDentro,
+  areaDoTexto,
+  quebrarTexto,
   ALCAS,
   type Alca,
   type Caixa,
@@ -58,6 +62,8 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
   const elementos = rascunho ?? guardados
   const svg = useRef<SVGSVGElement>(null)
   const caixaDeTexto = useRef<HTMLTextAreaElement>(null)
+  const ultimoToque = useRef<{ id: string; t: number } | null>(null)
+  const cancelouTexto = useRef(false)
   const agora = useRef({ guardados, elementos, zoom, origem, guiaId, rascunho })
   agora.current = { guardados, elementos, zoom, origem, guiaId, rascunho }
 
@@ -71,7 +77,11 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
   const confirmar = useCallback((els: Elemento[]) => useDesenhoStore.getState().confirmar(agora.current.guiaId, els), [])
   const ui = () => useDesenhoUi.getState()
   /** Depois de criar algo: seleciona e, sem a trava, volta para a seleção */
-  const concluir = (ids: string[]) => ui().definir({ selecao: ids, ...(ui().travada ? {} : { ferramenta: 'selecao' as Ferramenta }) })
+  const concluir = (ids: string[]) => {
+    // O botão da barra que escolheu a ferramenta fica com o foco; soltá-lo deixa Enter e a digitação irem para a forma
+    if (document.activeElement instanceof HTMLButtonElement && document.activeElement.closest('[role="toolbar"]')) document.activeElement.blur()
+    ui().definir({ selecao: ids, ...(ui().travada ? {} : { ferramenta: 'selecao' as Ferramenta }) })
+  }
 
   /** Posição do mouse na área do desenho (já sem o zoom e sem a origem). */
   function paraMundo(clientX: number, clientY: number): Ponto {
@@ -245,6 +255,16 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
     if (idDoAlvo) {
       e.stopPropagation()
       e.preventDefault()
+      // Toque: dois toques seguidos na mesma forma abrem a edição (o navegador nem sempre manda o duplo clique)
+      if (e.pointerType !== 'mouse') {
+        const antes = ultimoToque.current
+        ultimoToque.current = { id: idDoAlvo, t: e.timeStamp }
+        if (antes && antes.id === idDoAlvo && e.timeStamp - antes.t < 350) {
+          ultimoToque.current = null
+          editarTexto(idDoAlvo)
+          return
+        }
+      }
       const grupo = new Set(idsDoGrupo(base, idDoAlvo))
       const emUso = ids.has(idDoAlvo) ? ids : grupo
       if (!ids.has(idDoAlvo)) ui().definir({ selecao: [...grupo] })
@@ -265,13 +285,38 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
     }
   }
 
-  function aoDuploClique(e: React.MouseEvent<SVGSVGElement>) {
-    const id = (e.target as Element).closest('[data-el]')?.getAttribute('data-el')
+  /** Começa a editar o texto de um elemento: o texto solto ou o que fica dentro de uma forma. */
+  function editarTexto(id: string | null | undefined, inicial?: string) {
     const el = agora.current.guardados.find((x) => x.id === id)
-    if (ui().ferramenta !== 'selecao' || !el || el.tipo !== 'texto') return
-    setRascunho(agora.current.guardados)
+    if (ui().ferramenta !== 'selecao' || !el || (el.tipo !== 'texto' && !aceitaTextoDentro(el))) return
+    // Digitar com a forma selecionada abre o editor já com a letra digitada (como no tldraw e no Miro)
+    setRascunho(inicial && aceitaTextoDentro(el) ? agora.current.guardados.map((x) => (x.id === el.id ? { ...x, texto: `${x.texto ?? ''}${inicial}` } : x)) : agora.current.guardados)
     ui().definir({ editandoTexto: el.id, selecao: [] })
   }
+
+  function aoDuploClique(e: React.MouseEvent<SVGSVGElement>) {
+    editarTexto((e.target as Element).closest('[data-el]')?.getAttribute('data-el'))
+  }
+
+  // Enter com uma forma ou texto selecionado também abre a edição (fora de campos de texto e de janelas abertas)
+  useEffect(() => {
+    const abrir = (e: KeyboardEvent) => {
+      const letra = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey
+      if (e.key !== 'Enter' && !letra) return
+      const { selecao: sel } = useDesenhoUi.getState()
+      if (sel.length !== 1) return
+      const alvo = e.target as Element | null
+      // Botões e campos mantêm as teclas deles (acessibilidade); a barra perde o foco ao terminar uma forma, por isso aqui não atrapalha
+      if (alvo?.closest('input, textarea, select, button, [contenteditable="true"]') || document.querySelector('[role="dialog"]')) return
+      if (letra && !aceitaTextoDentro(agora.current.guardados.find((x) => x.id === sel[0]) ?? { tipo: 'imagem' })) return
+      e.preventDefault()
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      editarTexto(sel[0], letra ? e.key : undefined)
+    }
+    window.addEventListener('keydown', abrir)
+    return () => window.removeEventListener('keydown', abrir)
+    // biome-ignore lint/correctness/useExhaustiveDependencies: editarTexto lê o valor mais novo por agora.current
+  }, [])
 
   // Selecionar com um retângulo, arrastando no fundo da área (onde não há widget nem desenho)
   useEffect(() => {
@@ -411,15 +456,27 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
   const emEdicao = editandoTexto ? elementos.find((x) => x.id === editandoTexto) : undefined
   function mudarTexto(valor: string) {
     if (!emEdicao) return
-    const m = medirTexto(valor, emEdicao.tamanhoFonte)
+    // Texto dentro de forma não muda o tamanho da forma; o texto solto cresce com o que se escreve
+    const m = aceitaTextoDentro(emEdicao) ? {} : medirTexto(valor, emEdicao.tamanhoFonte)
     setRascunho(elementos.map((x) => (x.id === emEdicao.id ? { ...x, texto: valor, ...m } : x)))
   }
   function terminarTexto() {
     const edit = agora.current.rascunho?.find((x) => x.id === editandoTexto)
     const antes = agora.current.guardados
+    const cancelou = cancelouTexto.current
+    cancelouTexto.current = false
     setRascunho(null)
     if (!edit) {
       ui().definir({ editandoTexto: null })
+      return
+    }
+    if (aceitaTextoDentro(edit)) {
+      // Forma: nunca é apagada por texto vazio; Esc descarta o que foi digitado
+      const texto = cancelou ? undefined : (edit.texto ?? '').trim() ? edit.texto : ''
+      const existia = antes.find((x) => x.id === edit.id)
+      if (!cancelou && existia && (existia.texto ?? '') !== (texto ?? '')) confirmar(antes.map((x) => (x.id === edit.id ? { ...x, texto } : x)))
+      ui().definir({ editandoTexto: null })
+      concluir([edit.id])
       return
     }
     const vazio = !(edit.texto ?? '').trim()
@@ -446,7 +503,7 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
   }, [editandoTexto])
 
   const desenhando = ferramenta !== 'selecao'
-  const cursor = ferramenta === 'mao' ? 'grab' : ferramenta === 'texto' ? 'text' : FERRAMENTAS_DE_FORMA.includes(ferramenta) || ferramenta === 'borracha' ? 'crosshair' : 'default'
+  const cursor = ferramenta === 'mao' ? 'grab' : ferramenta === 'texto' ? 'text' : ferramenta === 'borracha' ? CURSOR_BORRACHA : FERRAMENTAS_DE_FORMA.includes(ferramenta) ? 'crosshair' : 'default'
   const alvos = elementos.filter((x) => selecao.includes(x.id))
   const hs = 9 / zoom
 
@@ -462,13 +519,22 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
       onDoubleClick={aoDuploClique}
     >
       <g transform={`translate(${origem.x} ${origem.y})`}>
-        {elementos.map((el) => (el.id === editandoTexto ? null : <Forma key={el.id} el={el} ativo={ferramenta === 'selecao' || ferramenta === 'borracha'} apagando={apagando.has(el.id)} zoom={zoom} />))}
+        {elementos.map((el) =>
+          el.id === editandoTexto ? (
+            // Forma em edição: continua desenhada, só sem o texto (a caixa de edição o mostra); o texto solto some até terminar
+            aceitaTextoDentro(el) ? <Forma key={el.id} el={{ ...el, texto: '' }} zoom={zoom} /> : null
+          ) : (
+            <Forma key={el.id} el={el} ativo={ferramenta === 'selecao' || ferramenta === 'borracha'} apagando={apagando.has(el.id)} zoom={zoom} />
+          ),
+        )}
 
         {marquee && <rect x={marquee.x} y={marquee.y} width={marquee.w} height={marquee.h} fill="rgb(59 130 246 / 0.08)" stroke="#3b82f6" strokeWidth={1 / zoom} strokeDasharray={`${4 / zoom} ${3 / zoom}`} pointerEvents="none" />}
 
         {ferramenta === 'selecao' && !emEdicao && alvos.length > 0 && <Selecao alvos={alvos} hs={hs} zoom={zoom} />}
 
-        {emEdicao && (
+        {emEdicao && aceitaTextoDentro(emEdicao) && <EdicaoNaForma el={emEdicao} caixa={caixaDeTexto} aoMudar={mudarTexto} aoTerminar={terminarTexto} aoCancelar={() => { cancelouTexto.current = true }} />}
+
+        {emEdicao && !aceitaTextoDentro(emEdicao) && (
           <foreignObject x={emEdicao.x} y={emEdicao.y} width={Math.max(emEdicao.w + 60, 180)} height={Math.max(emEdicao.h + 12, emEdicao.tamanhoFonte * 1.6)} style={{ overflow: 'visible', pointerEvents: 'auto' }}>
             <textarea
               ref={caixaDeTexto}
@@ -502,6 +568,69 @@ export function CamadaDeDesenho({ guiaId, origem, zoom, rolagem }: Props) {
         )}
       </g>
     </svg>
+  )
+}
+
+/**
+ * Campo de edição do texto dentro da forma: cobre a forma (girando junto com ela), o texto fica centralizado e quebra
+ * na mesma largura em que será desenhado. Enter confirma, Shift+Enter quebra a linha, Esc descarta, clicar fora confirma.
+ */
+function EdicaoNaForma({ el, caixa, aoMudar, aoTerminar, aoCancelar }: { el: Elemento; caixa: RefObject<HTMLTextAreaElement | null>; aoMudar: (v: string) => void; aoTerminar: () => void; aoCancelar: () => void }) {
+  const area = areaDoTexto(el)
+  const largura = Math.max(40, area.w)
+  const linhas = Math.max(1, quebrarTexto(el.texto ?? '', largura, el.tamanhoFonte).length)
+  const [cx, cy] = centroDe(el)
+  // Foca assim que o campo aparece: quem abriu digitando já está escrevendo e não pode perder as primeiras letras
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só ao montar
+  useEffect(() => {
+    const c = caixa.current
+    c?.focus()
+    c?.setSelectionRange(c.value.length, c.value.length)
+  }, [])
+  return (
+    <g transform={el.angulo ? `rotate(${(el.angulo * 180) / Math.PI} ${cx} ${cy})` : undefined}>
+      <foreignObject x={el.x} y={el.y} width={el.w} height={el.h} style={{ overflow: 'visible', pointerEvents: 'auto' }}>
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <textarea
+            ref={caixa}
+            aria-label="Texto dentro da forma"
+            value={el.texto ?? ''}
+            rows={linhas}
+            spellCheck={false}
+            onChange={(e) => aoMudar(e.target.value)}
+            onBlur={aoTerminar}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                aoCancelar()
+                e.currentTarget.blur()
+              } else if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                e.currentTarget.blur()
+              }
+            }}
+            style={{
+              width: largura,
+              height: linhas * el.tamanhoFonte * 1.3,
+              resize: 'none',
+              overflow: 'hidden',
+              background: 'transparent',
+              border: 'none',
+              outline: `1px dashed ${COR_AUTO}`,
+              padding: 0,
+              margin: 0,
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+              lineHeight: 1.3,
+              color: COR_AUTO,
+              fontSize: el.tamanhoFonte,
+              fontFamily: FONTES[el.fonte],
+              textAlign: 'center',
+            }}
+          />
+        </div>
+      </foreignObject>
+    </g>
   )
 }
 

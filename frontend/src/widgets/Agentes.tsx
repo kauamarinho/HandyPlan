@@ -1,9 +1,10 @@
-import { Bot, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
-import { useState } from 'react'
+import { Bot, List, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { BotaoIcone, Widget } from '../components/Widget'
 import { Confirmar, Modal } from '../components/ui/Modal'
-import { type AgenteDoUsuario, MAX_AGENTES, useAgentesStore } from '../stores/agentesStore'
+import { type AgenteDoUsuario, chaveDoUm, MAX_AGENTES, type ModoAssistente, useAgentesStore } from '../stores/agentesStore'
 import { ICONES_DE_AGENTE } from './agentes.config'
+import { Seta } from './Contato'
 
 const SEM_AGENTES: AgenteDoUsuario[] = []
 
@@ -18,12 +19,114 @@ function Avatar({ icone, tamanho }: { icone: string; tamanho: string }) {
   )
 }
 
+type PropsWidget = { className?: string; widgetId?: string }
+
 /**
- * Agentes: cartões de agentes que o próprio usuário cria. O visual segue o Kanban (mesmo botão de adicionar, mesmo
- * cartão e espaçamento, criação na hora) e cada cartão tem a cara do Contato (avatar redondo, nome e descrição).
- * Clicar no cartão abre a descrição completa; o lápis edita ícone, nome e descrição num lugar só.
+ * Assistente de IA: o widget mostra um assistente em cartão individual (o padrão, igual ao cartão do Contato) ou vários
+ * em lista. O ícone no topo troca entre os dois; cada forma guarda os próprios assistentes. Um widget que já tinha
+ * assistentes antes dessa escolha continua em lista.
  */
-export function Agentes({ className = '', widgetId = 'agentes' }: { className?: string; widgetId?: string }) {
+export function Agentes({ className = '', widgetId = 'agentes' }: PropsWidget) {
+  const salvo = useAgentesStore((s) => s.modos[widgetId])
+  const jaTinha = useAgentesStore((s) => (s.porWidget[widgetId] ?? SEM_AGENTES).length > 0)
+  const modo: ModoAssistente = salvo ?? (jaTinha ? 'lista' : 'um')
+  const trocar = (
+    <BotaoIcone
+      rotulo={modo === 'um' ? 'Mostrar como lista de assistentes' : 'Mostrar um assistente só'}
+      onClick={() => useAgentesStore.getState().definirModo(widgetId, modo === 'um' ? 'lista' : 'um')}
+    >
+      {modo === 'um' ? <List aria-hidden className="size-4" /> : <Bot aria-hidden className="size-4" />}
+    </BotaoIcone>
+  )
+  return modo === 'lista' ? <ListaAssistentes className={className} widgetId={widgetId} trocar={trocar} /> : <AssistenteUnico className={className} widgetId={widgetId} trocar={trocar} />
+}
+
+/**
+ * Um assistente em cartão, em pé, como o Contato: avatar, nome e descrição. Recolhido, fica só o avatar e o nome;
+ * a seta abre a descrição. O lápis edita ícone, nome e descrição na janela de edição.
+ */
+function AssistenteUnico({ className = '', widgetId, trocar }: { className?: string; widgetId: string; trocar: ReactNode }) {
+  const chave = chaveDoUm(widgetId)
+  const lista = useAgentesStore((s) => s.porWidget[chave]) ?? SEM_AGENTES
+  const a = lista[0]
+  const [editando, setEditando] = useState<{ id: string; novo: boolean } | null>(null)
+  const [lendo, setLendo] = useState(false)
+  const recolhido = !!a?.recolhido
+  const atual = lista.find((x) => x.id === editando?.id)
+
+  const abrirEdicao = () => setEditando(a ? { id: a.id, novo: false } : { id: useAgentesStore.getState().adicionar(chave), novo: true })
+
+  return (
+    <Widget
+      icone={<Bot />}
+      titulo="Assistente de IA"
+      className={className}
+      acao={
+        <div className="flex items-center gap-1">
+          {trocar}
+          <BotaoIcone rotulo={a ? `Editar ${a.nome || 'o assistente'}` : 'Criar assistente'} onClick={abrirEdicao}>
+            {a ? <Pencil aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4" />}
+          </BotaoIcone>
+        </div>
+      }
+    >
+      <div className={`flex min-h-full flex-col items-center justify-center text-center ${recolhido ? 'gap-2' : 'gap-3'} py-1`}>
+        <Avatar icone={a?.icone ?? ''} tamanho={recolhido ? 'size-14' : 'size-24'} />
+        <div className="flex min-w-0 max-w-full flex-col items-center">
+          <p className="max-w-full truncate font-serif text-xl leading-7 text-slate-900">{a?.nome || 'Sem nome'}</p>
+          {a && !recolhido && (
+            <div className="surgir flex min-w-0 max-w-full flex-col items-center gap-2">
+              {a.descricao.trim() ? (
+                <button type="button" onClick={() => setLendo(true)} title="Ver a descrição completa" className="line-clamp-4 max-w-full rounded text-sm text-slate-500 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-brand-500">
+                  {a.descricao}
+                </button>
+              ) : (
+                <p className="text-sm text-slate-400">Sem descrição ainda.</p>
+              )}
+            </div>
+          )}
+          {a && <Seta aberto={!recolhido} nome={a.nome || 'o assistente'} detalhe="a descrição" aoAlternar={() => useAgentesStore.getState().editar(chave, a.id, { recolhido: !recolhido })} />}
+          {!a && (
+            <button type="button" onClick={abrirEdicao} className="btn-secondary mt-2 h-9 bg-transparent text-sm">
+              <Plus aria-hidden className="size-4" /> Criar assistente
+            </button>
+          )}
+        </div>
+      </div>
+
+      <Modal aberto={lendo && !!a} titulo={a?.nome || 'Sem nome'} sobre="Assistente de IA" onFechar={() => setLendo(false)}>
+        {a && (
+          <div className="flex gap-4">
+            <Avatar icone={a.icone} tamanho="size-16" />
+            <div className="min-w-0 flex-1 space-y-3 text-sm leading-relaxed text-slate-700">
+              {a.descricao.split(/\n\s*\n/).map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {atual && editando && (
+        <EditarAgente
+          agente={atual}
+          novo={editando.novo}
+          aoSalvar={(m) => {
+            useAgentesStore.getState().editar(chave, atual.id, m)
+            setEditando(null)
+          }}
+          aoCancelar={() => {
+            if (editando.novo) useAgentesStore.getState().remover(chave, atual.id)
+            setEditando(null)
+          }}
+        />
+      )}
+    </Widget>
+  )
+}
+
+/** Vários assistentes em lista: cada um num cartão, com o visual do Kanban (mesmo botão de adicionar, mesmo cartão). */
+function ListaAssistentes({ className = '', widgetId, trocar }: { className?: string; widgetId: string; trocar: ReactNode }) {
   const agentes = useAgentesStore((s) => s.porWidget[widgetId]) ?? SEM_AGENTES
   const [lendo, setLendo] = useState<string | null>(null)
   // Edição: o agente aberto e se ele acabou de ser criado (cancelar um recém-criado o descarta)
@@ -41,21 +144,24 @@ export function Agentes({ className = '', widgetId = 'agentes' }: { className?: 
   return (
     <Widget
       icone={<Bot />}
-      titulo="Agentes"
-      subtitulo={agentes.length ? `${agentes.length} ${agentes.length === 1 ? 'agente' : 'agentes'}` : undefined}
+      titulo="Assistentes de IA"
+      subtitulo={agentes.length ? `${agentes.length} ${agentes.length === 1 ? 'assistente' : 'assistentes'}` : undefined}
       className={className}
       acao={
-        <BotaoIcone rotulo="Adicionar agente" onClick={adicionar}>
-          <Plus aria-hidden className="size-4" />
-        </BotaoIcone>
+        <div className="flex items-center gap-1">
+          {trocar}
+          <BotaoIcone rotulo="Adicionar assistente" onClick={adicionar}>
+            <Plus aria-hidden className="size-4" />
+          </BotaoIcone>
+        </div>
       }
     >
       {agentes.length === 0 ? (
         <div className="flex min-h-full flex-col items-center justify-center gap-2 py-4 text-center">
           <Bot aria-hidden className="size-9 text-slate-400" />
-          <p className="text-sm font-medium text-slate-700">Nenhum agente ainda</p>
+          <p className="text-sm font-medium text-slate-700">Nenhum assistente ainda</p>
           <button type="button" onClick={adicionar} className="btn-secondary h-9 bg-transparent text-sm">
-            <Plus aria-hidden className="size-4" /> Adicionar agente
+            <Plus aria-hidden className="size-4" /> Adicionar assistente
           </button>
         </div>
       ) : (
@@ -76,10 +182,10 @@ export function Agentes({ className = '', widgetId = 'agentes' }: { className?: 
                   </span>
                 </button>
                 <div className="absolute right-1 top-1 flex gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
-                  <BotaoIcone rotulo={`Editar ${a.nome || 'o agente'}`} onClick={() => setEditando({ id: a.id, novo: false })}>
+                  <BotaoIcone rotulo={`Editar ${a.nome || 'o assistente'}`} onClick={() => setEditando({ id: a.id, novo: false })}>
                     <Pencil aria-hidden className="size-3.5" />
                   </BotaoIcone>
-                  <BotaoIcone rotulo={`Excluir ${a.nome || 'o agente'}`} onClick={() => setExcluindo(a.id)}>
+                  <BotaoIcone rotulo={`Excluir ${a.nome || 'o assistente'}`} onClick={() => setExcluindo(a.id)}>
                     <Trash2 aria-hidden className="size-3.5" />
                   </BotaoIcone>
                 </div>
@@ -88,14 +194,14 @@ export function Agentes({ className = '', widgetId = 'agentes' }: { className?: 
           </ul>
           {agentes.length < MAX_AGENTES && (
             <button type="button" onClick={adicionar} className="mt-1.5 flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs text-slate-500 hover:bg-slate-900/5 hover:text-slate-900">
-              <Plus aria-hidden className="size-3.5" /> Agente
+              <Plus aria-hidden className="size-3.5" /> Assistente
             </button>
           )}
         </>
       )}
 
       {/* Descrição completa: fecha com o X, com Esc ou clicando fora */}
-      <Modal aberto={!!lerAgente} titulo={lerAgente?.nome || 'Sem nome'} sobre="Agente" onFechar={() => setLendo(null)}>
+      <Modal aberto={!!lerAgente} titulo={lerAgente?.nome || 'Sem nome'} sobre="Assistente" onFechar={() => setLendo(null)}>
         {lerAgente && (
           <div className="flex gap-4">
             <Avatar icone={lerAgente.icone} tamanho="size-16" />
@@ -123,9 +229,9 @@ export function Agentes({ className = '', widgetId = 'agentes' }: { className?: 
 
       <Confirmar
         aberto={!!excluirAgente}
-        sobre="Agentes"
-        titulo={`Excluir ${excluirAgente?.nome || 'este agente'}?`}
-        texto="O agente some do widget. Isso não pode ser desfeito."
+        sobre="Assistentes"
+        titulo={`Excluir ${excluirAgente?.nome || 'este assistente'}?`}
+        texto="O assistente some do widget. Isso não pode ser desfeito."
         confirmar="Excluir"
         perigo
         onConfirmar={() => excluirAgente && useAgentesStore.getState().remover(widgetId, excluirAgente.id)}
@@ -142,7 +248,7 @@ function EditarAgente({ agente, novo, aoSalvar, aoCancelar }: { agente: AgenteDo
   const [descricao, setDescricao] = useState(agente.descricao)
 
   return (
-    <Modal aberto titulo={novo ? 'Novo agente' : 'Editar agente'} sobre="Agentes" onFechar={aoCancelar}>
+    <Modal aberto titulo={novo ? 'Novo assistente' : 'Editar assistente'} sobre="Assistentes" onFechar={aoCancelar}>
       <form
         className="space-y-5"
         onSubmit={(e) => {
@@ -152,7 +258,7 @@ function EditarAgente({ agente, novo, aoSalvar, aoCancelar }: { agente: AgenteDo
       >
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-slate-700">Ícone</legend>
-          <div role="radiogroup" aria-label="Ícone do agente" className="grid grid-cols-5 gap-2">
+          <div role="radiogroup" aria-label="Ícone do assistente" className="grid grid-cols-5 gap-2">
             <OpcaoDeIcone selecionado={icone === ''} rotulo="Padrão" aoEscolher={() => setIcone('')}>
               <Avatar icone="" tamanho="size-full" />
             </OpcaoDeIcone>
@@ -165,11 +271,11 @@ function EditarAgente({ agente, novo, aoSalvar, aoCancelar }: { agente: AgenteDo
         </fieldset>
         <label className="block text-sm font-medium text-slate-700">
           Nome
-          <input className="input mt-1.5" value={nome} maxLength={60} placeholder="Nome do agente" onChange={(e) => setNome(e.target.value)} />
+          <input className="input mt-1.5" value={nome} maxLength={60} placeholder="Nome do assistente" onChange={(e) => setNome(e.target.value)} />
         </label>
         <label className="block text-sm font-medium text-slate-700">
           Descrição
-          <textarea className="input mt-1.5 min-h-28 resize-y py-2" value={descricao} maxLength={2000} placeholder="O que esse agente faz" onChange={(e) => setDescricao(e.target.value)} />
+          <textarea className="input mt-1.5 min-h-28 resize-y py-2" value={descricao} maxLength={2000} placeholder="O que esse assistente faz" onChange={(e) => setDescricao(e.target.value)} />
         </label>
         <div className="flex justify-end gap-2.5">
           <button type="button" className="btn-secondary bg-transparent" onClick={aoCancelar}>

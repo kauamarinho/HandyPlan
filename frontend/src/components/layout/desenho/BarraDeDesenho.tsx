@@ -28,7 +28,8 @@ import {
   Undo2,
   type LucideIcon,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Confirmar } from '../../ui/Modal'
 import { agrupar, type Alinhamento, desagrupar, duplicar, type Elemento, type EstiloTraco, type Bordas, type Estilo, type Fonte, medirTexto, paraFrente, paraTras } from '../../../lib/desenho'
 import { type Ferramenta, podeDesfazer, podeRefazer, useDesenhoStore, useDesenhoUi } from '../../../stores/desenhoStore'
@@ -52,7 +53,9 @@ const CORES_FUNDO = ['transparent', '#ffc9c9', '#b2f2bb', '#a5d8ff', '#ffec99', 
 const LARGURAS = [1, 2, 4]
 const TAMANHOS: [string, number][] = [['P', 16], ['M', 20], ['G', 28], ['XG', 40]]
 
-const botao = 'flex size-9 items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-slate-900/[0.07] hover:text-slate-900 disabled:pointer-events-none disabled:opacity-35'
+// Cápsulas com a mesma altura dos controles do topo (--altura-controle); os botões preenchem o miolo e ficam quadrados
+const capsula = 'h-[var(--altura-controle)] p-0.5'
+const botao = 'flex aspect-square h-full shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-900/[0.07] hover:text-slate-900 disabled:pointer-events-none disabled:opacity-35'
 const cartao = 'rounded-2xl border border-slate-200 bg-[var(--color-white)] shadow-[var(--shell-sombra)]'
 
 /**
@@ -65,6 +68,16 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
   const arquivo = useRef<HTMLInputElement>(null)
   const [limpando, setLimpando] = useState(false)
   const [maisAberto, setMaisAberto] = useState(false)
+  // Em telas largas a barra vai para o espaço vazio do cabeçalho (mesma linha dos botões), em vez de flutuar sobre o painel
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const mq = matchMedia('(min-width: 1500px)')
+    const atualizar = () => setSlot(mq.matches ? document.getElementById('barra-desenho-slot') : null)
+    atualizar()
+    mq.addEventListener('change', atualizar)
+    return () => mq.removeEventListener('change', atualizar)
+  }, [])
   const alvos = lista.filter((e) => selecao.includes(e.id))
   const ids = new Set(selecao)
   const store = useDesenhoStore.getState()
@@ -112,10 +125,8 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
   const pilhaRefazer = podeRefazer(guiaId)
   const agrupado = alvos.some((e) => e.grupo)
 
-  return (
-    <>
-      {/* Barra de ferramentas */}
-      <div role="toolbar" aria-label="Ferramentas de desenho" className={`${cartao} pointer-events-auto absolute left-1/2 top-3 z-30 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 min-[1500px]:-top-[55px] items-center gap-0.5 overflow-x-auto p-1`}>
+  const barra = (
+      <div role="toolbar" aria-label="Ferramentas de desenho" className={`${cartao} pointer-events-auto z-30 flex items-center gap-0.5 overflow-x-auto ${capsula} [scrollbar-width:none] ${slot ? 'max-w-full' : 'absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2'}`}>
         <button type="button" aria-pressed={travada} aria-label={travada ? 'Ferramenta travada: clique para destravar' : 'Travar a ferramenta'} title={travada ? 'Ferramenta travada' : 'Travar a ferramenta'} onClick={() => definir({ travada: !travada })} className={`${botao} ${travada ? 'bg-brand-500/15 text-brand-600' : ''}`}>
           {travada ? <Lock aria-hidden className="size-[18px]" strokeWidth={1.5} /> : <LockOpen aria-hidden className="size-[18px]" strokeWidth={1.5} />}
         </button>
@@ -170,10 +181,16 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
           }}
         />
       </div>
+  )
+
+  return (
+    <>
+      {/* Barra de ferramentas */}
+      {slot ? createPortal(barra, slot) : barra}
 
       {/* Propriedades do que está selecionado (ou do que vai ser desenhado) */}
       {painelAberto && (
-        <div role="group" aria-label="Propriedades" className={`${cartao} pointer-events-auto absolute left-3 top-16 z-30 min-[1500px]:top-3 max-h-[calc(100%-8rem)] w-56 space-y-3.5 overflow-y-auto p-3`}>
+        <div role="group" aria-label="Propriedades" className={`${cartao} pointer-events-auto absolute left-3 top-1/2 z-30 max-h-[calc(100%-8rem)] -translate-y-1/2 w-56 space-y-3.5 overflow-y-auto p-3`}>
           {so('retangulo', 'losango', 'elipse') && (
             <Secao titulo="Preenchimento">
               <Cores valor={base.preenchimento} cores={CORES_FUNDO} aoEscolher={(preenchimento) => aplicar({ preenchimento })} rotulo="Cor do preenchimento" />
@@ -262,7 +279,7 @@ export function BarraDeDesenho({ guiaId }: { guiaId: string }) {
       )}
 
       {/* Desfazer e refazer */}
-      <div className={`${cartao} pointer-events-auto absolute bottom-3 left-3 z-30 flex items-center p-1`}>
+      <div className={`${cartao} pointer-events-auto absolute bottom-3 left-3 z-30 flex items-center ${capsula}`}>
         <button type="button" aria-label="Desfazer" title="Desfazer" disabled={!pilhaDesfazer} onClick={() => { store.desfazer(guiaId); definir({ selecao: [] }) }} className={botao}>
           <Undo2 aria-hidden className="size-[18px]" strokeWidth={1.5} />
         </button>

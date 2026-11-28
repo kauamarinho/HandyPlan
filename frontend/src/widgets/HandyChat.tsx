@@ -5,6 +5,7 @@ import { HandyFlat, type EstadoHandy } from '../components/HandyFlat'
 import { cssDoFundo, useAparenciaStore } from '../lib/aparencia'
 import { PersonalizarHandy } from '../components/PersonalizarHandy'
 import { useEnviarAoAgente, useLimparAgente, useMensagensAgente } from '../api/useAgente'
+import { useExcluirTarefa } from '../api/useTarefas'
 import { semMovimento } from '../lib/animacao'
 import { formatarHora, mesmoDia, somarDias } from '../lib/datas'
 import { dividirFrases } from '../lib/frases'
@@ -34,6 +35,9 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
   // A resposta mais recente aparece frase por frase: n = quantas já foram mostradas
   const [cascata, setCascata] = useState<{ id: number; total: number; n: number } | null>(null)
   const [saudadas, setSaudadas] = useState(0)
+  // A tarefa que o Handy criou na última resposta: enquanto nada mais for dito, dá para desfazer
+  const [desfazivel, setDesfazivel] = useState<{ tarefaId: number; mensagemId: number; desfeito: boolean } | null>(null)
+  const excluirTarefa = useExcluirTarefa()
 
   const estado: EstadoHandy = enviar.isPending ? 'pensando' : (reacao ?? 'parado')
 
@@ -62,9 +66,11 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
     setTexto('')
     setErro(null)
     setPendente({ texto: c, hora: new Date().toISOString() })
+    setDesfazivel(null)
     enviar.mutate(c, {
       onSuccess: (r) => {
         setPendente(null)
+        if (r.tarefaCriadaId) setDesfazivel({ tarefaId: r.tarefaCriadaId, mensagemId: r.mensagem.id, desfeito: false })
         // A primeira frase já aparece (o "digitando…" foi antes); as outras vêm uma por vez
         const total = dividirFrases(r.mensagem.conteudo).length
         setCascata({ id: r.mensagem.id, total, n: semMovimento() ? total : 1 })
@@ -102,7 +108,7 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
     <Widget
       icone={<Hand />}
       titulo="Handy"
-      subtitulo="Seu agente de planejamento semanal"
+      subtitulo="Seu assistente de planejamento semanal"
       className={className}
       preencher
       acao={
@@ -199,6 +205,22 @@ export function HandyChat({ className = '', amplo = false }: { className?: strin
             </Fragment>
           )
         })}
+        {desfazivel && !pendente && !(cascata && cascata.n < cascata.total) && (
+          <div className="surgir mt-2 flex">
+            {desfazivel.desfeito ? (
+              <p className="text-xs text-slate-500">Tarefa removida.</p>
+            ) : (
+              <button
+                type="button"
+                disabled={excluirTarefa.isPending}
+                onClick={() => excluirTarefa.mutate(desfazivel.tarefaId, { onSuccess: () => setDesfazivel({ ...desfazivel, desfeito: true }), onError: () => setErro('Não consegui desfazer. A tarefa pode já ter sido removida.') })}
+                className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-700 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50"
+              >
+                Desfazer
+              </button>
+            )}
+          </div>
+        )}
         {pendente && (
           <Balao deUsuario comCauda={mensagens[mensagens.length - 1]?.papel !== 'USUARIO'} texto={pendente.texto} hora={pendente.hora} />
         )}
