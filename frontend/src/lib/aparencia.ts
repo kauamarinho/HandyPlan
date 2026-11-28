@@ -107,16 +107,6 @@ export const PALETAS = {
 
 export type PaletaId = keyof typeof PALETAS
 
-/** Tonalidade da cor de destaque: quantos tons a escala desloca (-6 = o mais claro, 0 = o padrão, 3 = o mais escuro). */
-export type Tom = number
-export const TOM_MIN = -6
-export const TOM_MAX = 3
-const ORDEM_TONS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] as const
-export function escalaComTom(escala: Escala, tom: Tom): Escala {
-  const passo = tom
-  return Object.fromEntries(ORDEM_TONS.map((t, i) => [t, escala[ORDEM_TONS[Math.min(9, Math.max(0, i + passo))]]])) as Escala
-}
-
 // ---------- Fundo do site e dos widgets ----------
 
 /** Superfícies: o fundo da página, dos widgets e os tons neutros. Os valores ficam no index.css ([data-superficie]). */
@@ -177,9 +167,10 @@ export function coresDoConjunto(id: ConjuntoCoresId, paleta: PaletaId): readonly
  * Superfícies que não são as padrão (branco/preto) gravam --sup-* e o atributo data-sup, que o index.css
  * transforma em fundo da página, cor dos widgets, bordas e tons neutros.
  */
-export function aplicarAparencia(a: { paleta: PaletaId; tom: Tom; superficie: SuperficieId; botaoPaleta: PaletaId | 'destaque'; botaoEstilo: EstiloBotao }) {
+export function aplicarAparencia(a: { paleta: PaletaId; superficie: SuperficieId; botaoPaleta: PaletaId | 'destaque'; botaoEstilo: EstiloBotao }) {
   const raiz = document.documentElement
-  for (const [t, hex] of Object.entries(escalaComTom(PALETAS[a.paleta].escala, a.tom))) raiz.style.setProperty(`--paleta-${t}`, hex)
+  const destaque = PALETAS[a.paleta].escala
+  for (const [t, hex] of Object.entries(destaque)) raiz.style.setProperty(`--paleta-${t}`, hex)
   const botao = PALETAS[a.botaoPaleta === 'destaque' ? a.paleta : a.botaoPaleta].escala
   for (const tom of [50, 100, 200, 300, 400, 500, 600, 700, 800] as const) raiz.style.setProperty(`--botao-${tom}`, botao[tom])
   raiz.dataset.botoes = a.botaoEstilo
@@ -194,7 +185,7 @@ export function aplicarAparencia(a: { paleta: PaletaId; tom: Tom; superficie: Su
     raiz.style.setProperty('--sup-card', sup.card)
     raiz.style.setProperty('--sup-borda', sup.borda)
   }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', escalaComTom(PALETAS[a.paleta].escala, a.tom)[600])
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', destaque[600])
 }
 
 // ---------- Personalização do Handy ----------
@@ -282,9 +273,9 @@ export const VISUAL_PADRAO: VisualHandy = {
 }
 
 /** Cor de fundo (sólida, ou o topo do degradê) do Handy: usada também fora do canvas, para emendar sem costura. */
-export function corDoFundo(visual: VisualHandy, paleta: PaletaId, tom: Tom = 0): string {
+export function corDoFundo(visual: VisualHandy, paleta: PaletaId): string {
   const f = FUNDOS[visual.fundo]
-  return f.tipo === 0 ? escalaComTom(PALETAS[paleta].escala, tom)[600] : f.a
+  return f.tipo === 0 ? PALETAS[paleta].escala[600] : f.a
 }
 
 /** Cor escura o bastante para pedir letras brancas por cima (luminância percebida abaixo de ~60%). */
@@ -322,8 +313,6 @@ interface Estado {
   alertas: boolean
   definirAlertas: (v: boolean) => void
   paleta: PaletaId
-  tom: Tom
-  definirTom: (t: Tom) => void
   /** Uma superfície para cada modo: o botão de sol/lua alterna entre elas sem perder a escolha */
   superficieClara: SuperficieId
   superficieEscura: SuperficieId
@@ -355,8 +344,6 @@ export const useAparenciaStore = create<Estado>()(
       alertas: true,
       definirAlertas: (alertas) => set({ alertas }),
       paleta: 'azul',
-      tom: 0,
-      definirTom: (tom) => set({ tom }),
       superficieClara: 'branco',
       superficieEscura: 'preto',
       botaoPaleta: 'destaque',
@@ -377,6 +364,7 @@ export const useAparenciaStore = create<Estado>()(
       name: 'handyplan-aparencia',
       version: 1,
       // Ids que deixaram de existir voltam ao padrão, em vez de quebrar o render.
+      // Só os campos listados são lidos: o que foi salvo e não existe mais (como a antiga tonalidade) é descartado.
       merge: (salvo, atual) => {
         const s = (salvo ?? {}) as Partial<Estado>
         const handy = { ...VISUAL_PADRAO, ...s.handy, acessorios: { ...VISUAL_PADRAO.acessorios, ...s.handy?.acessorios } }
@@ -395,7 +383,6 @@ export const useAparenciaStore = create<Estado>()(
           idioma: s.idioma === 'en' ? 'en' : 'pt',
           alertas: s.alertas !== false,
           paleta: valido(s.paleta, PALETAS, atual.paleta),
-          tom: Number.isInteger(s.tom) && (s.tom as number) >= TOM_MIN && (s.tom as number) <= TOM_MAX ? (s.tom as number) : 0,
           superficieClara: valido(s.superficieClara, SUPERFICIES, atual.superficieClara),
           superficieEscura: valido(s.superficieEscura, SUPERFICIES, atual.superficieEscura),
           botaoPaleta: s.botaoPaleta === 'destaque' ? 'destaque' : valido(s.botaoPaleta, PALETAS, atual.botaoPaleta),

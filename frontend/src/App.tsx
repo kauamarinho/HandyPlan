@@ -26,11 +26,11 @@ export default function App() {
   const tema = useGuiasStore((s) => s.tema)
   const [abrindo, setAbrindo] = useState(deveAbrir)
   const aparencia = useAparenciaStore()
-  const { paleta, tom, botaoPaleta, botaoEstilo } = aparencia
+  const { paleta, botaoPaleta, botaoEstilo } = aparencia
   const superficie = tema === 'escuro' ? aparencia.superficieEscura : aparencia.superficieClara
-  useEffect(() => aplicarAparencia({ paleta, tom, superficie, botaoPaleta, botaoEstilo }), [paleta, tom, superficie, botaoPaleta, botaoEstilo])
+  useEffect(() => aplicarAparencia({ paleta, superficie, botaoPaleta, botaoEstilo }), [paleta, superficie, botaoPaleta, botaoEstilo])
   // A barra lateral tem a cor de destaque (o fundo do Handy não interfere); sendo escura, as letras dela ficam brancas
-  const corLateral = corDoFundo({ ...aparencia.handy, fundo: 'tema' }, paleta, tom)
+  const corLateral = corDoFundo({ ...aparencia.handy, fundo: 'tema' }, paleta)
   useEffect(() => {
     const raiz = document.documentElement
     raiz.style.setProperty('--shell-lateral', corLateral)

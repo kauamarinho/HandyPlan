@@ -21,6 +21,16 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.13',
+    data: '2026-11-28',
+    titulo: { pt: 'Cor de destaque sem ajuste de tonalidade', en: 'Accent color without the shade slider' },
+    resumo: {
+      pt: 'A barra de tonalidade saiu das opções de aparência: cada cor de destaque agora usa sempre o tom padrão.',
+      en: 'The shade slider left the appearance options: each accent color now always uses its default shade.',
+    },
+    mudancas: [{ tipo: 'melhoria', texto: { pt: 'A seção Tonalidade saiu; quem tinha escolhido um tom mais claro ou mais escuro volta ao padrão', en: 'The Shade section is gone; anyone who had picked a lighter or darker shade is back to the default' } }],
+  },
+  {
     versao: '2.12',
     data: '2026-11-28',
     titulo: { pt: 'Menu da conta mais simples', en: 'A simpler account menu' },
