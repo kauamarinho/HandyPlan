@@ -105,25 +105,6 @@ export function retomarEnvios() {
   enviarPendentesAgora()
 }
 
-function marcasSalvas(id: number): Record<string, Marca> {
-  return id === usuario ? marcas : lerMarcas(id)
-}
-
-export function marcarParaEnviar(id: number, enviar: readonly string[], apagar: readonly string[] = []) {
-  const doUsuario = marcasSalvas(id)
-  for (const nome of enviar) doUsuario[nome] = 'enviar'
-  for (const nome of apagar) doUsuario[nome] = 'apagar'
-  if (id !== usuario) {
-    gravarMarcas(id, doUsuario)
-    return
-  }
-  for (const nome of [...enviar, ...apagar]) {
-    valores.delete(nome)
-    agendar(nome)
-  }
-  salvarMarcas()
-}
-
 async function enviar(nome: string) {
   cancelarTemporizador(nome)
   const marca = marcas[nome]
@@ -298,6 +279,17 @@ export function registrarStoreDoUsuario(store: StorePersistente) {
   const nome = store.persist.getOptions().name
   if (adotarAntigos && nome) adotarDadosAntigos(nome)
   void store.persist.rehydrate()
+}
+
+/** Apaga os dados do usuário deste aparelho (para computador compartilhado). */
+export function apagarDadosDoAparelho(id: number, storage: Storage = localStorage): number {
+  const chaves: string[] = []
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i)
+    if (k?.startsWith('handyplan-') && k.endsWith(`:u${id}`)) chaves.push(k)
+  }
+  for (const k of chaves) storage.removeItem(k)
+  return chaves.length
 }
 
 /**

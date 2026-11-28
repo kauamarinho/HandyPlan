@@ -3,10 +3,9 @@ import { LogIn, LogOut, UserPlus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useSair, useSessao } from '../../api/useAuth'
-import { apagarDadosDoAparelho } from '../../lib/backup'
+import { apagarDadosDoAparelho } from '../../lib/armazenamentoUsuario'
 import { useUiStore } from '../../stores/uiStore'
 import { Botao } from '../ui/Botao'
-import { SeusDados } from './SeusDados'
 
 /**
  * Ícone do usuário. Visitante (sem login): oferece Entrar ou Criar conta, que abrem a janela de login.
@@ -61,7 +60,6 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
                   Criar conta
                 </Botao>
               </div>
-              <SeusDados usuarioId={usuario.id} />
             </>
           ) : (
             <>
@@ -88,10 +86,9 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
               >
                 Sair
               </Botao>
-              <SeusDados usuarioId={usuario.id} />
               {confirmaApagar ? (
                 <div className="mt-3 space-y-2 rounded-xl bg-red-500/10 p-3">
-                  <p className="text-xs leading-relaxed text-slate-700">Sair e apagar deste aparelho guias, anotações, finanças e arquivos? Sem uma cópia baixada, não dá para recuperar.</p>
+                  <p className="text-xs leading-relaxed text-slate-700">Sair e apagar deste aparelho guias, anotações, finanças e arquivos? O que já está salvo na conta volta quando você entrar de novo; o que ficou só neste aparelho se perde.</p>
                   <div className="flex gap-2">
                     <Botao
                       className="flex-1 !bg-red-600 hover:!bg-red-700"
