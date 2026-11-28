@@ -21,7 +21,7 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
-    versao: '2.7',
+    versao: '2.12',
     data: '2026-11-28',
     titulo: { pt: 'Menu da conta mais simples', en: 'A simpler account menu' },
     resumo: {
@@ -29,6 +29,18 @@ export const VERSOES: Versao[] = [
       en: 'The account menu lost its “Your data” section: the download copy and restore buttons are gone.',
     },
     mudancas: [{ tipo: 'melhoria', texto: { pt: 'No menu da conta saíram os botões Baixar cópia e Restaurar', en: 'The Download copy and Restore buttons left the account menu' } }],
+  },
+  {
+    versao: '2.11',
+    data: '2026-11-24',
+    titulo: { pt: 'Favoritar e fixar só na barra lateral', en: 'Favorite and pin only in the sidebar' },
+    resumo: {
+      pt: 'Favoritar e fixar guias agora ficam só na barra lateral, e as abas do topo ficam mais limpas.',
+      en: 'Favoriting and pinning tabs now live only in the sidebar, and the top tabs are cleaner.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'Favoritar e fixar só aparecem na barra lateral, não mais nas abas do topo', en: 'Favorite and pin only show in the sidebar, no longer in the top tabs' } },
+    ],
   },
   {
     versao: '2.6',

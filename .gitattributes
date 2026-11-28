@@ -9,3 +9,4 @@ Dockerfile linguist-detectable=false
 *.sql linguist-detectable=false
 *.html linguist-detectable=false
 /backend/src/test/resources/** linguist-vendored
+graphify-out/graph.json merge=graphify

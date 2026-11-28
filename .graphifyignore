@@ -1,0 +1,6 @@
+# graphify: imagens de marca/ícones não carregam arquitetura
+*.png
+*.webp
+# plugin local do Obsidian e saída do próprio graphify
+obsidian-handy/
+graphify-out/
