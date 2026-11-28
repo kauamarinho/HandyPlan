@@ -44,7 +44,7 @@ const widgets: { Icone: LucideIcon; nome: string; texto: string }[] = [
   { Icone: FileText, nome: 'Anotações', texto: 'páginas em blocos, estilo Notion' },
   { Icone: ChartPie, nome: 'Gráficos', texto: 'colunas, barras, rosca, linha e radar' },
   { Icone: Type, nome: 'Texto', texto: 'texto livre, com várias fontes' },
-  { Icone: Hand, nome: 'Handy', texto: 'o agente de planejamento, num chat' },
+  { Icone: Hand, nome: 'Handy', texto: 'o assistente de planejamento, num chat' },
 ]
 
 const paletas = ['#2563eb', '#4f46e5', '#7c3aed', '#db2777', '#e11d48', '#ea580c', '#059669', '#0d9488', '#475569']
@@ -123,7 +123,7 @@ export function App() {
         {/* ===== abertura ===== */}
         <section className="conteudo heroi">
           <p className="selo" data-revelar>
-            <span className="selo-ponto" /> Planejamento semanal com um agente · grátis e sem cadastro
+            <span className="selo-ponto" /> Planejamento semanal com um assistente · grátis e sem cadastro
           </p>
 
           <h1 className="titulo titulo-gigante heroi-titulo" data-revelar style={v({ '--atraso': '.05s' })}>
@@ -136,7 +136,7 @@ export function App() {
             <div data-revelar style={v({ '--atraso': '.1s' })}>
               <p className="paragrafo">
                 <strong>Calendário, tarefas, eventos e anotações</strong> num painel que você monta do seu jeito. E o{' '}
-                <strong>Handy</strong>, um agente que organiza a agenda conversando com você, até por voz.
+                <strong>Handy</strong>, um assistente que organiza a agenda conversando com você, até por voz.
               </p>
               <div className="heroi-botoes">
                 <a className="botao cheio" href={APP}>
@@ -159,7 +159,7 @@ export function App() {
                 <img src="/handy.png" alt="" width={36} height={36} />
                 <div>
                   <b>Handy</b>
-                  <span>seu agente de planejamento</span>
+                  <span>seu assistente de planejamento</span>
                 </div>
               </div>
               <div className="chat-corpo">
