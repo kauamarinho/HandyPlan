@@ -123,4 +123,56 @@ class InterpretadorComandoTest {
         assertThat(i("bom dia!").tipo()).isEqualTo(Tipo.SAUDACAO);
         assertThat(i("o que você sabe fazer?").tipo()).isEqualTo(Tipo.AJUDA);
     }
+
+    // ---- 20 frases de exemplo (agora = quinta, 5/11/2026, 10h) ----
+
+    private static void criar(String frase, String alvo, LocalDate data, LocalTime hora) {
+        Comando c = i(frase);
+        assertThat(c.tipo()).as(frase).isEqualTo(Tipo.CRIAR);
+        assertThat(c.alvo()).as(frase).isEqualTo(alvo);
+        assertThat(c.data()).as(frase).isEqualTo(data);
+        assertThat(c.hora()).as(frase).isEqualTo(hora);
+    }
+
+    @Test
+    void tempoRelativoEmHorasEMinutos() {
+        criar("marque a academia daqui a 5 horas", "Academia", HOJE, LocalTime.of(15, 0));
+        criar("marca academia em 5 horas", "Academia", HOJE, LocalTime.of(15, 0));
+        criar("me lembra de ligar para a mãe daqui a 30 minutos", "Ligar para a mãe", HOJE, LocalTime.of(10, 30));
+        criar("agenda reunião dentro de 2 horas", "Reunião", HOJE, LocalTime.of(12, 0));
+        criar("marca café daqui a meia hora", "Café", HOJE, LocalTime.of(10, 30));
+        criar("marca estudar em 1 hora e meia", "Estudar", HOJE, LocalTime.of(11, 30));
+        // passa da meia-noite: cai no dia seguinte
+        criar("marca dormir em 15 horas", "Dormir", HOJE.plusDays(1), LocalTime.of(1, 0));
+    }
+
+    @Test
+    void datasEHorasAbsolutasERelativas() {
+        criar("marca dentista amanhã às 7", "Dentista", HOJE.plusDays(1), LocalTime.of(7, 0));
+        criar("marca corrida sexta de manhã", "Corrida", LocalDate.of(2026, 11, 6), LocalTime.of(9, 0));
+        criar("agenda mercado depois de amanhã às 18h30", "Mercado", HOJE.plusDays(2), LocalTime.of(18, 30));
+        criar("marca prova dia 20 às 14h", "Prova", LocalDate.of(2026, 11, 20), LocalTime.of(14, 0));
+        criar("marca festa 12/12 às 21h", "Festa", LocalDate.of(2026, 12, 12), LocalTime.of(21, 0));
+        criar("marca yoga em 3 dias às 8h", "Yoga", HOJE.plusDays(3), LocalTime.of(8, 0));
+    }
+
+    @Test
+    void recorrenciaEOutrosComandos() {
+        Comando todoDia = i("marca ler todo dia às 18h");
+        assertThat(todoDia.tipo()).isEqualTo(Tipo.CRIAR);
+        assertThat(todoDia.recorrencia()).isEqualTo("DOM,SEG,TER,QUA,QUI,SEX,SAB");
+        assertThat(todoDia.hora()).isEqualTo(LocalTime.of(18, 0));
+
+        assertThat(i("o que eu tenho hoje?").tipo()).isEqualTo(Tipo.LISTAR);
+        assertThat(i("concluí a academia").tipo()).isEqualTo(Tipo.CONCLUIR);
+        assertThat(i("cancela o dentista").tipo()).isEqualTo(Tipo.CANCELAR);
+        assertThat(i("passa a reunião para sexta às 10h").tipo()).isEqualTo(Tipo.REAGENDAR);
+    }
+
+    @Test
+    void semHoraNemDiaFicaSemQuando() {
+        Comando c = i("marca academia");
+        assertThat(c.data()).isNull();
+        assertThat(c.hora()).isNull();
+    }
 }

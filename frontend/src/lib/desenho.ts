@@ -223,6 +223,43 @@ export function medirTexto(texto: string, tamanho: number): { w: number; h: numb
   return { w: Math.max(tamanho, maior * tamanho * 0.58), h: linhas.length * tamanho * 1.3 }
 }
 
+/** Formas que aceitam texto dentro (o texto fica no próprio elemento e acompanha mover, esticar e girar). */
+export const aceitaTextoDentro = (e: Pick<Elemento, 'tipo'>) => e.tipo === 'retangulo' || e.tipo === 'losango' || e.tipo === 'elipse'
+
+/** Área útil para o texto dentro da forma: o retângulo inscrito, com folga (no losango e na elipse sobra menos espaço). */
+export function areaDoTexto(e: Pick<Elemento, 'tipo' | 'w' | 'h'>): { w: number; h: number } {
+  const f = e.tipo === 'losango' ? 0.5 : e.tipo === 'elipse' ? 0.7 : 1
+  const folga = e.tipo === 'retangulo' ? 16 : 0
+  return { w: Math.max(0, e.w * f - folga), h: Math.max(0, e.h * f - folga) }
+}
+
+/** Quebra o texto em linhas que cabem na largura (por palavra; palavra maior que a linha é partida). Mesma medida de medirTexto. */
+export function quebrarTexto(texto: string, largura: number, tamanho: number): string[] {
+  const porLinha = Math.max(1, Math.floor(largura / (tamanho * 0.58)))
+  const saida: string[] = []
+  for (const paragrafo of texto.split('\n')) {
+    let atual = ''
+    for (let palavra of paragrafo.split(' ')) {
+      while (palavra.length > porLinha) {
+        if (atual) {
+          saida.push(atual)
+          atual = ''
+        }
+        saida.push(palavra.slice(0, porLinha))
+        palavra = palavra.slice(porLinha)
+      }
+      const junto = atual ? `${atual} ${palavra}` : palavra
+      if (junto.length <= porLinha) atual = junto
+      else {
+        saida.push(atual)
+        atual = palavra
+      }
+    }
+    saida.push(atual)
+  }
+  return saida
+}
+
 /** Pontas da seta: dois traços atrás da ponta final. */
 export function pontasDaSeta(pontos: Ponto[], largura: number): Ponto[][] {
   if (pontos.length < 2) return []

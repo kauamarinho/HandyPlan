@@ -82,14 +82,14 @@ function Telefone({ numero }: { numero: string }) {
 }
 
 /** Seta minimalista que abre e fecha os detalhes. */
-function Seta({ aberto, nome, aoAlternar }: { aberto: boolean; nome: string; aoAlternar: () => void }) {
+export function Seta({ aberto, nome, aoAlternar, detalhe = 'apelido e telefone' }: { aberto: boolean; nome: string; aoAlternar: () => void; detalhe?: string }) {
   return (
     <button
       type="button"
       onClick={aoAlternar}
       aria-expanded={aberto}
-      aria-label={aberto ? `Recolher ${nome}` : `Ver apelido e telefone de ${nome}`}
-      title={aberto ? 'Recolher' : 'Ver apelido e telefone'}
+      aria-label={aberto ? `Recolher ${nome}` : `Ver ${detalhe} de ${nome}`}
+      title={aberto ? 'Recolher' : `Ver ${detalhe}`}
       className="flex size-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-900/[0.06] hover:text-slate-900"
     >
       <ChevronDown aria-hidden className={`size-4 transition-transform duration-200 ${aberto ? 'rotate-180' : ''}`} />

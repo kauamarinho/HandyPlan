@@ -125,8 +125,8 @@ export function AbasGuias({
               </button>
             )}
 
-            {/* Favoritar: a estrela fica à vista quando a guia é favorita, e ela aparece em "Favoritas" */}
-            {!pedindo && !renomeando && (
+            {/* Favoritar: só na barra lateral. A estrela fica à vista quando a guia é favorita, e ela aparece em "Favoritas" */}
+            {vertical && !pedindo && !renomeando && (
               <button
                 key="favoritar"
                 type="button"
@@ -140,8 +140,8 @@ export function AbasGuias({
                 <Star aria-hidden className={`size-3.5 ${g.favorita ? 'fill-current' : ''}`} />
               </button>
             )}
-            {/* Fixar: a guia fixada mostra o alfinete sempre e não pode ser excluída */}
-            {!pedindo && !renomeando && (
+            {/* Fixar: só na barra lateral. A guia fixada mostra o alfinete sempre e não pode ser excluída */}
+            {vertical && !pedindo && !renomeando && (
               <button
                 key="fixar"
                 type="button"

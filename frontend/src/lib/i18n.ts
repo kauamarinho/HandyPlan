@@ -83,13 +83,13 @@ export const CATEGORIAS_EN: Record<CategoriaWidget, string> = {
 }
 
 export const WIDGETS_EN: Record<TipoWidget, { titulo: string; descricao: string }> = {
-  agentes: { titulo: 'Agents', descricao: 'Cards for agents you create: icon, name and description, with the Kanban-style +' },
+  agentes: { titulo: 'AI assistant', descricao: 'One assistant as a card, like Contact: icon, name and description (or a list of them)' },
   calendario: { titulo: 'Calendar', descricao: 'Month, week or day, with appointments written out' },
   programacao: { titulo: 'Weekly schedule', descricao: 'Time blocks for the week' },
   tarefasDiarias: { titulo: 'Tasks', descricao: 'For the day, the week or the month, to check off' },
   atividades: { titulo: 'Top activities', descricao: 'Ranking of your scheduled activities' },
   diasAtivos: { titulo: 'Activities by period', descricao: 'Activities per weekday, per week or per month' },
-  handy: { titulo: 'Handy', descricao: 'Chat with the planning agent, in 3D' },
+  handy: { titulo: 'Handy', descricao: 'Chat with the planning assistant, in 3D' },
   eventos: { titulo: 'Events', descricao: "Today's appointments and what's next" },
   texto: { titulo: 'Text', descricao: 'Free text with fonts, sizes and colors' },
   imagem: { titulo: 'Image', descricao: 'An image of yours, saved in the browser' },

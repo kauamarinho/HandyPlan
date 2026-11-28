@@ -23,6 +23,22 @@ describe('AceleraDev', () => {
     expect(document.body.textContent).not.toMatch(/R\$|%|Black Friday/i)
   })
 
+  it('mostra os projetos da comunidade num carrossel, cada um com link seguro para nova aba', () => {
+    render(<AceleraDev />)
+    const carrossel = screen.getByRole('region', { name: 'Projetos da comunidade Acelera Dev' })
+    expect(carrossel.getAttribute('aria-roledescription')).toBe('carrossel')
+    const abrir = screen.getAllByRole('link', { name: /Abrir o projeto/ })
+    expect(abrir).toHaveLength(10)
+    for (const a of abrir) {
+      expect(a.getAttribute('target')).toBe('_blank')
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer')
+    }
+    expect(screen.getByRole('button', { name: 'Projetos anteriores' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Próximos projetos' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ligar a troca automática' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('link', { name: /Acelera Hub/ }).getAttribute('href')).toBe('https://hub.aceleradev.com.br/')
+  })
+
   it('a rota #/aceleradev existe', () => {
     expect(ler('#/aceleradev')).toEqual({ nome: 'aceleradev', param: undefined })
   })

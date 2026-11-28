@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useDesenhoStore } from '../stores/desenhoStore'
 import {
+  aceitaTextoDentro,
   agrupar,
+  areaDoTexto,
+  quebrarTexto,
   caixaDosPontos,
   caixaVisivel,
   comPontos,
@@ -124,5 +127,25 @@ describe('desfazer e refazer', () => {
     expect(useDesenhoStore.getState().porGuia.g).toHaveLength(0)
     desfazer('g')
     expect(useDesenhoStore.getState().porGuia.g).toHaveLength(1)
+  })
+})
+
+describe('texto dentro das formas', () => {
+  it('só retângulo, losango e elipse aceitam texto', () => {
+    expect(['retangulo', 'losango', 'elipse'].every((tipo) => aceitaTextoDentro({ tipo: tipo as Elemento['tipo'] }))).toBe(true)
+    expect(['seta', 'linha', 'lapis', 'texto', 'imagem'].some((tipo) => aceitaTextoDentro({ tipo: tipo as Elemento['tipo'] }))).toBe(false)
+  })
+
+  it('a área útil é menor no losango e na elipse do que no retângulo', () => {
+    const r = areaDoTexto({ tipo: 'retangulo', w: 200, h: 100 })
+    expect(areaDoTexto({ tipo: 'elipse', w: 200, h: 100 }).w).toBeLessThan(r.w)
+    expect(areaDoTexto({ tipo: 'losango', w: 200, h: 100 }).w).toBeLessThan(areaDoTexto({ tipo: 'elipse', w: 200, h: 100 }).w)
+  })
+
+  it('quebra por palavra, respeita Enter e parte palavras maiores que a linha', () => {
+    expect(quebrarTexto('um dois tres', 6 * 10 * 0.58, 10)).toEqual(['um', 'dois', 'tres'])
+    expect(quebrarTexto('a\nb', 500, 10)).toEqual(['a', 'b'])
+    expect(quebrarTexto('abcdefgh', 4 * 10 * 0.58, 10)).toEqual(['abcd', 'efgh'])
+    expect(quebrarTexto('', 100, 10)).toEqual([''])
   })
 })

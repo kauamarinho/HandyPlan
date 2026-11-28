@@ -2,6 +2,7 @@ import { ArrowUpRight, CalendarCheck, GraduationCap, MessagesSquare, Mic, Route,
 import logo from '../../assets/aceleradev-logo.png'
 import { useIdioma } from '../../lib/i18n'
 import { CARTAO } from './Base'
+import { CarrosselProjetos } from './CarrosselProjetos'
 
 /** Endereço do programa. A oferta (preço, desconto, prazo) fica lá: muda, então não é repetida aqui. */
 export const LINK_ACELERADEV = 'https://blackfriday.aceleradev.com.br/oferta/'
@@ -92,6 +93,17 @@ export function AceleraDev() {
             <Users aria-hidden className="mt-0.5 size-4 shrink-0" />
             {en ? 'Everything here is what AceleraDev says about itself, and was not verified by Handy.' : 'Tudo aqui é o que o próprio AceleraDev diz de si; o Handy não verificou.'}
           </p>
+        </div>
+      </section>
+
+      <section className="mt-20">
+        <p className="text-[13px] font-medium text-slate-500">{en ? 'The community' : 'A comunidade'}</p>
+        <h2 className="mt-1.5 font-serif text-[2rem] leading-[2.375rem] text-slate-900">{en ? 'Built by people learning together' : 'Feito por quem aprende junto'}</h2>
+        <p className="mt-3 max-w-[62ch] text-slate-600">
+          {en ? 'Projects from the Acelera Dev community members. Each one opens in a new tab.' : 'Projetos de pessoas da comunidade Acelera Dev. Cada um abre em uma nova aba.'}
+        </p>
+        <div className="mt-8">
+          <CarrosselProjetos />
         </div>
       </section>
 

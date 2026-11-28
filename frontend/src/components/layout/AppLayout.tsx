@@ -38,8 +38,8 @@ const HandyChat = lazy(() => import('../../widgets/HandyChat').then((m) => ({ de
 
 /** Controles do topo: pílulas com contorno fino */
 const controle =
-  'flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-3 text-sm font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900'
-const soIcone = `${controle} w-9 !px-0`
+  'flex h-[var(--altura-controle)] shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-200 px-3 text-sm font-medium text-slate-600 transition-colors hover:border-slate-400 hover:text-slate-900'
+const soIcone = `${controle} w-[var(--altura-controle)] !px-0`
 
 
 /**
@@ -290,6 +290,9 @@ export function AppLayout() {
             </nav>
           )}
 
+          {/* Em telas largas a barra de desenho do Modo livre entra aqui (portal), no espaço vazio da linha: nunca sobrepõe nada */}
+          <div id="barra-desenho-slot" className="hidden shrink-0 items-center min-[1500px]:flex empty:hidden" />
+
           <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {editando && noPainel ? (
               <>
@@ -297,7 +300,7 @@ export function AppLayout() {
                 <button type="button" className={controle} onClick={() => setRestaurar(true)}>
                   <RotateCcw aria-hidden className="size-4" /> <span className="hidden sm:inline">{t('restaurarPadrao')}</span>
                 </button>
-                <button type="button" className="btn-primary h-9 rounded-full px-4 py-0" onClick={() => useGuiasStore.getState().definirEdicao(false)}>
+                <button type="button" className="btn-primary h-[var(--altura-controle)] rounded-full px-4 py-0" onClick={() => useGuiasStore.getState().definirEdicao(false)}>
                   <Check aria-hidden className="size-4" /> {t('concluir')}
                 </button>
               </>
@@ -305,7 +308,7 @@ export function AppLayout() {
               <>
                 {noPainel && (
                   <>
-                    <button type="button" className="btn-primary h-9 shrink-0 rounded-full px-4 py-0" onClick={abrirNova}>
+                    <button type="button" className="btn-primary h-[var(--altura-controle)] shrink-0 rounded-full px-4 py-0" onClick={abrirNova}>
                       <Plus aria-hidden className="size-4" />
                       <span className="hidden sm:inline">{t('novaTarefa')}</span>
                     </button>
@@ -320,7 +323,7 @@ export function AppLayout() {
                 )}
 
                 {/* Estrutura: barra lateral ou barra no topo (só faz sentido no computador) */}
-                <div role="group" aria-label={t('estrutura')} className="flex h-9 shrink-0 items-center rounded-full border border-slate-200 p-0.5 max-lg:hidden">
+                <div role="group" aria-label={t('estrutura')} className="flex h-[var(--altura-controle)] shrink-0 items-center rounded-full border border-slate-200 p-0.5 max-lg:hidden">
                   {(['lateral', 'topo'] as const).map((n) => (
                     <button
                       key={n}
@@ -338,7 +341,7 @@ export function AppLayout() {
                   ))}
                 </div>
 
-                <MenuUsuario className="!size-9" />
+                <MenuUsuario className="!size-[var(--altura-controle)]" />
               </>
             )}
           </div>

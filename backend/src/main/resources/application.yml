@@ -69,6 +69,3 @@ handyplan:
     ativo: ${LIMITES_ATIVOS:true}    # login/cadastro 20 e visitante 30 por IP a cada 15 min; Handy 30 por hora por usuário
   cors:
     origens: ${CORS_ORIGENS:http://localhost:5173}
-  agente:
-    chave: ${ANTHROPIC_API_KEY:}     # sem chave, o chat do Handy responde 503 com instruções
-    url-base: ${ANTHROPIC_BASE_URL:}

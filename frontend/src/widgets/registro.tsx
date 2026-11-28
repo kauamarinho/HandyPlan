@@ -54,13 +54,13 @@ export interface DefinicaoWidget {
 }
 
 export const WIDGETS: Record<TipoWidget, DefinicaoWidget> = {
-  agentes: { titulo: 'Agentes', icone: <Bot />, descricao: 'Cartões de agentes que você cria: ícone, nome e descrição, com o + do Kanban', categoria: 'programacao', w: 6, h: 6, Componente: Agentes },
+  agentes: { titulo: 'Assistente de IA', icone: <Bot />, descricao: 'Um assistente em cartão, como o Contato: ícone, nome e descrição (ou uma lista deles)', categoria: 'programacao', w: 3, h: 6, Componente: Agentes },
   calendario: { titulo: 'Calendário', icone: <Calendar />, descricao: 'Mês, semana ou dia, com os compromissos escritos', categoria: 'agenda', w: 6, h: 7, Componente: Calendario },
   programacao: { titulo: 'Programação Semanal', icone: <CalendarRange />, descricao: 'Blocos de horário da semana', categoria: 'agenda', w: 8, h: 6, Componente: Semana },
   tarefasDiarias: { titulo: 'Tarefas', icone: <SquareCheck />, descricao: 'Do dia, da semana ou do mês, para marcar como feitas', categoria: 'tarefas', w: 4, h: 6, Componente: TarefasDiarias },
   atividades: { titulo: 'Atividades mais feitas', icone: <Trophy />, descricao: 'Ranking das atividades da agenda', categoria: 'analise', w: 6, h: 6, Componente: AtividadesMaisFeitas },
   diasAtivos: { titulo: 'Atividades por período', icone: <CalendarDays />, descricao: 'Atividades por dia da semana, por semana ou por mês', categoria: 'analise', w: 6, h: 6, Componente: DiasMaisAtivos },
-  handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o agente de planejamento, em 3D', categoria: 'ia', w: 6, h: 10, Componente: HandyChat },
+  handy: { titulo: 'Handy', icone: <Hand />, descricao: 'Chat com o assistente de planejamento, em 3D', categoria: 'ia', w: 6, h: 10, Componente: HandyChat },
   eventos: { titulo: 'Eventos', icone: <CalendarClock />, descricao: 'Compromissos de hoje e os próximos', categoria: 'agenda', w: 4, h: 6, Componente: Eventos },
   markdown: { titulo: 'Markdown', icone: <FileText />, descricao: 'Escreva em Markdown e veja o resultado: títulos, listas, tarefas, código, citações e tabelas', categoria: 'conteudo', w: 6, h: 7, Componente: Markdown },
   texto: { titulo: 'Texto', icone: <Type />, descricao: 'Texto livre com várias fontes, tamanhos e cores', categoria: 'conteudo', w: 4, h: 4, Componente: Texto },
