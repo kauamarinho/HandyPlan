@@ -118,6 +118,7 @@ export function CarrosselProjetos() {
     >
       <ul
         ref={trilho}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a lista rola na horizontal e precisa de foco para as setas do teclado
         tabIndex={0}
         aria-label={en ? `${rotulo}: use the arrow keys to browse` : `${rotulo}: use as setas do teclado para navegar`}
         onScroll={atualizar}
@@ -172,6 +173,7 @@ export function CarrosselProjetos() {
         <div role="group" aria-label={en ? 'Carousel pages' : 'Páginas do carrossel'} className="flex items-center">
           {Array.from({ length: paginas }, (_, i) => (
             <button
+              // biome-ignore lint/suspicious/noArrayIndexKey: cada bolinha é uma página, a posição é a identidade
               key={i}
               type="button"
               onClick={() => ir(i)}
