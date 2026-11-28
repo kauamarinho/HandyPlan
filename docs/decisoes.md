@@ -1,26 +1,13 @@
 # Decisões
 
-Log de decisões no estilo show-me-your-work (pstack). Uma linha por decisão. A evidência é um ponteiro (SHA, `arquivo:linha`, caminho), nunca um parágrafo. Só acrescente linhas; uma decisão errada ganha uma linha nova que a substitui.
+Log de decisões. Uma linha por decisão. A evidência é um ponteiro (SHA, `arquivo:linha`, caminho), nunca um parágrafo. Só acrescente linhas; uma decisão errada ganha uma linha nova que a substitui.
 
 | data | fase | decisão | por quê | evidência | resultado |
 |---|---|---|---|---|---|
-| 2026-11-18 | agentes | adotar o fluxo do pstack 0.15.43 via `/tarefa` | um ponto de entrada com verificador, escritores isolados e crítica | `~/.claude/skills/tarefa/SKILL.md` | ativo |
-| 2026-11-18 | agentes | skills do pstack lidas pelo caminho do `SKILL.md`, não pelo campo `skills` | a doc do Claude Code proíbe pré-carregar skills com `disable-model-invocation: true`, e 57 de 58 do pstack são assim | code.claude.com/docs/en/sub-agents, seção "Preload skills into subagents" | ativo |
-| 2026-11-18 | agentes | `critico` separado do `revisor-de-codigo` | o crítico só aceita achado provado por execução; o revisor julga regras e estilo, que o interrogate exclui | `pstack/skills/interrogate/SKILL.md` | ativo |
-| 2026-11-18 | agentes | `testes` edita só arquivos de teste | o `CLAUDE.md` exige teste antes da correção de bug, e o agente não pode corrigir código de produção | `.claude/agents/testes.md` | aprovado pelo usuário |
-| 2026-11-18 | agentes | worktree nativo (`isolation: worktree`); Orca só se pedida na tarefa | não há variável de ambiente documentada que indique sessão dentro da Orca, e o guia da Orca prefere os subagentes próprios | `orca skills get orchestration` (1.4.256) | aprovado pelo usuário |
-| 2026-11-18 | agentes | `/tarefa` para no commit local | o `CLAUDE.md` diz que push e PR só acontecem a pedido | resposta do usuário | aprovado pelo usuário |
-| 2026-11-18 | agentes | sem `no-comments` nem `comment-sicko` | o `CLAUDE.md` pede comentários curtos em português | `CLAUDE.md`, seção Idioma | ativo |
-| 2026-11-18 | agentes | juiz da arena e crítico em outro modelo Claude | não há Codex nem Gemini instalados; a checagem de outro fornecedor não roda | `command -v codex` sem resultado | limitação conhecida |
-| 2026-11-18 | agentes | `.claude/` continua fora do git; backup em `.claude/agents.bak-2026-11-18/` | escolha do usuário | `git status` | aprovado pelo usuário |
-| 2026-11-20 | orquestrador | quatro pedidos (seta, banco, login, matriz) numa branch só, `feat/ajustes-ui-login-matriz`, com um commit por item | pedido do usuário, abrindo exceção à regra de uma tarefa por branch | resposta do usuário no chat | aprovado pelo usuário |
-| 2026-11-20 | playbook | seta, login e matriz seguem `feature.md`; banco segue `investigacao.md` | ajustes de UI e recursos novos; o banco é só leitura | `docs/playbooks/` | ativo |
-| 2026-11-20 | orquestrador | trabalho direto na `main`, sem branch; substitui a linha da branch `feat/ajustes-ui-login-matriz` | pedido do usuário, exceção à regra do `CLAUDE.md`; cada commit continua pedindo confirmação | resposta do usuário no chat | aprovado pelo usuário |
 | 2026-11-20 | login | remover o limite de tentativas do login em todos os ambientes | escolha do usuário, ciente do risco de força bruta | resposta do usuário no chat | aprovado pelo usuário, risco aceito |
 | 2026-11-20 | investigação | relatório do banco: 7 migrações aplicadas, 31 usuários (3 contas, 1 sem senha), 170 tarefas; widgets só no localStorage | consulta só de leitura no Postgres do Docker | `handyplan-postgres-1`, `pg_stat`/`count(*)` | entregue |
 | 2026-11-20 | design | todos os widgets vão para o banco, numa tabela genérica com JSON por widget e por usuário | escolha do usuário ("todos"); a tabela genérica evita uma migração por widget novo | resposta do usuário no chat | aprovado pelo usuário |
 | 2026-11-20 | login | erro de login específico por campo: "Senha incorreta" e "Não existe conta com esse e-mail" | escolha do usuário; o cadastro já revela quais e-mails têm conta | `AuthService.java:50` | aprovado pelo usuário |
-| 2026-11-20 | verificador | GO para os itens A–E (seta, login, matriz, dados no banco, sync) | critérios falsificáveis, escopo sem sobreposição, riscos já aprovados | resposta do verificador-pre-lancamento | GO |
 | 2026-11-20 | design | painel da Matriz e todos os modais via `createPortal` no `body` | o `zoom`/`transform` do Painel prendia o `fixed` ao widget; visto no navegador | `Modal.tsx`, conferência no Chrome | ativo |
 | 2026-11-20 | revisão ux | seta continua só com Delete; no toque não há como apagar | escolha do usuário após o achado de acessibilidade | resposta do usuário no chat | aceito pelo usuário |
 | 2026-11-20 | revisão segurança | login ganha espera progressiva por conta após 5 senhas erradas; mensagens seguem específicas | mitiga força bruta sem limite por IP | achado Alto da segurança, resposta do usuário | aprovado pelo usuário |

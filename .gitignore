@@ -45,3 +45,8 @@ obsidian-handy/node_modules/
 obsidian-handy/main.js
 
 obsidian-handy/
+
+### graphify ###
+graphify-out/
+
+.agent-runtime/
