@@ -21,6 +21,16 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.12',
+    data: '2026-11-28',
+    titulo: { pt: 'Menu da conta mais simples', en: 'A simpler account menu' },
+    resumo: {
+      pt: 'O menu da conta perdeu a parte “Seus dados”: não há mais os botões de baixar cópia e restaurar.',
+      en: 'The account menu lost its “Your data” section: the download copy and restore buttons are gone.',
+    },
+    mudancas: [{ tipo: 'melhoria', texto: { pt: 'No menu da conta saíram os botões Baixar cópia e Restaurar', en: 'The Download copy and Restore buttons left the account menu' } }],
+  },
+  {
     versao: '2.11',
     data: '2026-11-24',
     titulo: { pt: 'Favoritar e fixar só na barra lateral', en: 'Favorite and pin only in the sidebar' },

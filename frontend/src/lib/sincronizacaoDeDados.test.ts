@@ -8,7 +8,6 @@ const api = vi.hoisted(() => ({ buscarDados: vi.fn(), enviarDado: vi.fn(), apaga
 vi.mock('../api/dados', async (importarOriginal) => ({ ...(await importarOriginal<typeof import('../api/dados')>()), ...api }))
 
 import { armazenamentoDoUsuario, registrarStoreDoUsuario, retomarEnvios, suspenderEnvios, usarDadosDoUsuario } from './armazenamentoUsuario'
-import { restaurarCopia } from './backup'
 import { classificarFalha } from '../api/dados'
 
 const NOME = 'handyplan-teste-sync'
@@ -188,21 +187,6 @@ describe('sincronização dos dados com o servidor', () => {
     expect(useTeste.getState().itens[0]).toHaveLength(5_000_001)
   })
 
-  it('depois de restaurar uma cópia, o local restaurado vence o servidor e sobe', async () => {
-    api.buscarDados.mockResolvedValue({ [NOME]: guardado(['antigo do servidor']), 'handyplan-textos': '{"state":{},"version":1}' })
-    await usarDadosDoUsuario(1)
-    await usarDadosDoUsuario(null)
-
-    const copia = { app: 'handyplan' as const, versao: 1 as const, criadoEm: '', dados: { [NOME]: guardado(['restaurado']) } }
-    restaurarCopia(1, copia)
-
-    await usarDadosDoUsuario(1)
-    expect(useTeste.getState().itens).toEqual(['restaurado'])
-    await vi.advanceTimersByTimeAsync(800)
-    expect(api.enviarDado).toHaveBeenCalledWith(NOME, guardado(['restaurado']))
-    expect(api.apagarDado).toHaveBeenCalledWith('handyplan-textos')
-  })
-
   it('suspender os envios cancela o que estava agendado e mantém a pendência para depois', async () => {
     await usarDadosDoUsuario(1)
     useTeste.setState({ itens: ['pendente'] })
@@ -263,14 +247,6 @@ describe('sincronização dos dados com o servidor', () => {
     expect(localStorage.getItem(NOME)).toBeNull()
     await vi.advanceTimersByTimeAsync(800)
     expect(api.enviarDado).toHaveBeenCalledWith(NOME, guardado(['legado']))
-  })
-
-  it('restaurar uma cópia logo após uma edição envia o valor restaurado', async () => {
-    await usarDadosDoUsuario(7)
-    useTeste.setState({ itens: ['edicao-recente'] })
-    restaurarCopia(7, { app: 'handyplan', versao: 1, criadoEm: '', dados: { [NOME]: guardado(['do-backup']) } })
-    await vi.advanceTimersByTimeAsync(900)
-    expect(api.enviarDado).toHaveBeenLastCalledWith(NOME, guardado(['do-backup']))
   })
 
   it('413 é definitiva: fica local e não tenta de novo', async () => {
