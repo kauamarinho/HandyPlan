@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avancarMao, ehCorEscura, escalaComTom, PALETAS, useAparenciaStore } from './aparencia'
+import { aplicarAparencia, avancarMao, corDoFundo, ehCorEscura, PALETAS, useAparenciaStore, VISUAL_PADRAO } from './aparencia'
 
 const estado = () => {
   const { navegacao, lateralOculta } = useAparenciaStore.getState()
@@ -18,16 +18,22 @@ describe('mãozinha', () => {
   })
 })
 
-describe('tonalidade da cor de destaque', () => {
-  const escala = PALETAS.azul.escala
+describe('tonalidade salva por versões antigas', () => {
+  it('é descartada: a cor escolhida volta ao tom padrão', async () => {
+    localStorage.setItem('handyplan-aparencia', JSON.stringify({ state: { paleta: 'rosa', tom: -4 }, version: 1 }))
+    await useAparenciaStore.persist.rehydrate()
+    const salvo = useAparenciaStore.getState()
+    expect(salvo.paleta).toBe('rosa')
+    expect(salvo).not.toHaveProperty('tom')
 
-  it('tom 0 mantém a escala; negativo clareia e positivo escurece, sem passar das pontas', () => {
-    expect(escalaComTom(escala, 0)).toEqual(escala)
-    expect(escalaComTom(escala, -2)[600]).toBe(escala[400])
-    expect(escalaComTom(escala, 3)[600]).toBe(escala[900])
-    expect(escalaComTom(escala, 3)[900]).toBe(escala[900])
-    expect(escalaComTom(escala, -6)[50]).toBe(escala[50])
-    expect(escalaComTom(escala, -6)[600]).toBe(escala[50])
+    aplicarAparencia({ paleta: salvo.paleta, superficie: 'branco', botaoPaleta: 'destaque', botaoEstilo: 'solido' })
+    for (const [t, hex] of Object.entries(PALETAS.rosa.escala)) {
+      expect(document.documentElement.style.getPropertyValue(`--paleta-${t}`)).toBe(hex)
+    }
+    expect(corDoFundo(VISUAL_PADRAO, salvo.paleta)).toBe(PALETAS.rosa.escala[600])
+    // A próxima gravação já sai sem o campo antigo
+    salvo.definirPaleta('rosa')
+    expect(JSON.parse(localStorage.getItem('handyplan-aparencia') ?? '{}').state).not.toHaveProperty('tom')
   })
 })
 
