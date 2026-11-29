@@ -50,7 +50,7 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
             <>
               <p className="text-sm font-semibold">Você está sem login</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-500">
-                Tudo fica salvo neste navegador. Entre ou crie uma conta para ver o seu planejamento em qualquer aparelho.
+                Tudo fica salvo neste navegador. Entre ou crie uma conta para ver o seu planejamento em qualquer aparelho. As finanças ficam sempre só neste aparelho.
               </p>
               <div className="mt-4 space-y-2">
                 <Botao className="w-full" icone={<LogIn />} onClick={() => abrir('entrar')}>
@@ -88,7 +88,7 @@ export function MenuUsuario({ className = '' }: { className?: string }) {
               </Botao>
               {confirmaApagar ? (
                 <div className="mt-3 space-y-2 rounded-xl bg-red-500/10 p-3">
-                  <p className="text-xs leading-relaxed text-slate-700">Sair e apagar deste aparelho guias, anotações, finanças e arquivos? O que já está salvo na conta volta quando você entrar de novo; o que ficou só neste aparelho se perde.</p>
+                  <p className="text-xs leading-relaxed text-slate-700">Sair e apagar deste aparelho guias, anotações, finanças e arquivos? O que já está salvo na conta volta quando você entrar de novo; o que ficou só neste aparelho se perde. As finanças são apagadas de vez: antes, baixe o backup no componente Lançamentos.</p>
                   <div className="flex gap-2">
                     <Botao
                       className="flex-1 !bg-red-600 hover:!bg-red-700"

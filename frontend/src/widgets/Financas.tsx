@@ -5,7 +5,9 @@ import { Vazio } from '../components/ui/Estados'
 import { Segmentado } from '../components/ui/Segmentado'
 import { useContagem } from '../lib/animacao'
 import { inicioDaSemana, paraISODia, somarDias } from '../lib/datas'
+import { requestPersistentStorage } from '../lib/financeBackup'
 import { CATEGORIAS_FINANCAS, chaveMes, nomeMes, reais, reaisCurto, useFinancasStore, useMes, type TipoLancamento } from '../stores/financasStore'
+import { FinanceBackupMenu } from './FinanceBackupMenu'
 import { Grafico, Linha, Rosca, SeletorGrafico, SeletorPeriodoWidget, useCores, usePeriodo, useTipoGrafico, type Item } from './graficos'
 
 /*
@@ -80,6 +82,7 @@ export function FinLancamentos({ className = '' }: Props) {
   function salvar() {
     if (!valido) return
     useFinancasStore.getState().adicionar({ tipo, descricao: descricao.trim(), valor: Math.round(numero * 100) / 100, categoria, data })
+    requestPersistentStorage()
     setDescricao('')
     setValor('')
   }
@@ -92,14 +95,17 @@ export function FinLancamentos({ className = '' }: Props) {
       className={className}
       preencher
       acao={
-        <button
-          type="button"
-          aria-expanded={aberto}
-          onClick={() => setAberto((a) => !a)}
-          className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition ${aberto ? 'bg-slate-900/[0.07] text-slate-900' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'}`}
-        >
-          <Plus aria-hidden className={`size-3.5 transition-transform ${aberto ? 'rotate-45' : ''}`} /> Lançar
-        </button>
+        <>
+          <FinanceBackupMenu />
+          <button
+            type="button"
+            aria-expanded={aberto}
+            onClick={() => setAberto((a) => !a)}
+            className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition ${aberto ? 'bg-slate-900/[0.07] text-slate-900' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'}`}
+          >
+            <Plus aria-hidden className={`size-3.5 transition-transform ${aberto ? 'rotate-45' : ''}`} /> Lançar
+          </button>
+        </>
       }
     >
       {aberto && (
