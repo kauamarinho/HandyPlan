@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 @Service
@@ -27,6 +28,8 @@ public class DadoUsuarioService {
     static final long COTA_VISITANTE = 3_000_000L;
     static final long TETO_GLOBAL_VISITANTES = 500_000_000L;
     private static final Pattern CHAVE_VALIDA = Pattern.compile("^handyplan-[a-z-]{1,50}$");
+    /** Finance data stays on the user's device. Reading and deleting stay open so the app can move older copies. */
+    private static final Set<String> DEVICE_ONLY_KEYS = Set.of("handyplan-financas", "handyplan-fixas");
 
     private final DadoUsuarioRepository dados;
     private final UsuarioRepository usuarios;
@@ -45,6 +48,9 @@ public class DadoUsuarioService {
 
     public void gravar(Long usuarioId, String chave, String valor) {
         validarChave(chave);
+        if (DEVICE_ONLY_KEYS.contains(chave)) {
+            throw new RequisicaoInvalidaException("Os dados de finanças ficam só no seu aparelho e não são salvos no servidor");
+        }
         Usuario usuario = usuarios.travarPorId(usuarioId)
                 .orElseThrow(() -> new NaoAutenticadoException("Faça login para continuar"));
         DadoUsuario dado = dados.findByUsuarioIdAndChave(usuarioId, chave).orElse(null);

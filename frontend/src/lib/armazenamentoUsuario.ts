@@ -1,11 +1,13 @@
 import { toast } from 'sonner'
 import { apagarDado, buscarDados, classificarFalha, enviarDado, esperaSugerida, LIMITE_DO_VALOR } from '../api/dados'
 import { createJSONStorage, type StateStorage } from 'zustand/middleware'
+import { DEVICE_ONLY_KEYS, mergeStoredValues } from './deviceOnlyData'
 
 /**
  * Guias, anotações, eventos e cores ficam no navegador (localStorage), mas separados por usuário:
  * a chave vira "handyplan-notas:u12". Sem usuário logado nada é lido nem gravado.
  * Os stores nascem com skipHydration e só carregam depois do login, em usarDadosDoUsuario().
+ * As finanças (DEVICE_ONLY_KEYS) nunca sobem ao servidor; uma cópia antiga na conta é trazida para o aparelho e apagada de lá.
  */
 let usuario: number | null = null
 let geracao = 0
@@ -108,6 +110,8 @@ export function retomarEnvios() {
 async function enviar(nome: string) {
   cancelarTemporizador(nome)
   const marca = marcas[nome]
+  // Trava final: dado exclusivo do aparelho não sai daqui, mesmo com uma pendência antiga
+  if (DEVICE_ONLY_KEYS.has(nome)) return
   if (suspenso || usuario === null || servidor === null || (marca !== 'enviar' && marca !== 'apagar')) return
   const minha = geracao
   const valor = marca === 'enviar' ? (valores.get(nome) ?? lerLocal(nome)) : null
@@ -178,7 +182,8 @@ async function recarregarServidor() {
     const nome = s.persist.getOptions().name
     if (!nome) continue
     const adotou = adotarAntigos && adotarDadosAntigos(nome)
-    if (adotou || (marcas[nome] === undefined && remoto[nome] !== undefined && remoto[nome] !== lerLocal(nome))) {
+    const trazerDaConta = DEVICE_ONLY_KEYS.has(nome) && remoto[nome] !== undefined
+    if (adotou || trazerDaConta || (marcas[nome] === undefined && remoto[nome] !== undefined && remoto[nome] !== lerLocal(nome))) {
       await s.persist.rehydrate()
     }
   }
@@ -222,9 +227,51 @@ function enviarOuGuardarLocal(nome: string, valor: string) {
   agendar(nome)
 }
 
+async function deleteAccountCopy(nome: string) {
+  if (suspenso) return
+  const minha = geracao
+  try {
+    await apagarDado(nome)
+  } catch {
+    // A cópia continua na conta; a próxima abertura junta os dados e tenta apagar de novo
+    return
+  }
+  if (minha !== geracao) return
+  if (servidor) delete servidor[nome]
+  marcar(nome, null)
+}
+
+/**
+ * Lê um dado exclusivo do aparelho. Se a conta ainda tiver uma cópia, traz para o aparelho (juntando quando o aparelho
+ * tem alterações próprias) e só apaga a da conta depois de ler de volta o que gravou.
+ */
+function readDeviceOnly(nome: string): string | null {
+  const marca = marcas[nome]
+  const guardado = lerLocal(nome)
+  const daConta = servidor?.[nome]
+  if (daConta === undefined) {
+    // Sem resposta do servidor ainda não dá para saber se há cópia: a marca fica
+    if (servidor !== null && marca !== undefined) marcar(nome, null)
+    return marca === 'apagar' ? null : guardado
+  }
+  if (marca === 'apagar') {
+    void deleteAccountCopy(nome)
+    return null
+  }
+  const valor = guardado === null || marca === undefined ? daConta : mergeStoredValues(guardado, daConta)
+  if (valor === null) return guardado
+  gravarLocal(nome, valor)
+  if (lerLocal(nome) !== valor) return valor
+  // Até a cópia da conta sair, o aparelho tem prioridade: se a exclusão falhar, nada do que foi juntado se perde
+  marcar(nome, 'local')
+  void deleteAccountCopy(nome)
+  return valor
+}
+
 const local: StateStorage = {
   getItem: (nome) => {
     if (usuario === null) return null
+    if (DEVICE_ONLY_KEYS.has(nome)) return readDeviceOnly(nome)
     const marca = marcas[nome]
     if (marca === 'apagar') return null
     const guardado = lerLocal(nome)
@@ -240,6 +287,12 @@ const local: StateStorage = {
   setItem: (nome, valor) => {
     if (usuario === null) return
     gravarLocal(nome, valor)
+    if (DEVICE_ONLY_KEYS.has(nome)) {
+      // Enquanto a conta tiver (ou puder ter) uma cópia, lembra que o aparelho mudou, para juntar em vez de sobrescrever
+      if (servidor === null || servidor[nome] !== undefined) marcar(nome, 'local')
+      else if (marcas[nome] !== undefined) marcar(nome, null)
+      return
+    }
     if (marcas[nome] === undefined && servidor?.[nome] === valor) return
     enviarOuGuardarLocal(nome, valor)
   },
@@ -252,7 +305,8 @@ const local: StateStorage = {
     }
     valores.delete(nome)
     marcar(nome, 'apagar')
-    agendar(nome)
+    if (!DEVICE_ONLY_KEYS.has(nome)) agendar(nome)
+    else if (servidor?.[nome] !== undefined) void deleteAccountCopy(nome)
   },
 }
 
@@ -303,8 +357,10 @@ function adotarDadosAntigos(nome: string): boolean {
     if (antigo !== null && localStorage.getItem(chave(nome)) === null && servidor[nome] === undefined) {
       localStorage.setItem(chave(nome), antigo)
       localStorage.removeItem(nome)
-      marcar(nome, 'enviar')
-      agendar(nome)
+      if (!DEVICE_ONLY_KEYS.has(nome)) {
+        marcar(nome, 'enviar')
+        agendar(nome)
+      }
       return true
     }
   } catch {

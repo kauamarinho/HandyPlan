@@ -3,8 +3,10 @@ import { useState } from 'react'
 import { Widget } from '../components/Widget'
 import { Vazio } from '../components/ui/Estados'
 import { useContagem } from '../lib/animacao'
+import { requestPersistentStorage } from '../lib/financeBackup'
 import { diasParaVencer, useFixasStore } from '../stores/fixasStore'
 import { reais } from '../stores/financasStore'
+import { FinanceBackupMenu } from './FinanceBackupMenu'
 
 const quando = (d: number) => (d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `vence em ${d} dias`)
 
@@ -26,6 +28,7 @@ export function DespesasFixas({ className = '' }: { className?: string }) {
   function salvar() {
     if (!valido) return
     useFixasStore.getState().adicionar({ descricao: descricao.trim(), valor: Math.round(numero * 100) / 100, dia: diaN })
+    requestPersistentStorage()
     setDescricao('')
     setValor('')
     setDia('')
@@ -39,14 +42,17 @@ export function DespesasFixas({ className = '' }: { className?: string }) {
       className={className}
       preencher
       acao={
-        <button
-          type="button"
-          aria-expanded={aberto}
-          onClick={() => setAberto((a) => !a)}
-          className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition ${aberto ? 'bg-slate-900/[0.07] text-slate-900' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'}`}
-        >
-          <Plus aria-hidden className={`size-3.5 transition-transform ${aberto ? 'rotate-45' : ''}`} /> Adicionar
-        </button>
+        <>
+          <FinanceBackupMenu />
+          <button
+            type="button"
+            aria-expanded={aberto}
+            onClick={() => setAberto((a) => !a)}
+            className={`flex h-7 items-center gap-1 rounded-lg px-2 text-xs font-medium transition ${aberto ? 'bg-slate-900/[0.07] text-slate-900' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'}`}
+          >
+            <Plus aria-hidden className={`size-3.5 transition-transform ${aberto ? 'rotate-45' : ''}`} /> Adicionar
+          </button>
+        </>
       }
     >
       {fixas.length > 0 && (

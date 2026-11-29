@@ -21,6 +21,20 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.14',
+    data: '2026-11-28',
+    titulo: { pt: 'Finanças só no seu aparelho', en: 'Finances stay on your device' },
+    resumo: {
+      pt: 'Lançamentos e despesas fixas deixaram de ser salvos no servidor: ficam só no seu navegador, com backup em arquivo.',
+      en: 'Transactions and fixed expenses are no longer saved on the server: they stay only in your browser, with a backup file.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'As finanças não vão mais para o servidor; a cópia que estava na conta passa para o aparelho e é apagada de lá', en: 'Finances are no longer sent to the server; the copy kept in your account moves to the device and is deleted there' } },
+      { tipo: 'novo', texto: { pt: 'Baixar e restaurar o backup das finanças nos componentes Lançamentos e Despesas fixas', en: 'Download and restore a finance backup in the Transactions and Fixed expenses components' } },
+      { tipo: 'melhoria', texto: { pt: 'As finanças não sincronizam entre aparelhos: use o backup para levar de um para outro', en: 'Finances do not sync between devices: use the backup to move them from one to another' } },
+    ],
+  },
+  {
     versao: '2.13',
     data: '2026-11-28',
     titulo: { pt: 'Cor de destaque sem ajuste de tonalidade', en: 'Accent color without the shade slider' },
@@ -402,21 +416,17 @@ export interface Etapa {
 /** O que ainda falta para o usuário, na ordem em que deve chegar. */
 export const ETAPAS: Etapa[] = [
   {
-    versao: '2.1',
+    versao: '2.15',
     estado: 'proximo',
     titulo: { pt: 'Sua conta', en: 'Your account' },
     resumo: {
-      pt: 'Entrar com uma conta e ter tudo salvo nela, não só neste navegador.',
-      en: 'Sign in with an account and keep everything in it, not just in this browser.',
+      pt: 'Entrar com uma conta e ter o planejamento salvo nela, não só neste navegador.',
+      en: 'Sign in with an account and keep your planning in it, not just in this browser.',
     },
     itens: [
       {
         nome: { pt: 'Entrar com o Google', en: 'Sign in with Google' },
         texto: { pt: 'Além de e-mail e senha (que já existem), entrar com a conta Google em um clique, a mesma que liga o Google Agenda.', en: 'Besides e-mail and password (already there), sign in with your Google account in one click, the same one that connects Google Calendar.' },
-      },
-      {
-        nome: { pt: 'Finanças na conta', en: 'Finances in your account' },
-        texto: { pt: 'Lançamentos, despesas fixas e categorias guardados na conta: abrir no celular e no computador e ver os mesmos números.', en: 'Transactions, fixed expenses and categories stored in your account: same numbers on your phone and your computer.' },
       },
       {
         nome: { pt: 'Guias e anotações na conta', en: 'Tabs and notes in your account' },
@@ -425,7 +435,7 @@ export const ETAPAS: Etapa[] = [
     ],
   },
   {
-    versao: '2.2',
+    versao: '2.16',
     estado: 'planejado',
     titulo: { pt: 'Plugins, parte 2', en: 'Plugins, part 2' },
     resumo: {
@@ -448,7 +458,7 @@ export const ETAPAS: Etapa[] = [
     ],
   },
   {
-    versao: '2.3',
+    versao: '2.17',
     estado: 'planejado',
     titulo: { pt: 'Mais do dia a dia', en: 'More for every day' },
     resumo: { pt: 'Terminar o que a nova estrutura começou e levar as finanças adiante.', en: 'Finish what the new layout started and take finance further.' },
