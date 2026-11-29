@@ -18,7 +18,7 @@ interface Estado {
   excluir: (id: string) => void
 }
 
-/** Despesas que se repetem todo mês (aluguel, internet, assinaturas): ficam neste navegador, com os dados do usuário. */
+/** Despesas que se repetem todo mês (aluguel, internet, assinaturas): ficam só neste navegador, com os dados do usuário, e não vão para o servidor. */
 export const useFixasStore = create<Estado>()(
   persist(
     (set) => ({

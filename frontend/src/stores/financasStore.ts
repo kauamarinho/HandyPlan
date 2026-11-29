@@ -28,7 +28,7 @@ interface Estado {
   excluir: (id: string) => void
 }
 
-/** Lançamentos de finanças pessoais: ficam neste navegador, com os dados locais do usuário. */
+/** Lançamentos de finanças pessoais: ficam só neste navegador, com os dados locais do usuário, e não vão para o servidor. */
 export const useFinancasStore = create<Estado>()(
   persist(
     (set) => ({
