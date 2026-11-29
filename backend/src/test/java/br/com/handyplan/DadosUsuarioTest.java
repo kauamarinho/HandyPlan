@@ -187,6 +187,29 @@ class DadosUsuarioTest extends TesteIntegracao {
     }
 
     @Test
+    void financasNaoSaoGravadasNoServidor() throws Exception {
+        for (String chave : new String[]{"handyplan-financas", "handyplan-fixas"}) {
+            mvc.perform(put("/api/dados/" + chave).contentType(MediaType.APPLICATION_JSON).content(corpo(VALOR_JSON)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.mensagem").value(org.hamcrest.Matchers.containsString("só no seu aparelho")));
+        }
+        assertThat(dados.findAll()).isEmpty();
+    }
+
+    @Test
+    void copiaAntigaDeFinancasAindaPodeSerLidaEApagada() throws Exception {
+        br.com.handyplan.domain.DadoUsuario antiga = new br.com.handyplan.domain.DadoUsuario();
+        antiga.setUsuario(usuarioTeste);
+        antiga.setChave("handyplan-financas");
+        antiga.setValor(VALOR_JSON);
+        dados.saveAndFlush(antiga);
+
+        mvc.perform(get("/api/dados")).andExpect(jsonPath(campo("handyplan-financas")).value(VALOR_JSON));
+        mvc.perform(delete("/api/dados/handyplan-financas")).andExpect(status().isNoContent());
+        assertThat(dados.findAll()).isEmpty();
+    }
+
+    @Test
     void anonimoEh401() throws Exception {
         anonimo.perform(get("/api/dados")).andExpect(status().isUnauthorized());
         anonimo.perform(put("/api/dados/" + CHAVE).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(corpo("x")))
