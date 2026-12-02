@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AceleraDev, LINK_ACELERADEV } from './AceleraDev'
 import { ler } from '../../lib/rota'
@@ -35,8 +35,17 @@ describe('AceleraDev', () => {
     }
     expect(screen.getByRole('button', { name: 'Projetos anteriores' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Próximos projetos' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Ligar a troca automática' }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('link', { name: /Acelera Hub/ }).getAttribute('href')).toBe('https://hub.aceleradev.com.br/')
+  })
+
+  it('o carrossel só tem setas e bolinhas: sem botão de play ou troca automática', () => {
+    render(<AceleraDev />)
+    const carrossel = screen.getByRole('region', { name: 'Projetos da comunidade Acelera Dev' })
+    const botoes = within(carrossel).getAllByRole('button')
+    const nomes = botoes.map((b) => b.getAttribute('aria-label') ?? b.textContent ?? '')
+    expect(nomes.filter((n) => /^Ir para a página \d+ de \d+$/.test(n)).length).toBeGreaterThan(0)
+    expect(nomes.filter((n) => !/^(Projetos anteriores|Próximos projetos|Ir para a página \d+ de \d+)$/.test(n))).toEqual([])
+    expect(botoes.some((b) => b.hasAttribute('aria-pressed'))).toBe(false)
   })
 
   it('a rota #/aceleradev existe', () => {

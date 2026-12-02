@@ -2,12 +2,13 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Lado } from '../lib/conexoes'
 import { armazenamentoDoUsuario, registrarStoreDoUsuario } from '../lib/armazenamentoUsuario'
+import { semWidgetsDesconhecidos, type TipoWidget } from './tiposDeWidget'
 
 /** Os modelos são descritos em células de uma grade 12x12, mas o layout guardado é livre: frações (0..1) do painel. */
 export const COLS = 12
 const LINHAS = 12
 
-export type TipoWidget = 'calendario' | 'programacao' | 'tarefasDiarias' | 'tarefas' | 'atividades' | 'diasAtivos' | 'handy' | 'eventos' | 'texto' | 'imagem' | 'arquivos' | 'topicos' | 'lista' | 'formulario' | 'finResumo' | 'finLancamentos' | 'finCategorias' | 'tabela' | 'kanban' | 'matriz' | 'diagrama' | 'finFluxo' | 'finDia' | 'tarefasSituacao' | 'despesasFixas' | 'timer' | 'contato' | 'codigo' | 'markdown' | 'agentes'
+export type { TipoWidget }
 export type ModeloId = 'branco' | 'inicio' | 'planejamento' | 'meuDia' | 'listas' | 'anotacoes' | 'handy' | 'catalogo' | 'texto' | 'imagem' | 'financas' | 'graficos' | 'codigo' | 'contatos'
 
 /**
@@ -447,6 +448,16 @@ export const useGuiasStore = create<Estado>()(
       skipHydration: true,
       version: 13,
       partialize: (s) => ({ guias: s.guias, ativa: s.ativa, tema: s.tema, lixeira: recentes(s.lixeira) }),
+      // Widgets de um tipo que não existe mais (removido do app) são ignorados: a guia carrega sem eles, em vez de quebrar
+      merge: (salvo, atual) => {
+        const s = (salvo ?? {}) as Partial<Pick<Estado, 'guias' | 'lixeira'>>
+        return {
+          ...atual,
+          ...s,
+          guias: Array.isArray(s.guias) ? semWidgetsDesconhecidos(s.guias) : atual.guias,
+          lixeira: Array.isArray(s.lixeira) ? semWidgetsDesconhecidos(s.lixeira) : atual.lixeira,
+        }
+      },
       // v1 guardava células inteiras da grade 12x12; v2 guarda frações do painel e ganhou a guia Anotações; v3 ganhou a guia Handy; v4 ganhou a guia Catálogo.
       migrate: (persistido, versao) => {
         const p = persistido as { guias: Guia[]; ativa: string; tema: Tema }

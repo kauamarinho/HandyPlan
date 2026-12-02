@@ -21,6 +21,20 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.18',
+    data: '2026-12-02',
+    titulo: { pt: 'Cores que se distinguem', en: 'Colors you can tell apart' },
+    resumo: {
+      pt: 'Favoritar, fixar e excluir voltam a aparecer na guia ativa, e as cores das tarefas e eventos deixam de se repetir.',
+      en: 'Favorite, pin and delete show again on the active tab, and task and event colors no longer repeat.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'Na guia ativa, os ícones de favoritar, fixar e excluir ficam legíveis em qualquer cor de destaque', en: 'On the active tab, the favorite, pin and delete icons are readable in any accent color' } },
+      { tipo: 'melhoria', texto: { pt: 'As cores derivadas do destaque são sete tons bem diferentes entre si, em vez de tons repetidos', en: 'Colors derived from the accent are seven clearly different tones instead of repeated ones' } },
+      { tipo: 'melhoria', texto: { pt: 'Ao escolher a cor de uma tarefa ou de um evento, cada bolinha mostra uma cor diferente', en: 'When picking a task or event color, every dot shows a different color' } },
+    ],
+  },
+  {
     versao: '2.17',
     data: '2026-12-02',
     titulo: { pt: 'Importar extrato e página Segurança', en: 'Statement import and Security page' },
@@ -32,6 +46,20 @@ export const VERSOES: Versao[] = [
       { tipo: 'novo', texto: { pt: 'Importar extrato (CSV ou OFX) no componente Lançamentos, com prévia e sem lançamentos repetidos', en: 'Import a statement (CSV or OFX) in the Transactions component, with a preview and no repeated entries' } },
       { tipo: 'novo', texto: { pt: 'Página Segurança: onde os dados ficam, o que sai do aparelho, backup, sessão e limites', en: 'Security page: where data is kept, what leaves the device, backup, session and limits' } },
       { tipo: 'melhoria', texto: { pt: 'Resumo financeiro mais compacto: três cartões em fileira, com um contorno só', en: 'More compact financial summary: three cards in a row, with a single outline' } },
+    ],
+  },
+  {
+    versao: '2.15',
+    data: '2026-12-02',
+    titulo: { pt: 'Menos coisas para escolher', en: 'Fewer things to pick' },
+    resumo: {
+      pt: 'Saíram o componente Assistente de IA, o botão de troca automática do carrossel do Acelera Dev e a escolha das cores dos componentes na Aparência.',
+      en: 'The AI assistant component, the auto-advance button in the Acelera Dev carousel and the component colors choice in Appearance are gone.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'O componente Assistente de IA saiu do catálogo; guias que tinham um abrem normalmente, sem ele', en: 'The AI assistant component left the catalog; tabs that had one open normally, without it' } },
+      { tipo: 'melhoria', texto: { pt: 'O carrossel de projetos do Acelera Dev não troca mais sozinho: setas, bolinhas, arrastar e teclado continuam', en: 'The Acelera Dev projects carousel no longer advances on its own: arrows, dots, drag and keyboard stay' } },
+      { tipo: 'melhoria', texto: { pt: 'A seção Componentes da Aparência, com os conjuntos de cores, saiu; o catálogo de componentes da barra lateral continua', en: 'The Components section in Appearance, with the color sets, is gone; the sidebar component catalog stays' } },
     ],
   },
   {

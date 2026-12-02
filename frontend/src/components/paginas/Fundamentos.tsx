@@ -1,10 +1,10 @@
 import { Moon, Sun } from 'lucide-react'
 import { useEffect, type ReactNode } from 'react'
 import { CARTAO, Pagina, Secao } from './Base'
-import { Botoes, CoresWidgets, Destaque, Fundo } from '../layout/SeletorPaleta'
+import { Botoes, Destaque, Fundo } from '../layout/SeletorPaleta'
 import { SecoesPlugins } from './PaginaPlugins'
 import { Segmentado } from '../ui/Segmentado'
-import { CONJUNTOS_CORES, PALETAS, SUPERFICIES, useAparenciaStore } from '../../lib/aparencia'
+import { PALETAS, SUPERFICIES, useAparenciaStore } from '../../lib/aparencia'
 import { useGuiasStore } from '../../stores/guiasStore'
 
 // ---------- Aparência ----------
@@ -33,18 +33,16 @@ export function PaginaAparencia({ secao }: { secao?: string }) {
       largura="larga"
       sobre="Fundamentos"
       titulo="Geral"
-      resumo="O Handy do seu jeito: o tema, o idioma, a cor de destaque, o estilo dos botões, o fundo, as cores dentro dos componentes e os plugins. Cada escolha vale na hora e fica salva neste aparelho."
+      resumo="O Handy do seu jeito: o tema, o idioma, a cor de destaque, o estilo dos botões, o fundo e os plugins. Cada escolha vale na hora e fica salva neste aparelho."
       numeros={[
         { valor: Object.keys(PALETAS).length, rotulo: 'paletas' },
         { valor: Object.keys(SUPERFICIES).length, rotulo: 'fundos' },
-        { valor: Object.keys(CONJUNTOS_CORES).length, rotulo: 'conjuntos' },
       ]}
       secoes={[
         { id: 'geral', rotulo: 'Preferências' },
         { id: 'destaque', rotulo: 'Destaque' },
         { id: 'botoes', rotulo: 'Botões' },
         { id: 'fundo', rotulo: 'Fundo' },
-        { id: 'componentes', rotulo: 'Componentes' },
         { id: 'plugins', rotulo: 'Plugins' },
       ]}
     >
@@ -109,11 +107,6 @@ export function PaginaAparencia({ secao }: { secao?: string }) {
       <Secao id="fundo" titulo="Fundo" resumo="A cor da página e dos componentes. Escolher um fundo escuro liga o modo escuro, e vice-versa.">
         <div className={`p-6 ${CARTAO}`}>
           <Fundo />
-        </div>
-      </Secao>
-      <Secao id="componentes" titulo="Componentes" resumo="As cores das tarefas, dos eventos e dos gráficos dentro dos componentes.">
-        <div className={`p-6 ${CARTAO}`}>
-          <CoresWidgets />
         </div>
       </Secao>
 

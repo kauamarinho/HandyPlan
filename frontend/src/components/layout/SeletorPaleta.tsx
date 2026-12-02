@@ -1,13 +1,10 @@
 import { Check, ChevronRight } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import {
-  CONJUNTOS_CORES,
-  coresDoConjunto,
   ESTILOS_BOTAO,
   PALETAS,
   SUPERFICIES,
   useAparenciaStore,
-  type ConjuntoCoresId,
   type EstiloBotao,
   type PaletaId,
   type SuperficieId,
@@ -177,27 +174,5 @@ export function Fundo() {
       <Secao titulo="Modo claro">{grupo('claro', superficieClara)}</Secao>
       <Secao titulo="Modo escuro">{grupo('escuro', superficieEscura)}</Secao>
     </div>
-  )
-}
-
-export function CoresWidgets() {
-  const { coresWidgets, paleta } = useAparenciaStore()
-  return (
-    <Secao titulo="Cores das tarefas, eventos e gráficos (Programação semanal, Calendário, Semanais, Atividades)">
-      <div role="radiogroup" aria-label="Conjunto de cores dos widgets" className="grid grid-cols-2 gap-2">
-        {(Object.keys(CONJUNTOS_CORES) as ConjuntoCoresId[]).map((id) => (
-          <Opcao key={id} ativo={id === coresWidgets} titulo={CONJUNTOS_CORES[id].nome} onClick={() => useAparenciaStore.getState().definirCoresWidgets(id)}>
-            <span aria-hidden className="flex h-6 w-full overflow-hidden rounded-md">
-              {coresDoConjunto(id, paleta)
-                .slice(0, 12)
-                .map((hex, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, a posição é a identidade da cor
-                  <span key={i} className="flex-1" style={{ backgroundColor: hex }} />
-                ))}
-            </span>
-          </Opcao>
-        ))}
-      </div>
-    </Secao>
   )
 }

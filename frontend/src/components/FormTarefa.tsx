@@ -9,7 +9,7 @@ import { SeletorDataHora } from './ui/SeletoresData'
 import { SeletorDias } from './SeletorDias'
 import { useSalvarTarefa } from '../api/useTarefas'
 import { useUiStore } from '../stores/uiStore'
-import { CORES, useCoresStore, useMapaDeCores } from '../lib/cores'
+import { useCoresEscolhiveis, useCoresStore, useMapaDeCores } from '../lib/cores'
 import { paraInputLocal } from '../lib/datas'
 import { camposDeErro, mensagemDeErro } from '../lib/erros'
 import type { Tarefa } from '../types'
@@ -68,6 +68,7 @@ export function FormTarefa() {
 function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () => void }) {
   const salvar = useSalvarTarefa()
   const mapa = useMapaDeCores()
+  const escolhiveis = useCoresEscolhiveis()
   const definirCor = useCoresStore((st) => st.definir)
   const [cor, setCor] = useState<string | null>(() =>
     tarefa ? (useCoresStore.getState().porTarefa[tarefa.id] ?? null) : null,
@@ -160,15 +161,15 @@ function Conteudo({ tarefa, onFechar }: { tarefa: Tarefa | null; onFechar: () =>
           >
             auto
           </button>
-          {CORES.map((c) => (
+          {escolhiveis.map((c) => (
             <button
               key={c.id}
               type="button"
               title={c.nome}
               aria-label={c.nome}
               onClick={() => setCor(c.hex)}
-              className={`size-7 rounded-full ${cor === c.hex ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
-              style={{ backgroundColor: mapa(c.hex) }}
+              className={`size-7 rounded-full ${cor !== null && mapa(cor) === c.cor ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+              style={{ backgroundColor: c.cor }}
             />
           ))}
         </div>

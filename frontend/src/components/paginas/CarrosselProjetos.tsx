@@ -1,17 +1,16 @@
-import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { type KeyboardEvent, type PointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { useIdioma } from '../../lib/i18n'
 import { HUB_ACELERADEV, projetosAcelera } from '../../lib/projetosAcelera'
 import { CARTAO } from './Base'
 
-const INTERVALO_MS = 5000
 const reduzido = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const SETA = 'flex size-10 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition-colors hover:border-slate-400 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500'
 
 /**
  * Projetos da comunidade Acelera Dev num carrossel horizontal: rolagem nativa com scroll-snap (o swipe vem de graça),
- * mais setas, bolinhas, arrastar com o mouse, teclado e troca automática opcional (pausa com o mouse em cima ou o foco dentro).
+ * mais setas, bolinhas, arrastar com o mouse e teclado. Não troca sozinho: quem avança é a pessoa.
  * 1 cartão no celular, 2 no tablet, 3 no computador.
  */
 export function CarrosselProjetos() {
@@ -22,8 +21,6 @@ export function CarrosselProjetos() {
   const arrasto = useRef<{ x: number; rolagem: number; moveu: boolean } | null>(null)
   const [pagina, setPagina] = useState(0)
   const [paginas, setPaginas] = useState(1)
-  const [tocando, setTocando] = useState(false)
-  const [pausado, setPausado] = useState(false)
   const [arrastando, setArrastando] = useState(false)
 
   /** Largura de um passo (cartão + espaço) e quantos cartões cabem por vez. */
@@ -63,13 +60,6 @@ export function CarrosselProjetos() {
     [medir, projetos.length],
   )
 
-  // Troca automática: só se a pessoa ligar, nunca com movimento reduzido; pausa com o mouse em cima ou o foco dentro
-  useEffect(() => {
-    if (!tocando || pausado || reduzido()) return
-    const t = setInterval(() => ir(pagina + 1 >= paginas ? 0 : pagina + 1), INTERVALO_MS)
-    return () => clearInterval(t)
-  }, [tocando, pausado, pagina, paginas, ir])
-
   const aoTeclar = (e: KeyboardEvent) => {
     if (e.key === 'ArrowRight') ir(pagina + 1)
     else if (e.key === 'ArrowLeft') ir(pagina - 1)
@@ -107,15 +97,7 @@ export function CarrosselProjetos() {
   }
 
   return (
-    <div
-      role="region"
-      aria-roledescription={en ? 'carousel' : 'carrossel'}
-      aria-label={rotulo}
-      onMouseEnter={() => setPausado(true)}
-      onMouseLeave={() => setPausado(false)}
-      onFocus={() => setPausado(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setPausado(false)}
-    >
+    <div role="region" aria-roledescription={en ? 'carousel' : 'carrossel'} aria-label={rotulo}>
       <ul
         ref={trilho}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a lista rola na horizontal e precisa de foco para as setas do teclado
@@ -188,18 +170,8 @@ export function CarrosselProjetos() {
         <button type="button" className={SETA} onClick={() => ir(pagina + 1)} disabled={pagina >= paginas - 1} aria-label={en ? 'Next projects' : 'Próximos projetos'}>
           <ChevronRight aria-hidden className="size-5" />
         </button>
-        <button
-          type="button"
-          className={`${SETA} ml-1.5 ${tocando ? 'border-brand-600 bg-brand-600/10 text-brand-600' : ''}`}
-          onClick={() => setTocando((t) => !t)}
-          aria-pressed={tocando}
-          aria-label={en ? (tocando ? 'Pause automatic advance' : 'Turn on automatic advance') : tocando ? 'Pausar a troca automática' : 'Ligar a troca automática'}
-          title={en ? (tocando ? 'Pause' : 'Auto-advance') : tocando ? 'Pausar' : 'Troca automática'}
-        >
-          {tocando ? <Pause aria-hidden className="size-4" /> : <Play aria-hidden className="size-4" />}
-        </button>
       </div>
-      <p className="sr-only" aria-live={tocando ? 'off' : 'polite'}>
+      <p className="sr-only" aria-live="polite">
         {en ? `Page ${pagina + 1} of ${paginas}` : `Página ${pagina + 1} de ${paginas}`}
       </p>
 

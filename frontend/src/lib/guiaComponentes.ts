@@ -108,20 +108,6 @@ export const GUIA_COMPONENTES: Partial<Record<TipoWidget, GuiaComponente>> = {
     pedidos: [],
     combina: ['kanban', 'tabela', 'texto'],
   },
-  agentes: {
-    resumo: 'Um assistente de IA em cartão, como o Contato: avatar, nome e a descrição que você mesmo escolhe. Também dá para ver vários numa lista.',
-    comoFunciona: [
-      { titulo: 'Um cartão por widget', texto: 'Cada widget mostra um assistente. Para ter outro, adicione outro widget. Sem nada ainda, o + do topo (ou “Criar assistente”) abre a edição.' },
-      { titulo: 'Um só Editar', texto: 'O lápis abre uma janela única: você escolhe o ícone numa grade e escreve o nome e a descrição.' },
-      { titulo: 'Uma ou várias', texto: 'O ícone no topo troca entre o cartão de um assistente e a lista de assistentes. Cada forma guarda os próprios assistentes. A seta do cartão recolhe a descrição.' },
-      { titulo: 'Clique para ler tudo', texto: 'Clicar na descrição abre o texto completo por cima da tela. Ela fecha no X, com Esc ou clicando fora.' },
-    ],
-    faca: 'Use para ter à mão o que cada assistente faz e quando chamá-lo.',
-    evite: 'Ele não executa os assistentes: é só a vitrine com as suas descrições.',
-    dica: 'Escreva a descrição curta na primeira linha: é a que aparece no cartão.',
-    pedidos: [],
-    combina: ['codigo', 'diagrama', 'texto'],
-  },
   markdown: {
     resumo: 'Um espaço para escrever em Markdown e ver o resultado formatado: títulos, listas, tarefas, links, código, citações e tabelas.',
     comoFunciona: [

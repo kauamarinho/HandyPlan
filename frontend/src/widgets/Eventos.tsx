@@ -8,7 +8,7 @@ import { Vazio } from '../components/ui/Estados'
 import { Modal } from '../components/ui/Modal'
 import { Campo } from '../components/ui/Campo'
 import { SeletorData, SeletorHora } from '../components/ui/SeletoresData'
-import { CORES, useMapaDeCores } from '../lib/cores'
+import { CORES, useCoresEscolhiveis, useMapaDeCores } from '../lib/cores'
 import { formatarHora, mesmoDia, paraISODia, somarDias } from '../lib/datas'
 import { useAgora } from '../lib/useAgora'
 import { useEventosStore, type Evento } from '../stores/eventosStore'
@@ -155,6 +155,7 @@ const hora = (d: Date) => d.toTimeString().slice(0, 5)
 function FormEvento({ evento, onFechar }: { evento: Evento | null; onFechar: () => void }) {
   const salvar = useEventosStore((s) => s.salvar)
   const mapa = useMapaDeCores()
+  const escolhiveis = useCoresEscolhiveis()
   const [cor, setCor] = useState(evento?.cor ?? CORES[0].hex)
   const proximaHora = new Date()
   proximaHora.setHours(proximaHora.getHours() + 1, 0, 0, 0)
@@ -212,18 +213,21 @@ function FormEvento({ evento, onFechar }: { evento: Evento | null; onFechar: () 
       <div>
         <span className="label">Cor</span>
         <div className="flex flex-wrap gap-2">
-          {CORES.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              title={c.nome}
-              aria-label={c.nome}
-              aria-pressed={cor === c.hex}
-              onClick={() => setCor(c.hex)}
-              className={`size-7 rounded-full ${cor === c.hex ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
-              style={{ backgroundColor: mapa(c.hex) }}
-            />
-          ))}
+          {escolhiveis.map((c) => {
+            const marcada = mapa(cor) === c.cor
+            return (
+              <button
+                key={c.id}
+                type="button"
+                title={c.nome}
+                aria-label={c.nome}
+                aria-pressed={marcada}
+                onClick={() => setCor(c.hex)}
+                className={`size-7 rounded-full ${marcada ? 'ring-2 ring-blue-500 ring-offset-2' : ''}`}
+                style={{ backgroundColor: c.cor }}
+              />
+            )
+          })}
         </div>
       </div>
       <div className="flex justify-end gap-2 pt-2">
