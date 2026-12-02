@@ -42,7 +42,14 @@ export function StatementImport() {
   }
 
   function confirm(plan: ImportPlan) {
-    const added = applyImport(plan)
+    let added: number
+    try {
+      added = applyImport(plan)
+    } catch (error) {
+      // Entre a prévia e a confirmação as finanças podem ter passado do teto do backup
+      setStatus({ kind: 'error', message: error instanceof StatementError ? error.message : 'Não consegui importar este extrato.' })
+      return
+    }
     requestPersistentStorage()
     toast.success('Extrato importado', { description: `${plural(added, 'lançamento entrou', 'lançamentos entraram')} nas suas finanças.` })
     close()

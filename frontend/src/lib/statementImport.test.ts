@@ -19,15 +19,38 @@ describe('plano da importação', () => {
     ])
   })
 
-  // Teste-guarda: a mesma data, valor e descrição não entram duas vezes, de onde quer que venha a repetição
+  // Teste-guarda: o que já existe nas finanças não entra de novo
   it.each([
     ['igual a um lançamento que já existe', [row(-52.3)], [existing], 0],
     ['já existe, com maiúsculas e espaços diferentes', [row(-52.3, '  MERCADO ')], [existing], 0],
-    ['repetido dentro do próprio arquivo (só o primeiro entra)', [row(-52.3), row(-52.3, 'mercado')], [], 1],
-  ])('ignora a repetição: %s', (_caso, rows, current, entram) => {
+  ])('ignora o que já existe: %s', (_caso, rows, current, entram) => {
     const plan = planImport(rows, 0, current)
     expect(plan.fresh).toHaveLength(entram)
     expect(plan.duplicates).toBe(rows.length - entram)
+  })
+
+  it('duas compras idênticas no mesmo extrato entram as duas e o saldo fecha', () => {
+    const plan = planImport([row(-5, 'Café'), row(-5, 'café')], 0, [])
+    expect(plan.fresh).toHaveLength(2)
+    expect(plan.duplicates).toBe(0)
+    expect(applyImport(plan)).toBe(2)
+    expect(useFinancasStore.getState().lancamentos.reduce((s, l) => s + l.valor, 0)).toBe(10)
+  })
+
+  it('reimportar um extrato com compras repetidas não duplica nenhuma', () => {
+    const rows = [row(-5, 'Café'), row(-5, 'Café'), row(300, 'Salário')]
+    applyImport(planImport(rows, 0, []))
+    const plan = planImport(rows, 0, useFinancasStore.getState().lancamentos)
+    expect(plan.duplicates).toBe(3)
+    expect(applyImport(plan)).toBe(0)
+    expect(useFinancasStore.getState().lancamentos).toHaveLength(3)
+  })
+
+  it('um extrato com mais repetidas do que já existe só traz a diferença', () => {
+    useFinancasStore.setState({ lancamentos: [{ ...existing, descricao: 'Café', valor: 5 }] })
+    const plan = planImport([row(-5, 'Café'), row(-5, 'Café')], 0, useFinancasStore.getState().lancamentos)
+    expect(plan.fresh).toHaveLength(1)
+    expect(plan.duplicates).toBe(1)
   })
 
   it.each([

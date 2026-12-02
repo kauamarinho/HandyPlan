@@ -35,11 +35,39 @@ export function parseAmount(raw: string): number | null {
     negative = true
     text = text.replace(/[-D]$/i, '')
   } else if (/C$/i.test(text)) text = text.slice(0, -1)
-  if (text.includes(',')) text = text.replace(/\./g, '').replace(',', '.')
-  if (!/^[+-]?\d+(\.\d+)?$/.test(text)) return null
-  const value = Number(text)
+  const sign = /^[+-]/.test(text) ? text[0] : ''
+  const number = toDecimal(sign ? text.slice(1) : text)
+  if (number === null) return null
+  const value = Number(`${sign}${number}`)
   if (!Number.isFinite(value)) return null
   return Math.round((negative ? -value : value) * 100) / 100
+}
+
+const escapeSeparator = (s: string) => (s === '.' ? '\\.' : s)
+const grouped = (integer: string, separator: string) => new RegExp(`^\\d{1,3}(${escapeSeparator(separator)}\\d{3})+$`).test(integer)
+
+/**
+ * Separa milhar e decimal sem adivinhar: com vírgula e ponto, o último é o decimal ("1.234,56" e "1,234.56");
+ * com um só tipo, ele é decimal se vier com 1 ou 2 casas e milhar se aparecer agrupando de 3 em 3 mais de uma vez.
+ * "1.234" e "1,234" (uma vez, com 3 casas) são ambíguos: devolve null e a linha conta como inválida.
+ */
+function toDecimal(body: string): string | null {
+  if (!/^[\d.,]+$/.test(body) || !/^\d/.test(body)) return null
+  const lastComma = body.lastIndexOf(',')
+  const lastDot = body.lastIndexOf('.')
+  if (lastComma >= 0 && lastDot >= 0) {
+    const decimal = lastComma > lastDot ? ',' : '.'
+    const thousands = decimal === ',' ? '.' : ','
+    const at = body.lastIndexOf(decimal)
+    const [integer, fraction] = [body.slice(0, at), body.slice(at + 1)]
+    if (!/^\d{1,2}$/.test(fraction) || integer.includes(decimal) || !grouped(integer, thousands)) return null
+    return `${integer.split(thousands).join('')}.${fraction}`
+  }
+  const separator = lastComma >= 0 ? ',' : lastDot >= 0 ? '.' : ''
+  if (!separator) return body
+  const parts = body.split(separator)
+  if (parts.length > 2) return grouped(body, separator) ? parts.join('') : null
+  return /^\d{1,2}$/.test(parts[1]) ? `${parts[0]}.${parts[1]}` : null
 }
 
 function isoDate(year: number, month: number, day: number): string | null {
@@ -48,12 +76,17 @@ function isoDate(year: number, month: number, day: number): string | null {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+/** Ano de 2 dígitos: 2000 em diante até o ano que vem; acima disso, século passado ("99" é 1999). */
+function fullYear(twoDigits: number, now = new Date()): number {
+  return 2000 + twoDigits <= now.getFullYear() + 1 ? 2000 + twoDigits : 1900 + twoDigits
+}
+
 /** "15/11/2026", "15/11/26", "15-11-2026" ou "2026-11-15" em AAAA-MM-DD. Devolve null quando não é uma data. */
-export function parseDate(raw: string): string | null {
+export function parseDate(raw: string, now = new Date()): string | null {
   const text = raw.trim()
   const br = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(text)
   if (br) {
-    const year = br[3].length === 2 ? 2000 + Number(br[3]) : Number(br[3])
+    const year = br[3].length === 2 ? fullYear(Number(br[3]), now) : Number(br[3])
     return isoDate(year, Number(br[2]), Number(br[1]))
   }
   const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text)

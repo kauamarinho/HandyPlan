@@ -46,11 +46,24 @@ describe('valores e datas no formato brasileiro', () => {
     ['50,00 C', 50],
     ['12.5', 12.5],
     ['+7', 7],
+    ['1,234.56', 1234.56],
+    ['-1,234.56', -1234.56],
+    ['1.234.567,89', 1234567.89],
+    ['1,234,567.89', 1234567.89],
+    ['1.234.567', 1234567],
+    ['0,5', 0.5],
   ])('%s vira %d', (texto, valor) => {
     expect(parseAmount(texto)).toBe(valor)
   })
 
-  it.each(['', 'abc', '1,2,3', 'R$', '--5'])('recusa o valor "%s"', (texto) => {
+  it('o ano de 2 dígitos acima do ano que vem é do século passado', () => {
+    const now = new Date('2026-12-02T12:00:00Z')
+    expect(parseDate('15/11/26', now)).toBe('2026-11-15')
+    expect(parseDate('15/11/99', now)).toBe('1999-11-15')
+  })
+
+  // "1.234" e "1,234" podem ser mil duzentos e trinta e quatro ou um e vinte e três: não adivinha
+  it.each(['', 'abc', '1,2,3', 'R$', '--5', '1.234', '1,234', '1,234.5,6'])('recusa o valor "%s"', (texto) => {
     expect(parseAmount(texto)).toBeNull()
   })
 
