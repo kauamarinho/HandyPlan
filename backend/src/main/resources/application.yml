@@ -63,6 +63,9 @@ handyplan:
   # Sem a chave, os segredos ficam em texto puro: só aceitável em desenvolvimento.
   seguranca:
     chave-cifra: ${HANDYPLAN_CHAVE_CIFRA:}
+    # Assina o cookie "lembrar de mim" (login por 30 dias, sobrevive a reinícios). Sem ela usa a chave de cifra;
+    # sem nenhuma das duas, é sorteada a cada partida. Gere com: openssl rand -base64 32
+    chave-login: ${HANDYPLAN_CHAVE_LOGIN:}
   # Contadores de limite, polling do Telegram e resumo diário valem para UMA instância. Com mais de uma, o limite
   # passa a ser "máximo × instâncias", o polling disputa as mensagens e o resumo sai duplicado.
   limites:

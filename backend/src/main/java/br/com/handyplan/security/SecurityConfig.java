@@ -3,6 +3,7 @@ package br.com.handyplan.security;
 import br.com.handyplan.repository.UsuarioRepository;
 import br.com.handyplan.service.TokenAcessoService;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,10 +20,14 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.authentication.RememberMeServices;
+import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.List;
 
 /**
@@ -44,7 +49,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filtros(HttpSecurity http, SecurityContextRepository contextos, TokenAcessoService tokensDeAcesso,
-                                @Value("${handyplan.limites.ativo:true}") boolean limitesAtivos) throws Exception {
+                                RememberMeServices lembrarDeMim, @Value("${handyplan.limites.ativo:true}") boolean limitesAtivos) throws Exception {
         if (limitesAtivos) {
             // Depois da autorização: quem não está logado recebe 401 antes de gastar o limite de alguém
             http.addFilterAfter(new LimiteDeRequisicoes(LimiteDeRequisicoes.PADRAO, System::currentTimeMillis),
@@ -77,8 +82,33 @@ public class SecurityConfig {
                         .permissionsPolicyHeader(p -> p.policy("camera=(), geolocation=(), payment=(), usb=(), microphone=(self)")))
                 .formLogin(f -> f.disable())
                 .httpBasic(b -> b.disable())
-                .securityContext(s -> s.securityContextRepository(contextos));
+                .securityContext(s -> s.securityContextRepository(contextos))
+                // Sem sessão (servidor reiniciou ou o cookie da sessão expirou), o cookie "lembrar de mim" refaz o login sozinho
+                .rememberMe(r -> r.rememberMeServices(lembrarDeMim));
         return http.build();
+    }
+
+    /**
+     * Mantém a pessoa logada por 30 dias, mesmo que o servidor reinicie (a sessão fica só na memória). O cookie é assinado
+     * com a chave do ambiente e some se a senha mudar. Sem HANDYPLAN_CHAVE_LOGIN nem HANDYPLAN_CHAVE_CIFRA, a chave é sorteada
+     * a cada partida: tudo funciona, mas cada reinício derruba os logins.
+     */
+    @Bean
+    RememberMeServices lembrarDeMim(UserDetailsService usuarios,
+                                    @Value("${handyplan.seguranca.chave-login:}") String chaveLogin,
+                                    @Value("${handyplan.seguranca.chave-cifra:}") String chaveCifra) {
+        String chave = !chaveLogin.isBlank() ? chaveLogin : chaveCifra;
+        if (chave.isBlank()) {
+            byte[] sorteio = new byte[32];
+            new SecureRandom().nextBytes(sorteio);
+            chave = Base64.getEncoder().encodeToString(sorteio);
+            LoggerFactory.getLogger(SecurityConfig.class)
+                    .warn("HANDYPLAN_CHAVE_LOGIN não configurada: o login lembrado não sobrevive a um reinício do servidor");
+        }
+        var servico = new TokenBasedRememberMeServices(chave, usuarios);
+        servico.setAlwaysRemember(true);
+        servico.setTokenValiditySeconds(30 * 24 * 60 * 60);
+        return servico;
     }
 
     /** Mesmo formato do ApiExceptionHandler: {status, mensagem, campos}. As mensagens são fixas (sem aspas a escapar). */

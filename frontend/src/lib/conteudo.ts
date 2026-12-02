@@ -21,6 +21,18 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.20',
+    data: '2026-12-02',
+    titulo: { pt: 'Login que se lembra de você', en: 'Sign-in that remembers you' },
+    resumo: {
+      pt: 'Quem tem conta continua logado por 30 dias, mesmo quando o servidor reinicia.',
+      en: 'People with an account stay signed in for 30 days, even when the server restarts.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Você não precisa entrar toda vez que abre o Handy: o login é lembrado por 30 dias', en: 'You don’t have to sign in every time you open Handy: sign-in is remembered for 30 days' } },
+    ],
+  },
+  {
     versao: '2.18',
     data: '2026-12-02',
     titulo: { pt: 'Cores que se distinguem', en: 'Colors you can tell apart' },

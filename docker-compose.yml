@@ -35,6 +35,8 @@ services:
       # Segurança: chave que cifra os tokens dos plugins no banco (openssl rand -base64 32) e cookie só por HTTPS (true em produção)
       HANDYPLAN_CHAVE_CIFRA: ${HANDYPLAN_CHAVE_CIFRA:-}
       COOKIE_SEGURO: ${COOKIE_SEGURO:-false}
+      # Assina o cookie de login lembrado por 30 dias (openssl rand -base64 32); sem ela, cada reinício derruba os logins
+      HANDYPLAN_CHAVE_LOGIN: ${HANDYPLAN_CHAVE_LOGIN:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # No Docker o front e a API estão juntos na porta 8080
