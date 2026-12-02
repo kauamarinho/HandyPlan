@@ -21,6 +21,20 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.17',
+    data: '2026-12-02',
+    titulo: { pt: 'Importar extrato e página Segurança', en: 'Statement import and Security page' },
+    resumo: {
+      pt: 'Traga os lançamentos do extrato do banco em CSV ou OFX, lido só no seu navegador, e veja como os seus dados são protegidos.',
+      en: 'Bring in your bank statement as CSV or OFX, read only in your browser, and see how your data is protected.',
+    },
+    mudancas: [
+      { tipo: 'novo', texto: { pt: 'Importar extrato (CSV ou OFX) no componente Lançamentos, com prévia e sem lançamentos repetidos', en: 'Import a statement (CSV or OFX) in the Transactions component, with a preview and no repeated entries' } },
+      { tipo: 'novo', texto: { pt: 'Página Segurança: onde os dados ficam, o que sai do aparelho, backup, sessão e limites', en: 'Security page: where data is kept, what leaves the device, backup, session and limits' } },
+      { tipo: 'melhoria', texto: { pt: 'Resumo financeiro mais compacto: três cartões em fileira, com um contorno só', en: 'More compact financial summary: three cards in a row, with a single outline' } },
+    ],
+  },
+  {
     versao: '2.14',
     data: '2026-11-28',
     titulo: { pt: 'Finanças só no seu aparelho', en: 'Finances stay on your device' },

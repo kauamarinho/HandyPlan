@@ -11,6 +11,7 @@ import { PaginaGraficos } from '../paginas/Graficos'
 import { AceleraDev } from '../paginas/AceleraDev'
 import { Inicio } from '../paginas/Inicio'
 import { Novidades, Roadmap } from '../paginas/Paginas'
+import { Seguranca } from '../paginas/Seguranca'
 import { AbasGuias } from './AbasGuias'
 import { AlertasDoDia } from './AlertasDoDia'
 import { BarraLateral } from './BarraLateral'
@@ -368,6 +369,7 @@ export function AppLayout() {
             {rota.nome === 'aceleradev' && <AceleraDev />}
             {rota.nome === 'novidades' && <Novidades />}
             {rota.nome === 'roadmap' && <Roadmap />}
+            {rota.nome === 'seguranca' && <Seguranca />}
             {rota.nome === 'componentes' && <PaginaComponentes tipo={rota.param} />}
             {rota.nome === 'graficos' && <PaginaGraficos secao={rota.param} />}
             {rota.nome === 'aparencia' && <PaginaAparencia secao={rota.param} />}
