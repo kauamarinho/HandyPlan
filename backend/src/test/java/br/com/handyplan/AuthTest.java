@@ -171,4 +171,26 @@ class AuthTest extends TesteIntegracao {
         anonimo.perform(post("/api/auth/sair").with(csrf()).session(sessao)).andExpect(status().isNoContent());
         anonimo.perform(get("/api/me").session(sessao)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void loginLembradoSobreviveASessaoPerdida() throws Exception {
+        String email = emailNovo();
+        MvcResult r = cadastrar(email, "senha-forte-1");
+        jakarta.servlet.http.Cookie lembrado = r.getResponse().getCookie("remember-me");
+        assertThat(lembrado).isNotNull();
+        assertThat(lembrado.isHttpOnly()).isTrue();
+
+        // Sem a sessão (servidor reiniciou), só o cookie já refaz o login
+        anonimo.perform(get("/api/me").cookie(lembrado))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email));
+        anonimo.perform(get("/api/me")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void visitanteNaoGeraCookieDeLoginLembrado() throws Exception {
+        MvcResult r = anonimo.perform(post("/api/auth/visitante").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(r.getResponse().getCookie("remember-me")).isNull();
+    }
 }
