@@ -55,7 +55,10 @@ const SECOES: { id: string; rotulo: string; titulo: string; resumo: string; iten
       { titulo: 'Proteção contra CSRF', texto: 'Na sessão do navegador, pedidos que mudam dados precisam de um token anti-CSRF, que o app manda num cabeçalho próprio.' },
       { titulo: 'Senha só como hash', texto: 'A senha é guardada como hash (BCrypt), nunca como texto.' },
       { titulo: 'Dados da conta exigem login', texto: 'Os endereços da API, fora os de autenticação, só respondem a quem está logado.' },
-      { titulo: 'Conexões limitadas ao próprio app', texto: 'Quando o app é servido pelo servidor do HandyPlan, a política de segurança de conteúdo só deixa a página se conectar ao próprio endereço.' },
+      {
+        titulo: 'Envio de dados só ao próprio app',
+        texto: 'Quando o app é servido pelo servidor do HandyPlan, a política de segurança de conteúdo só deixa o código da página enviar dados (fetch, XHR) ao próprio endereço. As fontes do widget Texto vêm do Google Fonts, que recebe o pedido dessas fontes.',
+      },
     ],
   },
   {
@@ -67,7 +70,7 @@ const SECOES: { id: string; rotulo: string; titulo: string; resumo: string; iten
       { titulo: 'Sem cifra no aparelho', texto: 'As finanças ficam no navegador sem cifra. Quem usar este aparelho com acesso ao navegador consegue lê-las.' },
       { titulo: 'O backup não é cifrado', texto: 'O arquivo de backup é um JSON legível. Guarde em lugar seguro.' },
       { titulo: 'Limpar o navegador apaga as finanças', texto: 'Limpar os dados do site, usar janela anônima ou trocar de aparelho deixa as finanças para trás. Só o backup as recupera.' },
-      { titulo: 'O resto fica na conta', texto: 'Guias, anotações e tarefas são guardadas na sua conta, no servidor, sem cifra de ponta a ponta.' },
+      { titulo: 'O resto fica na conta', texto: 'Tarefas, guias e anotações vão para a sua conta, no servidor, sem cifra de ponta a ponta. Uma guia ou anotação grande demais, ou que o servidor recuse, fica só neste aparelho.' },
       { titulo: 'Extensões do navegador', texto: 'Extensões instaladas no seu navegador podem ler as páginas que você abre. O app não controla isso.' },
     ],
   },
