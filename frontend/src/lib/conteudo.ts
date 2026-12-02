@@ -33,6 +33,18 @@ export const VERSOES: Versao[] = [
     ],
   },
   {
+    versao: '2.19',
+    data: '2026-12-02',
+    titulo: { pt: 'Timer que enche até a tarefa', en: 'Timer that fills up to the task' },
+    resumo: {
+      pt: 'A barra do Timer agora acompanha toda a espera e chega cheia na hora da próxima tarefa.',
+      en: 'The Timer bar now follows the whole wait and is full when the next task starts.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'A barra do Timer enche aos poucos desde o fim da tarefa anterior, em vez de só na última hora', en: 'The Timer bar fills gradually from the end of the previous task instead of only in the last hour' } },
+    ],
+  },
+  {
     versao: '2.18',
     data: '2026-12-02',
     titulo: { pt: 'Cores que se distinguem', en: 'Colors you can tell apart' },
