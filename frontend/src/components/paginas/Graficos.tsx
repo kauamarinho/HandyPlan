@@ -167,9 +167,6 @@ export function PaginaGraficos({ secao }: { secao?: string }) {
           <button type="button" className="btn-secondary h-10 bg-transparent" onClick={() => irPara('componentes', 'diasAtivos')}>
             Dias com mais atividades <ArrowRight aria-hidden className="size-4" />
           </button>
-          <button type="button" className="btn-secondary h-10 bg-transparent" onClick={() => irPara('aparencia')}>
-            Cores dos gráficos <ArrowRight aria-hidden className="size-4" />
-          </button>
         </div>
       </Secao>
     </Pagina>
