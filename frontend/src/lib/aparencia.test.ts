@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarAparencia, avancarMao, corDoFundo, ehCorEscura, PALETAS, useAparenciaStore, VISUAL_PADRAO } from './aparencia'
+import { aplicarAparencia, avancarMao, CONJUNTOS_CORES, coresDoConjunto, corDoFundo, ehCorEscura, PALETAS, SUPERFICIES, TONS_DESTAQUE_DISTINTOS, tonsDoDestaque, useAparenciaStore, VISUAL_PADRAO } from './aparencia'
 
 const estado = () => {
   const { navegacao, lateralOculta } = useAparenciaStore.getState()
@@ -44,5 +44,55 @@ describe('cor escura (letras brancas na barra lateral)', () => {
     expect(ehCorEscura('#e0f2fe')).toBe(false)
     expect(ehCorEscura('#fde047')).toBe(false)
     expect(ehCorEscura('var(--x)')).toBe(false)
+  })
+})
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16))
+const luminancia = (hex: string) => {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contraste = (a: string, b: string) => {
+  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x)
+  return (claro + 0.05) / (escuro + 0.05)
+}
+const distancia = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]))
+
+describe('cores dos widgets', () => {
+  it.each(Object.keys(PALETAS) as (keyof typeof PALETAS)[])('"Tons do destaque" de %s tem sete cores distintas', (paleta) => {
+    const tons = tonsDoDestaque(paleta)
+    expect(tons).toHaveLength(TONS_DESTAQUE_DISTINTOS)
+    expect(new Set(tons).size).toBe(tons.length)
+    for (let i = 0; i < tons.length; i++) for (let j = i + 1; j < tons.length; j++) expect(distancia(tons[i], tons[j])).toBeGreaterThanOrEqual(24)
+  })
+
+  it('nenhum conjunto predefinido repete cor', () => {
+    for (const [id, conjunto] of Object.entries(CONJUNTOS_CORES)) {
+      if (id === 'destaque') continue
+      expect(new Set(conjunto.cores).size, id).toBe(conjunto.cores.length)
+    }
+  })
+
+  it('o conjunto do destaque cobre todas as posições, repetindo só depois dos sete tons', () => {
+    const cores = coresDoConjunto('destaque', 'azul')
+    expect(cores).toHaveLength(CONJUNTOS_CORES.vibrante.cores.length)
+    expect(new Set(cores).size).toBe(TONS_DESTAQUE_DISTINTOS)
+  })
+})
+
+describe('ícones da aba ativa', () => {
+  // Favoritar, fixar e excluir usam o tom slate-500 sobre a pastilha da aba ativa (a cor dos cartões da superfície)
+  it.each(Object.entries(SUPERFICIES).filter(([, s]) => s.modo === 'claro' && !s.card.startsWith('var(')))(
+    'no tema claro "%s" o ícone tem contraste AA',
+    (_id, superficie) => {
+      expect(contraste('#64748b', superficie.card)).toBeGreaterThanOrEqual(4.5)
+    },
+  )
+
+  it('no tema escuro o ícone tem contraste AA sobre a pastilha', () => {
+    expect(contraste('#8e8e8e', '#161616')).toBeGreaterThanOrEqual(4.5)
   })
 })

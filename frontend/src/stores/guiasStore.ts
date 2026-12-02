@@ -176,9 +176,10 @@ export const MODELOS: Record<ModeloId, { rotulo: string; descricao: string; widg
     rotulo: 'Finanças',
     descricao: 'Resumo do mês, lançamentos, despesas por categoria, fluxo de caixa e o gasto de hoje e da semana',
     widgets: [
-      { tipo: 'finResumo', x: 0, y: 0, w: 12, h: 4 },
-      { tipo: 'finLancamentos', x: 0, y: 4, w: 5, h: 8 },
-      { tipo: 'finCategorias', x: 5, y: 4, w: 7, h: 4 },
+      // O resumo é uma faixa baixa e larga; os outros ocupam o resto da primeira tela na mesma largura de 12 colunas
+      { tipo: 'finResumo', x: 0, y: 0, w: 12, h: 3 },
+      { tipo: 'finLancamentos', x: 0, y: 3, w: 5, h: 9 },
+      { tipo: 'finCategorias', x: 5, y: 3, w: 7, h: 5 },
       { tipo: 'finFluxo', x: 5, y: 8, w: 7, h: 4 },
       // abaixo da primeira tela: o painel rola
       { tipo: 'finDia', x: 0, y: 12, w: 5, h: 6 },

@@ -8,6 +8,8 @@ import { paraISODia } from './datas'
  * o que foi apagado. O arquivo é um JSON legível, sem cifra.
  */
 export const BACKUP_MAX_BYTES = 5_000_000
+/** Máximo de lançamentos que um backup restaura. A importação de extrato respeita o mesmo teto. */
+export const BACKUP_MAX_TRANSACTIONS = 20_000
 
 const id = z.string().min(1).max(80)
 const description = z.string().max(200)
@@ -21,7 +23,7 @@ const backupSchema = z.object({
   exportedAt: z.string(),
   transactions: z
     .array(z.object({ id, tipo: z.enum(['receita', 'despesa']), descricao: description, valor: amount, categoria: z.string().max(60), data: z.iso.date() }))
-    .max(20000),
+    .max(BACKUP_MAX_TRANSACTIONS),
   fixedExpenses: z.array(z.object({ id, descricao: description, valor: amount, dia: z.number().int().min(1).max(31) })).max(1000),
 })
 

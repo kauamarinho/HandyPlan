@@ -153,10 +153,56 @@ export const CONJUNTOS_CORES = {
 } as const
 export type ConjuntoCoresId = keyof typeof CONJUNTOS_CORES
 
-const TONS_DESTAQUE = [600, 400, 700, 500, 300, 800, 600, 400, 700, 500, 300, 800, 200] as const
+/** Quantas cores diferentes o conjunto "destaque" oferece (as outras posições repetem estas, só para os gráficos). */
+export const TONS_DESTAQUE_DISTINTOS = 7
+
+function hexParaHsl(hex: string): [number, number, number] {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return [0, 0, l]
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  return [h * 60, s, l]
+}
+
+function hslParaHex(h: number, s: number, l: number): string {
+  const a = s * Math.min(l, 1 - l)
+  const canal = (n: number) => {
+    const k = (n + h / 30) % 12
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0')
+  }
+  return `#${canal(0)}${canal(8)}${canal(4)}`
+}
+
+/**
+ * Sete cores bem diferentes entre si a partir da cor de destaque: três luminosidades no próprio matiz e duas
+ * luminosidades em cada matiz vizinho (±45°). Destaque quase cinza não tem matiz para variar, então
+ * ali as sete diferem só na luminosidade. Antes eram tons repetidos da escala, e várias bolinhas saíam iguais.
+ */
+export function tonsDoDestaque(paleta: PaletaId): string[] {
+  const [h, s, l] = hexParaHsl(PALETAS[paleta].escala[600])
+  if (s < 0.12) return [0.25, 0.34, 0.43, 0.52, 0.61, 0.7, 0.79].map((luz) => hslParaHex(h, s, luz))
+  const sat = Math.max(s, 0.5)
+  const matiz = (graus: number) => (h + graus + 360) % 360
+  return [
+    hslParaHex(h, sat, Math.min(l, 0.4)),
+    hslParaHex(h, sat, 0.52),
+    hslParaHex(h, sat, 0.68),
+    hslParaHex(matiz(-45), sat, 0.4),
+    hslParaHex(matiz(-45), sat, 0.62),
+    hslParaHex(matiz(45), sat, 0.4),
+    hslParaHex(matiz(45), sat, 0.62),
+  ]
+}
 
 export function coresDoConjunto(id: ConjuntoCoresId, paleta: PaletaId): readonly string[] {
-  if (id === 'destaque') return TONS_DESTAQUE.map((t) => PALETAS[paleta].escala[t])
+  if (id === 'destaque') {
+    const tons = tonsDoDestaque(paleta)
+    return CONJUNTOS_CORES.vibrante.cores.map((_, i) => tons[i % tons.length])
+  }
   return CONJUNTOS_CORES[id].cores
 }
 

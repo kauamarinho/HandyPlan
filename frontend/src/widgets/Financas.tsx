@@ -9,6 +9,7 @@ import { requestPersistentStorage } from '../lib/financeBackup'
 import { CATEGORIAS_FINANCAS, chaveMes, nomeMes, reais, reaisCurto, useFinancasStore, useMes, type TipoLancamento } from '../stores/financasStore'
 import { FinanceBackupMenu } from './FinanceBackupMenu'
 import { Grafico, Linha, Rosca, SeletorGrafico, SeletorPeriodoWidget, useCores, usePeriodo, useTipoGrafico, type Item } from './graficos'
+import { StatementImport } from './StatementImport'
 
 /*
  * Componentes de finanças pessoais. Todos leem os mesmos lançamentos (stores/financasStore):
@@ -27,13 +28,22 @@ function Indicador({ rotulo, valor, anterior, bomQuandoSobe, destaque = false }:
   const subiu = dif > 0
   const bom = dif === 0 ? null : subiu === bomQuandoSobe
   return (
-    <div className="flex min-w-0 flex-1 basis-36 flex-col justify-center rounded-2xl border border-slate-200 px-3 py-1.5">
-      <p className="truncate text-[11px] font-medium leading-4 text-slate-600">{rotulo}</p>
-      <p className={`truncate font-semibold leading-6 tracking-tight tabular-nums text-slate-900 ${destaque ? 'text-xl' : 'text-lg'}`}>{reais(valorAnimado)}</p>
-      <p className="flex items-center gap-1.5 truncate text-[10px] leading-3.5 text-slate-500">
+    // container-type: size: os textos escalam pelo menor lado do cartão (cqmin), então acompanham o tamanho dele
+    // como o conteúdo dos outros widgets. Os limites (clamp) mantêm o tamanho de antes no mínimo e evitam exagero.
+    <div className="flex min-h-[74px] min-w-0 flex-1 basis-36 flex-col justify-center rounded-2xl border border-slate-200 bg-white px-3 py-1.5 [container-type:size]">
+      <p className="truncate font-medium text-slate-600" style={{ fontSize: 'clamp(11px, 17.7cqmin, 20px)', lineHeight: 1.3 }}>
+        {rotulo}
+      </p>
+      <p
+        className="truncate font-semibold tracking-tight tabular-nums text-slate-900"
+        style={{ fontSize: destaque ? 'clamp(20px, 32cqmin, 52px)' : 'clamp(18px, 29cqmin, 46px)', lineHeight: 1.2 }}
+      >
+        {reais(valorAnimado)}
+      </p>
+      <p className="flex items-center gap-[0.4em] truncate text-slate-500" style={{ fontSize: 'clamp(10px, 16cqmin, 16px)', lineHeight: 1.3 }}>
         {dif !== 0 && (
-          <span className={`flex shrink-0 items-center gap-1 font-semibold ${bom ? 'text-emerald-600' : 'text-red-500'}`}>
-            {subiu ? <TrendingUp aria-hidden className="size-3.5" /> : <TrendingDown aria-hidden className="size-3.5" />}
+          <span className={`flex shrink-0 items-center gap-[0.3em] font-semibold ${bom ? 'text-emerald-600' : 'text-red-500'}`}>
+            {subiu ? <TrendingUp aria-hidden className="size-[1.3em]" /> : <TrendingDown aria-hidden className="size-[1.3em]" />}
             {reaisCurto(Math.abs(dif))}
           </span>
         )}
@@ -43,12 +53,21 @@ function Indicador({ rotulo, valor, anterior, bomQuandoSobe, destaque = false }:
   )
 }
 
-/** Saldo, receitas e despesas do mês, cada um comparado com o mês anterior. */
+/**
+ * Saldo, receitas e despesas do mês, cada um comparado com o mês anterior. Três cartões numa fileira, cada um com o
+ * próprio contorno, dentro da moldura branca do widget. O widget ocupa a vaga inteira e os cartões crescem com ela
+ * (no modo editar, esticar a caixa muda a proporção); com pouca altura mantêm 74 px e o corpo rola.
+ */
 export function FinResumo({ className = '' }: Props) {
   const mes = useMes(chaveMes())
   const antes = useMes(chaveMes(-1))
   return (
-    <Widget icone={<Wallet />} titulo="Resumo financeiro" subtitulo={`${nomeMes(chaveMes(), 'long')} · ${mes.quantidade} ${mes.quantidade === 1 ? 'lançamento' : 'lançamentos'}`} className={className}>
+    <Widget
+      icone={<Wallet />}
+      titulo="Resumo financeiro"
+      subtitulo={`${nomeMes(chaveMes(), 'long')} · ${mes.quantidade} ${mes.quantidade === 1 ? 'lançamento' : 'lançamentos'}`}
+      className={className}
+    >
       {/* min-h-full: os cartões esticam até o fim do widget; com pouca altura mantêm o tamanho do conteúdo e o corpo rola */}
       <div className="flex min-h-full flex-wrap content-stretch gap-2">
         <Indicador destaque rotulo="Saldo do mês" valor={mes.saldo} anterior={antes.saldo} bomQuandoSobe />
@@ -97,6 +116,7 @@ export function FinLancamentos({ className = '' }: Props) {
       acao={
         <>
           <FinanceBackupMenu />
+          <StatementImport />
           <button
             type="button"
             aria-expanded={aberto}
