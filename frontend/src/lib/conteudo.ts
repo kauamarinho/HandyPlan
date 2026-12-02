@@ -21,6 +21,20 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.15',
+    data: '2026-12-02',
+    titulo: { pt: 'Menos coisas para escolher', en: 'Fewer things to pick' },
+    resumo: {
+      pt: 'Saíram o componente Assistente de IA, o botão de troca automática do carrossel do Acelera Dev e a escolha das cores dos componentes na Aparência.',
+      en: 'The AI assistant component, the auto-advance button in the Acelera Dev carousel and the component colors choice in Appearance are gone.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'O componente Assistente de IA saiu do catálogo; guias que tinham um abrem normalmente, sem ele', en: 'The AI assistant component left the catalog; tabs that had one open normally, without it' } },
+      { tipo: 'melhoria', texto: { pt: 'O carrossel de projetos do Acelera Dev não troca mais sozinho: setas, bolinhas, arrastar e teclado continuam', en: 'The Acelera Dev projects carousel no longer advances on its own: arrows, dots, drag and keyboard stay' } },
+      { tipo: 'melhoria', texto: { pt: 'A seção Componentes da Aparência, com os conjuntos de cores, saiu; o catálogo de componentes da barra lateral continua', en: 'The Components section in Appearance, with the color sets, is gone; the sidebar component catalog stays' } },
+    ],
+  },
+  {
     versao: '2.14',
     data: '2026-11-28',
     titulo: { pt: 'Finanças só no seu aparelho', en: 'Finances stay on your device' },
