@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
 import { useTarefasHoje } from '../api/useTarefas'
+import { comecoDoDia, progressoDaEspera } from '../lib/timer'
 import { useAgora } from '../lib/useAgora'
-
-const JANELA_ANTES = 60 * 60000
 
 /** "12:05" ou, com hora, "1:12:05" */
 function relogio(ms: number): string {
@@ -22,14 +21,20 @@ export function Timer({ className = '' }: { className?: string }) {
   const { data } = useTarefasHoje()
   const agora = useAgora(1000)
 
-  const { atual, proxima } = useMemo(() => {
+  const { atual, proxima, inicioDaEspera } = useMemo(() => {
     const t = agora.getTime()
-    const abertas = (data ?? [])
-      .filter((x) => x.status !== 'CANCELADA' && x.status !== 'CONCLUIDA')
+    const validas = (data ?? [])
+      .filter((x) => x.status !== 'CANCELADA')
       .map((x) => ({ x, ini: new Date(x.inicio).getTime() }))
       .map((o) => ({ ...o, fim: o.ini + o.x.duracaoMin * 60000 }))
-      .sort((a, b) => a.ini - b.ini)
-    return { atual: abertas.find((o) => o.ini <= t && t < o.fim), proxima: abertas.find((o) => o.ini > t) }
+    const abertas = validas.filter((o) => o.x.status !== 'CONCLUIDA').sort((a, b) => a.ini - b.ini)
+    // A espera começa quando a última tarefa que já acabou terminou (ou no começo do dia, se não houve nenhuma)
+    const terminouAntes = validas.filter((o) => o.fim <= t).map((o) => o.fim)
+    return {
+      atual: abertas.find((o) => o.ini <= t && t < o.fim),
+      proxima: abertas.find((o) => o.ini > t),
+      inicioDaEspera: terminouAntes.length > 0 ? Math.max(...terminouAntes) : comecoDoDia(t),
+    }
   }, [data, agora])
 
   const t = agora.getTime()
@@ -46,8 +51,8 @@ export function Timer({ className = '' }: { className?: string }) {
     rotulo = 'Próxima tarefa · começa em'
     nome = proxima.x.titulo
     numero = relogio(proxima.ini - t)
-    // A barra enche na última hora antes de a tarefa começar
-    progresso = 1 - Math.min(proxima.ini - t, JANELA_ANTES) / JANELA_ANTES
+    // A barra enche conforme o tempo passa e chega cheia na hora em que a tarefa começa
+    progresso = progressoDaEspera(t, inicioDaEspera, proxima.ini)
   }
 
   return (
