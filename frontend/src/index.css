@@ -691,6 +691,10 @@ body {
 /* Resolvido na raiz: o item ativo da barra (pastilha clara) mantém a letra escura mesmo com a barra de letras brancas */
 :root {
   --ativo-texto: var(--color-slate-900);
+  /* Ícones (favoritar, fixar, excluir) e fundo ao passar o mouse na pastilha do item ativo: também resolvidos aqui,
+     senão a barra de cor forte os deixa brancos sobre a pastilha clara */
+  --ativo-icone: var(--color-slate-500);
+  --ativo-hover: var(--color-slate-200);
 }
 /* Barra de cor forte (a cor do fundo do Handy): letras e traços em branco */
 /* Barra clara no tema escuro: as letras claras do tema somem sobre ela, então voltam ao preto */

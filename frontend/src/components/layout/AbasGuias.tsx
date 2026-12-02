@@ -58,6 +58,9 @@ export function AbasGuias({
         const ativo = destacar && g.id === ativaId
         const renomeando = editando && ativo
         const pedindo = confirmando === g.id
+        // Na pastilha do item ativo as cores vêm de variáveis resolvidas na raiz: a barra de cor forte
+        // troca os tons slate por branco, e branco sobre a pastilha clara não se enxerga
+        const iconeInativo = ativo ? 'text-[color:var(--ativo-icone)] hover:text-[color:var(--ativo-texto)]' : 'text-slate-500 hover:text-slate-900'
         return (
           <Reorder.Item
             as="li"
@@ -135,7 +138,7 @@ export function AbasGuias({
                 title={g.favorita ? 'Favorita. Clique para tirar' : 'Favoritar guia'}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => useGuiasStore.getState().alternarFavorita(g.id)}
-                className={`mr-0.5 size-5 items-center justify-center rounded text-xs hover:bg-slate-200 focus-visible:flex ${g.favorita ? 'flex text-amber-500' : 'hidden text-slate-500 hover:text-slate-900 group-hover:flex'}`}
+                className={`mr-0.5 size-5 items-center justify-center rounded text-xs focus-visible:flex ${ativo ? 'hover:bg-[color:var(--ativo-hover)]' : 'hover:bg-slate-200'} ${g.favorita ? 'flex text-amber-500' : `hidden ${iconeInativo} group-hover:flex`}`}
               >
                 <Star aria-hidden className={`size-3.5 ${g.favorita ? 'fill-current' : ''}`} />
               </button>
@@ -150,7 +153,7 @@ export function AbasGuias({
                 title={g.fixada ? 'Guia fixada. Clique para soltar' : 'Fixar guia'}
                 onPointerDown={(e) => e.stopPropagation()}
                 onClick={() => useGuiasStore.getState().alternarFixada(g.id)}
-                className={`mr-0.5 size-5 items-center justify-center rounded text-xs hover:bg-slate-200 focus-visible:flex ${g.fixada ? 'flex text-brand-600' : 'hidden text-slate-500 hover:text-slate-900 group-hover:flex'}`}
+                className={`mr-0.5 size-5 items-center justify-center rounded text-xs focus-visible:flex ${ativo ? 'hover:bg-[color:var(--ativo-hover)]' : 'hover:bg-slate-200'} ${g.fixada ? 'flex text-brand-600' : `hidden ${iconeInativo} group-hover:flex`}`}
               >
                 <Pin aria-hidden className={`size-3.5 ${g.fixada ? 'fill-current' : ''}`} />
               </button>
@@ -180,7 +183,9 @@ export function AbasGuias({
                   title="Excluir guia"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={() => setConfirmando(g.id)}
-                  className="mr-1 hidden size-5 items-center justify-center rounded text-xs text-slate-500 hover:bg-slate-200 hover:text-red-600 focus-visible:flex group-hover:flex"
+                  className={`mr-1 hidden size-5 items-center justify-center rounded text-xs hover:text-red-600 focus-visible:flex group-hover:flex ${
+                    ativo ? 'text-[color:var(--ativo-icone)] hover:bg-[color:var(--ativo-hover)]' : 'text-slate-500 hover:bg-slate-200'
+                  }`}
                 >
                   <X aria-hidden className="size-3.5" />
                 </button>
