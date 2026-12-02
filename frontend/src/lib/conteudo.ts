@@ -21,6 +21,20 @@ export interface Versao {
 /** Da mais nova para a mais antiga. A primeira aparece no Início como “Última versão”. */
 export const VERSOES: Versao[] = [
   {
+    versao: '2.18',
+    data: '2026-12-02',
+    titulo: { pt: 'Cores que se distinguem', en: 'Colors you can tell apart' },
+    resumo: {
+      pt: 'Favoritar, fixar e excluir voltam a aparecer na guia ativa, e as cores das tarefas e eventos deixam de se repetir.',
+      en: 'Favorite, pin and delete show again on the active tab, and task and event colors no longer repeat.',
+    },
+    mudancas: [
+      { tipo: 'melhoria', texto: { pt: 'Na guia ativa, os ícones de favoritar, fixar e excluir ficam legíveis em qualquer cor de destaque', en: 'On the active tab, the favorite, pin and delete icons are readable in any accent color' } },
+      { tipo: 'melhoria', texto: { pt: 'As cores derivadas do destaque são sete tons bem diferentes entre si, em vez de tons repetidos', en: 'Colors derived from the accent are seven clearly different tones instead of repeated ones' } },
+      { tipo: 'melhoria', texto: { pt: 'Ao escolher a cor de uma tarefa ou de um evento, cada bolinha mostra uma cor diferente', en: 'When picking a task or event color, every dot shows a different color' } },
+    ],
+  },
+  {
     versao: '2.15',
     data: '2026-12-02',
     titulo: { pt: 'Menos coisas para escolher', en: 'Fewer things to pick' },

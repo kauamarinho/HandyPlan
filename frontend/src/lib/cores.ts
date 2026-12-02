@@ -58,6 +58,21 @@ export function useMapaDeCores() {
   }
 }
 
+/**
+ * As cores que o seletor oferece: uma por cor realmente diferente no conjunto ativo, para não mostrar
+ * bolinhas iguais. Cada item traz a cor base (o que a tarefa guarda) e a cor já convertida (o que se vê).
+ */
+export function useCoresEscolhiveis() {
+  const mapa = useMapaDeCores()
+  const vistas = new Set<string>()
+  return CORES.flatMap((c) => {
+    const cor = mapa(c.hex)
+    if (vistas.has(cor)) return []
+    vistas.add(cor)
+    return [{ ...c, cor }]
+  })
+}
+
 /** Cor da tarefa: a escolhida pelo usuário ou, sem escolha, uma derivada do título; já no conjunto de cores ativo. */
 export function useCorDaTarefa() {
   const porTarefa = useCoresStore((s) => s.porTarefa)
